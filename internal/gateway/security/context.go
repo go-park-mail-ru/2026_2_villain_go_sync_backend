@@ -1,12 +1,10 @@
-package auth
+package security
 
 import (
 	"context"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
-
-// это мб тоже на уровне API GAteway т.к. в grpc Уже улетают готовые поля
 
 type ctxKey int
 

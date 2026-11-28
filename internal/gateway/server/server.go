@@ -11,10 +11,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/app"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/auth"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
 	healthDelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/health"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/middleware"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/middleware"
+	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/s3"
 )

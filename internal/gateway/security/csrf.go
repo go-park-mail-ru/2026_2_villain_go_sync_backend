@@ -1,6 +1,4 @@
-package auth
-
-// это скорее всего API Gateway
+package security
 
 import (
 	"crypto/rand"

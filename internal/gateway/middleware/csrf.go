@@ -4,7 +4,7 @@ import (
 	"crypto/subtle"
 	"net/http"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/httputil"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 )
 
 var csrfExempt = map[string]bool{

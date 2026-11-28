@@ -1,11 +1,11 @@
-package auth_test
+package security_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/auth"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 
 func TestUserIDContext_Table(t *testing.T) {

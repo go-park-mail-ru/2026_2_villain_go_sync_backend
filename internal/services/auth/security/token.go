@@ -1,22 +1,24 @@
 package security
 
 import (
+	"crypto/rsa"
 	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
-	"github.com/golang-jwt/jwt/v5"
+	jwtlib "github.com/golang-jwt/jwt/v5"
 )
 
 type TokenType string
 
 const (
-	TokenTypeAccess   TokenType = "access"
-	TokenTypeRefresh  TokenType = "refresh"
-	defaultAccessTTL            = 15 * time.Minute
-	defaultRefreshTTL           = 168 * time.Hour
+	TokenTypeAccess  TokenType = "access"
+	TokenTypeRefresh TokenType = "refresh"
+
+	defaultAccessTTL  = 15 * time.Minute
+	defaultRefreshTTL = 168 * time.Hour
 )
 
 var (
@@ -28,16 +30,27 @@ type Claims struct {
 	UserID    int64       `json:"uid"`
 	TokenType TokenType   `json:"typ"`
 	Role      models.Role `json:"role"`
-	jwt.RegisteredClaims
+	jwtlib.RegisteredClaims
 }
 
 type TokenManager struct {
-	secret     []byte
+	privateKey *rsa.PrivateKey
 	accessTTL  time.Duration
 	refreshTTL time.Duration
 }
 
-func NewTokenManager(secret []byte, accessTTL, refreshTTL time.Duration) *TokenManager {
+func NewTokenManager(
+	privateKey *rsa.PrivateKey,
+	accessTTL, refreshTTL time.Duration,
+) (*TokenManager, error) {
+	if privateKey == nil {
+		return nil, errors.New("private key is required")
+	}
+
+	if err := privateKey.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid private key: %w", err)
+	}
+
 	if accessTTL <= 0 {
 		accessTTL = defaultAccessTTL
 	}
@@ -47,26 +60,29 @@ func NewTokenManager(secret []byte, accessTTL, refreshTTL time.Duration) *TokenM
 	}
 
 	return &TokenManager{
-		secret:     secret,
+		privateKey: privateKey,
 		accessTTL:  accessTTL,
 		refreshTTL: refreshTTL,
-	}
+	}, nil
 }
 
 func (m *TokenManager) ttlFor(typ TokenType) (time.Duration, error) {
 	switch typ {
 	case TokenTypeAccess:
 		return m.accessTTL, nil
-
 	case TokenTypeRefresh:
 		return m.refreshTTL, nil
-
 	default:
 		return 0, fmt.Errorf("unknown token type: %s", typ)
 	}
 }
 
-func (m *TokenManager) Generate(userID int64, role models.Role, typ TokenType) (string, error) {
+// Generate создаёт и подписывает JWT.
+func (m *TokenManager) Generate(
+	userID int64,
+	role models.Role,
+	typ TokenType,
+) (string, error) {
 	ttl, err := m.ttlFor(typ)
 	if err != nil {
 		return "", err
@@ -78,42 +94,49 @@ func (m *TokenManager) Generate(userID int64, role models.Role, typ TokenType) (
 		UserID:    userID,
 		TokenType: typ,
 		Role:      role,
-		RegisteredClaims: jwt.RegisteredClaims{
+		RegisteredClaims: jwtlib.RegisteredClaims{
 			Subject:   strconv.FormatInt(userID, 10),
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+			IssuedAt:  jwtlib.NewNumericDate(now),
+			ExpiresAt: jwtlib.NewNumericDate(now.Add(ttl)),
 		},
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token := jwtlib.NewWithClaims(
+		jwtlib.SigningMethodRS256,
+		claims,
+	)
 
-	return token.SignedString(m.secret)
+	return token.SignedString(m.privateKey)
 }
 
-func (m *TokenManager) Parse(tokenString string, expected TokenType) (*Claims, error) {
+// Parse проверяет токен. Используется Auth, в том числе для refresh.
+func (m *TokenManager) Parse(
+	tokenString string,
+	expected TokenType,
+) (*Claims, error) {
 	claims := &Claims{}
 
-	token, err := jwt.ParseWithClaims(
+	token, err := jwtlib.ParseWithClaims(
 		tokenString,
 		claims,
-		func(t *jwt.Token) (any, error) { return m.secret, nil },
-		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		func(t *jwtlib.Token) (any, error) {
+			if t.Method != jwtlib.SigningMethodRS256 {
+				return nil, ErrInvalidToken
+			}
+			return &m.privateKey.PublicKey, nil
+		},
+		jwtlib.WithValidMethods([]string{"RS256"}),
 	)
+
 	if err != nil {
-		if errors.Is(err, jwt.ErrTokenExpired) {
+		if errors.Is(err, jwtlib.ErrTokenExpired) {
 			return nil, ErrExpiredToken
 		}
-
 		return nil, fmt.Errorf("%w: %v", ErrInvalidToken, err)
 	}
 
-	if !token.Valid {
+	if !token.Valid || claims.TokenType != expected {
 		return nil, ErrInvalidToken
-	}
-
-	if claims.TokenType != expected {
-		return nil, fmt.Errorf("%w: expected %s, got %s",
-			ErrInvalidToken, expected, claims.TokenType)
 	}
 
 	return claims, nil
