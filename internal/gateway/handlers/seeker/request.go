@@ -1,0 +1,33 @@
+package seeker
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/structured"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
+)
+
+type UpdateSeekerRequest struct {
+	structured.CareerDetails
+	FirstName         sanitizer.SafeString  `json:"first_name"`
+	LastName          sanitizer.SafeString  `json:"last_name"`
+	Phone             sanitizer.SafeString  `json:"phone"`
+	Description       sanitizer.SafeString  `json:"description"`
+	City              *sanitizer.SafeString `json:"city"`
+	Messenger         *sanitizer.SafeString `json:"messenger"`
+	ContactEmail      *sanitizer.SafeString `json:"contact_email"`
+	PreferredPosition *sanitizer.SafeString `json:"preferred_position"`
+	PreferredCities   *sanitizer.SafeString `json:"preferred_cities"`
+	WorkFormat        *sanitizer.SafeString `json:"work_format"`
+}
+
+func (r UpdateSeekerRequest) IsValid() error {
+	if strings.TrimSpace(r.FirstName.String()) == "" {
+		return errors.New("first_name is required")
+	}
+	if strings.TrimSpace(r.LastName.String()) == "" {
+		return errors.New("last_name is required")
+	}
+	return nil
+}

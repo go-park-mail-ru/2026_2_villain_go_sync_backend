@@ -1,0 +1,226 @@
+"filename", "language", "Go Module File", "Go Checksum File", "Ignore", "Go", "Docker", "Makefile", "YAML", "Markdown", "MS SQL", "Protocol Buffers", "comment", "blank", "total"
+"c:\Tehnopark\2026_2_villain_go_sync_backend\.dockerignore", "Ignore", 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 6, 5, 26
+"c:\Tehnopark\2026_2_villain_go_sync_backend\Dockerfile", "Docker", 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 9, 20
+"c:\Tehnopark\2026_2_villain_go_sync_backend\Makefile", "Makefile", 0, 0, 0, 0, 0, 44, 0, 0, 0, 0, 0, 16, 60
+"c:\Tehnopark\2026_2_villain_go_sync_backend\README.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 3
+"c:\Tehnopark\2026_2_villain_go_sync_backend\api\proto\auth\v1\auth.proto", "Protocol Buffers", 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 13, 46
+"c:\Tehnopark\2026_2_villain_go_sync_backend\api\proto\seeker\v1\seeker.proto", "Protocol Buffers", 0, 0, 0, 0, 0, 0, 0, 0, 0, 196, 0, 50, 246
+"c:\Tehnopark\2026_2_villain_go_sync_backend\api\proto\vacancy\v1\vacancy.proto", "Protocol Buffers", 0, 0, 0, 0, 0, 0, 0, 0, 0, 229, 0, 54, 283
+"c:\Tehnopark\2026_2_villain_go_sync_backend\cmd\auth\main.go", "Go", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 1, 15, 57
+"c:\Tehnopark\2026_2_villain_go_sync_backend\cmd\seeker\main.go", "Go", 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 6, 76
+"c:\Tehnopark\2026_2_villain_go_sync_backend\cmd\server\main.go", "Go", 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 6, 19
+"c:\Tehnopark\2026_2_villain_go_sync_backend\cmd\vacancy\main.go", "Go", 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 7, 80
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\checks\000015_vacancies.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 62, 0, 0, 6, 68
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\checks\000017_integrity.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 5, 39
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\checks\000017_smoke.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 248, 0, 0, 48, 296
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000001_create_app_user.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000001_create_app_user.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 1, 11
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000002_create_profiles.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 3, 10
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000002_create_profiles.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 85, 0, 0, 12, 97
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000003_create_categories_and_vacancies.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 5
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000003_create_categories_and_vacancies.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 57, 0, 0, 13, 70
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000004_create_resumes.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 3
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000004_create_resumes.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 6, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000005_create_applications.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 3
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000005_create_applications.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 38, 0, 0, 6, 44
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000006_create_favorites_and_notifications.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 4
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000006_create_favorites_and_notifications.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 8, 49
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000007_create_documents_and_chats.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 1, 6
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000007_create_documents_and_chats.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 10, 82
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000008_add_indexes.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 1, 14
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000008_add_indexes.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 13, 39
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000009_seed_initial_data.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 1, 7
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000009_seed_initial_data.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 4
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000010_add_profile_images.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 2, 8
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000010_add_profile_images.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 2, 6
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000011_add_vacancy_currency.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 3
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000011_add_vacancy_currency.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1, 5
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000012_cascade_application_on_vacancy_delete.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 2, 9
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000012_cascade_application_on_vacancy_delete.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 2, 10
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000013_expand_profiles.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 6, 31
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000013_expand_profiles.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, 0, 11, 113
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000014_expand_resumes.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 8, 38
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000014_expand_resumes.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 12, 112
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000015_expand_vacancies.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 0, 5, 27
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000015_expand_vacancies.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 7, 55
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000016_expand_applications.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 16, 105
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000016_expand_applications.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 515, 0, 0, 76, 591
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000017_finalize_schema.down.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 8, 37
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\migrations\000017_finalize_schema.up.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 7, 37
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\normalized\er_application.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 204, 0, 0, 0, 3, 207
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\normalized\er_auth_seeker.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 167, 0, 0, 0, 3, 170
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\normalized\er_diagram.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 393, 0, 0, 0, 3, 396
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\normalized\er_employer.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 117, 0, 0, 0, 3, 120
+"c:\Tehnopark\2026_2_villain_go_sync_backend\db\normalized\relations.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 466, 0, 0, 0, 356, 822
+"c:\Tehnopark\2026_2_villain_go_sync_backend\docker-compose.yml", "YAML", 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 1, 7, 70
+"c:\Tehnopark\2026_2_villain_go_sync_backend\docs\architecture.md", "Markdown", 0, 0, 0, 0, 0, 0, 0, 83, 0, 0, 0, 32, 115
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\auth\v1\auth.pb.go", "Go", 0, 0, 0, 378, 0, 0, 0, 0, 0, 0, 14, 63, 455
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\auth\v1\auth_grpc.pb.go", "Go", 0, 0, 0, 149, 0, 0, 0, 0, 0, 0, 29, 20, 198
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\seeker\v1\seeker.pb.go", "Go", 0, 0, 0, 2147, 0, 0, 0, 0, 0, 0, 46, 330, 2523
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\seeker\v1\seeker_grpc.pb.go", "Go", 0, 0, 0, 435, 0, 0, 0, 0, 0, 0, 50, 44, 529
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\vacancy\v1\vacancy.pb.go", "Go", 0, 0, 0, 2491, 0, 0, 0, 0, 0, 0, 49, 373, 2913
+"c:\Tehnopark\2026_2_villain_go_sync_backend\gen\go\vacancy\v1\vacancy_grpc.pb.go", "Go", 0, 0, 0, 507, 0, 0, 0, 0, 0, 0, 50, 48, 605
+"c:\Tehnopark\2026_2_villain_go_sync_backend\go.mod", "Go Module File", 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 49
+"c:\Tehnopark\2026_2_villain_go_sync_backend\go.sum", "Go Checksum File", 0, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 84
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\app\config.go", "Go", 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 5, 29
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\apperrors\errors.go", "Go", 0, 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 6, 28
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\config.go", "Go", 0, 0, 0, 87, 0, 0, 0, 0, 0, 0, 0, 16, 103
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\config_test.go", "Go", 0, 0, 0, 164, 0, 0, 0, 0, 0, 0, 0, 23, 187
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\postgres.go", "Go", 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 9, 55
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\s3.go", "Go", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 9, 50
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\seeker.go", "Go", 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 4, 36
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\seeker_test.go", "Go", 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 3, 39
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\config\vacancy.go", "Go", 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 4, 36
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\application\handler.go", "Go", 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 1, 21, 150
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\application\handler_test.go", "Go", 0, 0, 0, 89, 0, 0, 0, 0, 0, 0, 0, 22, 111
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\application\mock_handler.go", "Go", 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 18, 14, 91
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\config.go", "Go", 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 4, 29
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\health\health.go", "Go", 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 4, 14
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\health\health_test.go", "Go", 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 6, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\profile\handler.go", "Go", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\profile\handler_test.go", "Go", 0, 0, 0, 276, 0, 0, 0, 0, 0, 0, 0, 79, 355
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\profile\image_handler_test.go", "Go", 0, 0, 0, 218, 0, 0, 0, 0, 0, 0, 0, 34, 252
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\profile\mock_handler.go", "Go", 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 32, 28, 192
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\profile\request.go", "Go", 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 5, 30
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\resume\handler.go", "Go", 0, 0, 0, 142, 0, 0, 0, 0, 0, 0, 1, 26, 169
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\resume\handler_extra_test.go", "Go", 0, 0, 0, 144, 0, 0, 0, 0, 0, 0, 0, 16, 160
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\resume\handler_test.go", "Go", 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 18, 64
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\resume\mock_handler.go", "Go", 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 22, 18, 118
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\resume\request.go", "Go", 0, 0, 0, 77, 0, 0, 0, 0, 0, 0, 0, 7, 84
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\delivery\seeker.go", "Go", 0, 0, 0, 264, 0, 0, 0, 0, 0, 0, 1, 34, 299
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\application\applicant_response.go", "Go", 0, 0, 0, 61, 0, 0, 0, 0, 0, 0, 0, 6, 67
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\application\applicant_response_test.go", "Go", 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 4, 38
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\application\application.go", "Go", 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 4, 19
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\application\response.go", "Go", 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 0, 12, 103
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\application\response_test.go", "Go", 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 4, 36
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\pagination\params.go", "Go", 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 6, 44
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\pagination\response.go", "Go", 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 6, 50
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\profile\profile.go", "Go", 0, 0, 0, 87, 0, 0, 0, 0, 0, 0, 0, 9, 96
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\profile\profile_test.go", "Go", 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 0, 8, 128
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\resume\response.go", "Go", 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 6, 59
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\resume\response_test.go", "Go", 0, 0, 0, 37, 0, 0, 0, 0, 0, 0, 0, 4, 41
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\resume\update.go", "Go", 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\structured\request.go", "Go", 0, 0, 0, 171, 0, 0, 0, 0, 0, 0, 0, 20, 191
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\structured\response.go", "Go", 0, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 11, 76
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\vacancy\response.go", "Go", 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 7, 82
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\vacancy\response_test.go", "Go", 0, 0, 0, 61, 0, 0, 0, 0, 0, 0, 0, 5, 66
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\dto\vacancy\vacancy.go", "Go", 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 4, 48
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\auth\auth.go", "Go", 0, 0, 0, 157, 0, 0, 0, 0, 0, 0, 0, 34, 191
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\auth\cookies.go", "Go", 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 5, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\seeker\request.go", "Go", 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 5, 34
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\seeker\seeker.go", "Go", 0, 0, 0, 240, 0, 0, 0, 0, 0, 0, 9, 42, 291
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\vacancy\handler_extra_test.go", "Go", 0, 0, 0, 265, 0, 0, 0, 0, 0, 0, 0, 9, 274
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\vacancy\handler_test.go", "Go", 0, 0, 0, 135, 0, 0, 0, 0, 0, 0, 3, 17, 155
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\vacancy\mock_handler.go", "Go", 0, 0, 0, 127, 0, 0, 0, 0, 0, 0, 30, 26, 183
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\vacancy\request.go", "Go", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 5, 46
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\handlers\vacancy\vacancy.go", "Go", 0, 0, 0, 253, 0, 0, 0, 0, 0, 0, 1, 43, 297
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\httputil\errors.go", "Go", 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 4, 30
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\httputil\pagination.go", "Go", 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 5, 49
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\httputil\response.go", "Go", 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 9, 53
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\httputil\response_test.go", "Go", 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 0, 16, 107
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\access_log.go", "Go", 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 10, 72
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\access_log_test.go", "Go", 0, 0, 0, 137, 0, 0, 0, 0, 0, 0, 0, 27, 164
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\auth.go", "Go", 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 7, 31
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\cors.go", "Go", 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 5, 26
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\cors_test.go", "Go", 0, 0, 0, 51, 0, 0, 0, 0, 0, 0, 0, 20, 71
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\csrf.go", "Go", 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 10, 48
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\request_id.go", "Go", 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 7, 28
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\middleware\request_id_test.go", "Go", 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 22, 91
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\sanitizer\sanitizer.go", "Go", 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 8, 36
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\sanitizer\sanitizer_test.go", "Go", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 4, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\security\context.go", "Go", 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 9, 33
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\security\context_extra_test.go", "Go", 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 15, 95
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\security\csrf.go", "Go", 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 3, 15
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\security\token_verifier.go", "Go", 0, 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 13, 62
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\gateway\server\server.go", "Go", 0, 0, 0, 115, 0, 0, 0, 0, 0, 0, 1, 23, 139
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\logger\external.go", "Go", 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 7, 34
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\application\postgres.go", "Go", 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 0, 28, 228
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\application\postgres_test.go", "Go", 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 10, 49
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\config.go", "Go", 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 5, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\domain_values_test.go", "Go", 0, 0, 0, 93, 0, 0, 0, 0, 0, 0, 0, 7, 100
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\logging_pool.go", "Go", 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 15, 75
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\logging_pool_test.go", "Go", 0, 0, 0, 47, 0, 0, 0, 0, 0, 0, 0, 10, 57
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\postgres.go", "Go", 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 8, 33
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\s3\logging.go", "Go", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 8, 39
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\s3\s3.go", "Go", 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 8, 61
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\s3\s3_integration_test.go", "Go", 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 1, 13, 80
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\repository\structured\postgres.go", "Go", 0, 0, 0, 203, 0, 0, 0, 0, 0, 0, 0, 20, 223
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\requestid\request_id.go", "Go", 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 5, 18
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\requestid\request_id_test.go", "Go", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 7, 48
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\auth_test.go", "Go", 0, 0, 0, 212, 0, 0, 0, 0, 0, 0, 3, 38, 253
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\errors.go", "Go", 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\grpc.go", "Go", 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 14, 87
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\mock_handler.go", "Go", 0, 0, 0, 57, 0, 0, 0, 0, 0, 0, 18, 14, 89
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\mocks_test.go", "Go", 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 7, 27
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\delivery\validation.go", "Go", 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 8, 54
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\repository\memory.go", "Go", 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 13, 53
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\repository\memory_test.go", "Go", 0, 0, 0, 118, 0, 0, 0, 0, 0, 0, 0, 20, 138
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\repository\postgres.go", "Go", 0, 0, 0, 94, 0, 0, 0, 0, 0, 0, 0, 23, 117
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\repository\postgres_test.go", "Go", 0, 0, 0, 116, 0, 0, 0, 0, 0, 0, 0, 38, 154
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\security\token.go", "Go", 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 2, 27, 152
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\security\token_test.go", "Go", 0, 0, 0, 246, 0, 0, 0, 0, 0, 0, 0, 32, 278
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\usecase\auth.go", "Go", 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 1, 18, 88
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\usecase\auth_test.go", "Go", 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 0, 40, 160
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\usecase\errors.go", "Go", 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\auth\usecase\mock_repository.go", "Go", 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 16, 12, 73
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\delivery\profile\handler.go", "Go", 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 14, 90
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\delivery\profile\handler_test.go", "Go", 0, 0, 0, 243, 0, 0, 0, 0, 0, 0, 0, 19, 262
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\delivery\profile\mapper.go", "Go", 0, 0, 0, 82, 0, 0, 0, 0, 0, 0, 0, 6, 88
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\delivery\resume\handler.go", "Go", 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 5, 18
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\delivery\resume\handler_test.go", "Go", 0, 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 4, 26
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\repository\profile\postgres.go", "Go", 0, 0, 0, 108, 0, 0, 0, 0, 0, 0, 0, 14, 122
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\repository\profile\postgres_test.go", "Go", 0, 0, 0, 131, 0, 0, 0, 0, 0, 0, 0, 25, 156
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\repository\resume\postgres.go", "Go", 0, 0, 0, 251, 0, 0, 0, 0, 0, 0, 0, 29, 280
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\repository\resume\postgres_test.go", "Go", 0, 0, 0, 193, 0, 0, 0, 0, 0, 0, 0, 45, 238
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\profile\image_extra_test.go", "Go", 0, 0, 0, 294, 0, 0, 0, 0, 0, 0, 0, 7, 301
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\profile\mock_repository.go", "Go", 0, 0, 0, 104, 0, 0, 0, 0, 0, 0, 28, 24, 156
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\profile\profile.go", "Go", 0, 0, 0, 96, 0, 0, 0, 0, 0, 0, 1, 13, 110
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\profile\profile_test.go", "Go", 0, 0, 0, 82, 0, 0, 0, 0, 0, 0, 0, 25, 107
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\resume\mock_repository.go", "Go", 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 26, 22, 148
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\resume\resume.go", "Go", 0, 0, 0, 106, 0, 0, 0, 0, 0, 0, 1, 15, 122
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\seeker\usecase\resume\resume_test.go", "Go", 0, 0, 0, 226, 0, 0, 0, 0, 0, 0, 0, 52, 278
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\company\handler.go", "Go", 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 14, 90
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\company\handler_test.go", "Go", 0, 0, 0, 206, 0, 0, 0, 0, 0, 0, 0, 19, 225
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\company\mapper.go", "Go", 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 6, 59
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\vacancy\handler.go", "Go", 0, 0, 0, 107, 0, 0, 0, 0, 0, 0, 0, 13, 120
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\vacancy\handler_test.go", "Go", 0, 0, 0, 175, 0, 0, 0, 0, 0, 0, 0, 14, 189
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\delivery\vacancy\mapper.go", "Go", 0, 0, 0, 47, 0, 0, 0, 0, 0, 0, 0, 3, 50
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\company\postgres.go", "Go", 0, 0, 0, 106, 0, 0, 0, 0, 0, 0, 0, 13, 119
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\applicant.go", "Go", 0, 0, 0, 122, 0, 0, 0, 0, 0, 0, 0, 15, 137
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\application_test.go", "Go", 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 0, 24, 156
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\category.go", "Go", 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 8, 34
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\memory.go", "Go", 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 7, 27
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\memory_test.go", "Go", 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 4, 19
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\postgres.go", "Go", 0, 0, 0, 433, 0, 0, 0, 0, 0, 0, 1, 70, 504
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\repository\vacancy\postgres_test.go", "Go", 0, 0, 0, 208, 0, 0, 0, 0, 0, 0, 0, 30, 238
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\company\company.go", "Go", 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 9, 54
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\company\image.go", "Go", 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 6, 64
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\applicant.go", "Go", 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 6, 26
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\category.go", "Go", 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 4, 12
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\coverage_extra_test.go", "Go", 0, 0, 0, 262, 0, 0, 0, 0, 0, 0, 0, 28, 290
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\mock_repository.go", "Go", 0, 0, 0, 175, 0, 0, 0, 0, 0, 0, 40, 36, 251
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\vacancy.go", "Go", 0, 0, 0, 238, 0, 0, 0, 0, 0, 0, 1, 36, 275
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\vacancy_test.go", "Go", 0, 0, 0, 180, 0, 0, 0, 0, 0, 0, 0, 48, 228
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\validation.go", "Go", 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 0, 20, 110
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\services\vacancy\usecase\vacancy\validation_test.go", "Go", 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0, 7, 66
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\applicant.go", "Go", 0, 0, 0, 47, 0, 0, 0, 0, 0, 0, 0, 10, 57
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\application.go", "Go", 0, 0, 0, 42, 0, 0, 0, 0, 0, 0, 0, 9, 51
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\application_options.go", "Go", 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 8, 46
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\category.go", "Go", 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\domain_options_test.go", "Go", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 4, 35
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\profile.go", "Go", 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 11, 64
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\resume.go", "Go", 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 6, 33
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\role_extra_test.go", "Go", 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 6, 44
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\structured.go", "Go", 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0, 8, 46
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\user.go", "Go", 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 8, 36
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\user_test.go", "Go", 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 3, 23
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\vacancy.go", "Go", 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 13, 71
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\models\work_options.go", "Go", 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 16, 88
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\password\password.go", "Go", 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 4, 18
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\password\password_test.go", "Go", 0, 0, 0, 43, 0, 0, 0, 0, 0, 0, 0, 10, 53
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\shared\profileimage\image.go", "Go", 0, 0, 0, 124, 0, 0, 0, 0, 0, 0, 0, 12, 136
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\usecase\application\application.go", "Go", 0, 0, 0, 109, 0, 0, 0, 0, 0, 0, 1, 21, 131
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\usecase\application\application_test.go", "Go", 0, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 31, 165
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\usecase\application\mock_repository.go", "Go", 0, 0, 0, 151, 0, 0, 0, 0, 0, 0, 38, 34, 223
+"c:\Tehnopark\2026_2_villain_go_sync_backend\internal\usecase\config.go", "Go", 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 4, 35
+"Total", "-", 44, 83, 15, 20218, 11, 44, 62, 1432, 1769, 458, 543, 4157, 28836

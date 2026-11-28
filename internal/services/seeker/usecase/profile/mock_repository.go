@@ -14,7 +14,7 @@ import (
 	io "io"
 	reflect "reflect"
 
-	models "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+	models "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	gomock "go.uber.org/mock/gomock"
 )
 

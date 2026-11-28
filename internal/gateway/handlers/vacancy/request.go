@@ -3,7 +3,7 @@ package vacancy
 import (
 	"encoding/json"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 )
 
 type CreateVacancyRequest struct {
