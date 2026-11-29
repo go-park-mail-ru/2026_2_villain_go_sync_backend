@@ -1,25 +1,27 @@
 package config
 
 import (
+	"crypto/rsa"
 	"fmt"
 	"os"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
-type Config struct {
+type GatewayConfig struct {
 	HTTPPort        string
 	AuthGRPCAddr    string
 	UserGRPCAddr    string
 	VacancyGRPCAddr string
-	JWTPublicKey    string
+	JWTPublicKey    *rsa.PublicKey
 }
 
-func Load() (*Config, error) {
-	cfg := &Config{
+func LoadGateway() (*GatewayConfig, error) {
+	cfg := &GatewayConfig{
 		HTTPPort:        os.Getenv("HTTP_PORT"),
 		AuthGRPCAddr:    os.Getenv("AUTH_GRPC_ADDR"),
 		UserGRPCAddr:    os.Getenv("USER_GRPC_ADDR"),
 		VacancyGRPCAddr: os.Getenv("VACANCY_GRPC_ADDR"),
-		JWTPublicKey:    os.Getenv("JWT_PUBLIC_KEY"),
 	}
 
 	if cfg.HTTPPort == "" {
@@ -35,9 +37,16 @@ func Load() (*Config, error) {
 	if cfg.VacancyGRPCAddr == "" {
 		return nil, fmt.Errorf("VACANCY_GRPC_ADDR is required")
 	}
-	if cfg.JWTPublicKey == "" {
+	keyPEM := os.Getenv("JWT_PUBLIC_KEY")
+	if keyPEM == "" {
 		return nil, fmt.Errorf("JWT_PUBLIC_KEY is required")
 	}
+
+	key, err := jwt.ParseRSAPublicKeyFromPEM([]byte(keyPEM))
+	if err != nil {
+		return nil, fmt.Errorf("parse JWT_PUBLIC_KEY: %w", err)
+	}
+	cfg.JWTPublicKey = key
 
 	return cfg, nil
 }

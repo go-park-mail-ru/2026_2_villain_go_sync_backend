@@ -36,22 +36,13 @@ func Load() (*Config, error) {
 		return nil, errors.New("JWT_SECRET is not set")
 	}
 
-	accessTTL := time.Duration(0)
-	if s := os.Getenv("ACCESS_TOKEN_TTL"); s != "" {
-		d, err := time.ParseDuration(s)
-		if err != nil {
-			return nil, fmt.Errorf("parse ACCESS_TOKEN_TTL: %w", err)
-		}
-		accessTTL = d
+	accessTTL, err := loadTokenTTL("ACCESS_TOKEN_TTL")
+	if err != nil {
+		return nil, err
 	}
-
-	refreshTTL := time.Duration(0)
-	if s := os.Getenv("REFRESH_TOKEN_TTL"); s != "" {
-		d, err := time.ParseDuration(s)
-		if err != nil {
-			return nil, fmt.Errorf("parse REFRESH_TOKEN_TTL: %w", err)
-		}
-		refreshTTL = d
+	refreshTTL, err := loadTokenTTL("REFRESH_TOKEN_TTL")
+	if err != nil {
+		return nil, err
 	}
 
 	dbHost := os.Getenv("DB_HOST")
@@ -99,4 +90,16 @@ func Load() (*Config, error) {
 		S3AccessKey:     s3.AccessKey,
 		S3SecretKey:     s3.SecretKey,
 	}, nil
+}
+
+func loadTokenTTL(name string) (time.Duration, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return 0, nil
+	}
+	ttl, err := time.ParseDuration(value)
+	if err != nil {
+		return 0, fmt.Errorf("parse %s: %w", name, err)
+	}
+	return ttl, nil
 }

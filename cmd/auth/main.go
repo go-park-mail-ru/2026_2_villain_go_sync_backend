@@ -1,56 +1,98 @@
 package main
 
-// тут пока тестово, т.к. я пока не знаю как конфиги будут собираться
-
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
 	"net"
+	"os/signal"
+	"syscall"
 	"time"
 
-	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
-
+	authv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
 	database "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
-	tokenauth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/config"
-
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/delivery"
 	repository "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
-
 	"google.golang.org/grpc"
 )
 
 func main() {
-	cfg, err := config.Load()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context) error {
+	cfg, err := config.LoadAuth()
 	if err != nil {
-		log.Fatalf("load config: %v", err)
+		return fmt.Errorf("load config: %w", err)
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	pool, err := database.NewPostgresPool(ctx, cfg.DSN())
+	tokens, err := security.NewTokenManager(cfg.JWTPrivateKey, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	if err != nil {
-		log.Fatalf("connect db: %v", err)
+		return fmt.Errorf("configure token manager: %w", err)
 	}
 
-	tokens := tokenauth.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
-
-	userRepo := repository.NewPostgresRepository(pool)
-	authUC := usecase.NewAuthUsecase(userRepo, tokens)
-	handler := delivery.NewAuthGRPCHandler(authUC)
-
-	lis, err := net.Listen("tcp", ":50051")
+	connectCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	pool, err := database.NewPostgresPool(connectCtx, cfg.DSN())
+	cancel()
 	if err != nil {
-		log.Fatalf("failed to listen: %v", err)
+		return fmt.Errorf("connect db: %w", err)
+	}
+	defer pool.Close()
+
+	listener, err := net.Listen("tcp", ":50051")
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	defer listener.Close()
+
+	users := repository.NewPostgresRepository(pool)
+	handler := delivery.NewAuthGRPCHandler(usecase.NewAuthUsecase(users, tokens))
+	server := grpc.NewServer()
+	authv1.RegisterAuthServiceServer(server, handler)
+
+	log.Printf("Auth gRPC server listening on %s", listener.Addr())
+	return serve(ctx, server, listener)
+}
+
+func serve(ctx context.Context, server *grpc.Server, listener net.Listener) error {
+	result := make(chan error, 1)
+	go func() {
+		result <- server.Serve(listener)
+	}()
+
+	select {
+	case err := <-result:
+		if err != nil {
+			return fmt.Errorf("serve gRPC: %w", err)
+		}
+		return nil
+	case <-ctx.Done():
 	}
 
-	grpcServer := grpc.NewServer()
-	pb.RegisterAuthServiceServer(grpcServer, handler)
+	stopped := make(chan struct{})
+	go func() {
+		server.GracefulStop()
+		close(stopped)
+	}()
 
-	log.Println("Auth gRPC server started on :50051")
-	if err := grpcServer.Serve(lis); err != nil {
-		log.Fatalf("failed to serve: %v", err)
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	select {
+	case <-stopped:
+	case <-timer.C:
+		server.Stop()
 	}
+
+	if err := <-result; err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+		return fmt.Errorf("serve gRPC: %w", err)
+	}
+	return nil
 }

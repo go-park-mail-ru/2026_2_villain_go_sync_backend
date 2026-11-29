@@ -4,11 +4,11 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
 )
 
 func main() {
-	cfg, err := config.Load()
+	cfg, err := config.LoadGateway()
 	if err != nil {
 		log.Fatalf("load config: %v", err)
 	}
