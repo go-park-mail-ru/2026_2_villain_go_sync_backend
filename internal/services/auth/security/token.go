@@ -77,7 +77,6 @@ func (m *TokenManager) ttlFor(typ TokenType) (time.Duration, error) {
 	}
 }
 
-// Generate создаёт и подписывает JWT.
 func (m *TokenManager) Generate(
 	userID int64,
 	role models.Role,
@@ -109,7 +108,6 @@ func (m *TokenManager) Generate(
 	return token.SignedString(m.privateKey)
 }
 
-// Parse проверяет токен. Используется Auth, в том числе для refresh.
 func (m *TokenManager) Parse(
 	tokenString string,
 	expected TokenType,

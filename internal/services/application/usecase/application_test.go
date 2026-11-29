@@ -8,8 +8,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
-	uc "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/application"
+	uc "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/usecase"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"go.uber.org/mock/gomock"
 )
 

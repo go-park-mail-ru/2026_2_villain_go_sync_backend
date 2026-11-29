@@ -21,7 +21,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-// Handler обрабатывает HTTP-запросы профиля и вызывает User Service по gRPC.
 type Handler struct {
 	seeker seekerv1.SeekerServiceClient
 }
@@ -185,9 +184,6 @@ func (h *Handler) DeleteSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Employer RPC пока отсутствуют в переданном seeker.proto.
-// Методы оставлены, чтобы было видно, какие HTTP routes нужно будет подключить
-// после добавления EmployerService в proto и генерации его gRPC-клиента.
 func (h *Handler) GetPublicEmployer(w http.ResponseWriter, r *http.Request) {
 	writeNotImplemented(w, "employer profile")
 }
@@ -208,8 +204,6 @@ func (h *Handler) DeleteEmployerLogo(w http.ResponseWriter, r *http.Request) {
 	writeNotImplemented(w, "employer logo")
 }
 
-// outgoingIdentityContext переносит identity из проверенного JWT в gRPC metadata.
-// Имена metadata должны совпадать с тем, что читает auth-интерceptor User Service.
 func outgoingIdentityContext(ctx context.Context) (context.Context, bool) {
 	userID, ok := authctx.UserIDFromContext(ctx)
 	if !ok {
@@ -229,9 +223,6 @@ func outgoingIdentityContext(ctx context.Context) (context.Context, bool) {
 	return ctx, true
 }
 
-// careerInputToProto преобразует результат существующего Model(true) в protobuf.
-// Это временный адаптер: JSON-поля результата Model должны соответствовать
-// структуре CareerInput из seeker.proto. При несовпадении лучше написать явный mapper.
 func careerInputToProto(build func() (any, error)) (*seekerv1.CareerInput, error) {
 	if build == nil {
 		return nil, nil

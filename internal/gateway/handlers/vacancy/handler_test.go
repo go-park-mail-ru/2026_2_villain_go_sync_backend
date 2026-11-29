@@ -131,16 +131,13 @@ func TestListApplicants_Success(t *testing.T) {
 	mockUC := vacancy.NewMockVacancyUsecase(ctrl)
 	h := vacancy.NewHandler(mockUC)
 
-	// Настраиваем ожидание мока
 	mockUC.EXPECT().
 		ListApplicants(gomock.Any(), int64(10), models.RoleEmployer, int64(1), pagination.Params{Limit: 6}).
 		Return([]models.Applicant{{Seeker: models.ApplicantSeeker{FirstName: "Ivan"}}}, int64(6), nil)
 
-	// Создаем запрос
 	req := httptest.NewRequest(http.MethodGet, "/api/vacancies/1/applicants?limit=5", nil)
 	req.SetPathValue("id", "1")
 
-	// Имитируем мидлварь
 	ctx := auth.WithUserID(req.Context(), 10)
 	ctx = auth.WithRole(ctx, models.RoleEmployer)
 	req = req.WithContext(ctx)

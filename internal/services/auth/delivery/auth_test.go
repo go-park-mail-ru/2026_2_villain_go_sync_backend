@@ -21,8 +21,6 @@ func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
 	return nil
 }
 
-// --- Register ---
-
 func TestRegister_Success(t *testing.T) {
 	mockUC := &mockAuthUsecase{
 		registerFn: func(ctx context.Context, email, password string, role models.Role) (*authUsecase.Tokens, error) {
@@ -107,8 +105,6 @@ func TestRegister_Errors(t *testing.T) {
 	}
 }
 
-// --- Login ---
-
 func TestLogin_Success(t *testing.T) {
 	mockUC := &mockAuthUsecase{
 		loginFn: func(ctx context.Context, email, password string) (*authUsecase.Tokens, error) {
@@ -179,8 +175,6 @@ func TestLogin_Errors(t *testing.T) {
 		})
 	}
 }
-
-// --- Refresh ---
 
 func TestRefresh_Success(t *testing.T) {
 	mockUC := &mockAuthUsecase{

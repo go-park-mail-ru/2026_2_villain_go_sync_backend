@@ -42,13 +42,8 @@ func TestProfileImageUsecase_Get(t *testing.T) {
 			storage := profile.NewMockImageStorage(ctrl)
 			uc := profile.NewProfileUsecase(repo, storage)
 			ctx := context.Background()
-			if tt.employer {
-				repo.EXPECT().GetEmployerByID(gomock.Any(), 12).
-					Return(models.EmployerProfile{Company: models.EmployerCompanyInfo{LogoKey: tt.key}}, tt.repoErr)
-			} else {
-				repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
-					Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.key}}, tt.repoErr)
-			}
+			repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
+				Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.key}}, tt.repoErr)
 			if tt.repoErr == nil && tt.key != nil {
 				if tt.storageErr != nil {
 					storage.EXPECT().Download(gomock.Any(), *tt.key).
@@ -61,11 +56,7 @@ func TestProfileImageUsecase_Get(t *testing.T) {
 			var body io.ReadCloser
 			var ct string
 			var err error
-			if tt.employer {
-				body, ct, err = uc.GetEmployerLogo(ctx, 12)
-			} else {
-				body, ct, err = uc.GetSeekerAvatar(ctx, 12)
-			}
+			body, ct, err = uc.GetSeekerAvatar(ctx, 12)
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {
 					t.Fatalf("want error %v, got %v", tt.wantErr, err)
@@ -141,30 +132,17 @@ func TestProfileImageUsecase_Delete(t *testing.T) {
 					role = models.RoleEmployer
 				}
 			} else {
-				if tt.employer {
-					repo.EXPECT().GetEmployerByID(gomock.Any(), 12).
-						Return(models.EmployerProfile{Company: models.EmployerCompanyInfo{LogoKey: tt.oldKey}}, tt.repoErr)
-				} else {
-					repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
-						Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)
-				}
+				repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
+					Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)
 				if tt.repoErr == nil && tt.oldKey != nil {
-					if tt.employer {
-						repo.EXPECT().UpdateEmployerLogoKey(gomock.Any(), 12, (*string)(nil)).Return(tt.updateErr)
-					} else {
-						repo.EXPECT().UpdateSeekerAvatarKey(gomock.Any(), 12, (*string)(nil)).Return(tt.updateErr)
-					}
+					repo.EXPECT().UpdateSeekerAvatarKey(gomock.Any(), 12, (*string)(nil)).Return(tt.updateErr)
 					if tt.updateErr == nil {
 						storage.EXPECT().Delete(gomock.Any(), *tt.oldKey).Return(tt.storageErr)
 					}
 				}
 			}
 			var err error
-			if tt.employer {
-				err = uc.DeleteEmployerLogo(context.Background(), 12, role)
-			} else {
-				err = uc.DeleteSeekerAvatar(context.Background(), 12, role)
-			}
+			err = uc.DeleteSeekerAvatar(context.Background(), 12, role)
 			if tt.wantErr == nil {
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
@@ -228,13 +206,8 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 					role = models.RoleEmployer
 				}
 			} else {
-				if tt.employer {
-					repo.EXPECT().GetEmployerByID(gomock.Any(), 12).
-						Return(models.EmployerProfile{Company: models.EmployerCompanyInfo{LogoKey: tt.oldKey}}, tt.repoErr)
-				} else {
-					repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
-						Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)
-				}
+				repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
+					Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)
 				if tt.repoErr == nil {
 					var generatedKey string
 					storage.EXPECT().Upload(gomock.Any(), gomock.Any(), gomock.Any(), "image/png").
@@ -259,11 +232,7 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 							}
 							return tt.updateErr
 						}
-						if tt.employer {
-							repo.EXPECT().UpdateEmployerLogoKey(gomock.Any(), 12, gomock.Any()).DoAndReturn(update)
-						} else {
-							repo.EXPECT().UpdateSeekerAvatarKey(gomock.Any(), 12, gomock.Any()).DoAndReturn(update)
-						}
+						repo.EXPECT().UpdateSeekerAvatarKey(gomock.Any(), 12, gomock.Any()).DoAndReturn(update)
 						if tt.updateErr != nil {
 							storage.EXPECT().Delete(gomock.Any(), gomock.Any()).
 								DoAndReturn(func(_ context.Context, key string) error {
@@ -280,11 +249,7 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 			}
 			body := strings.NewReader("fake-image")
 			var err error
-			if tt.employer {
-				err = uc.UploadEmployerLogo(context.Background(), 12, role, body, "image/png")
-			} else {
-				err = uc.UploadSeekerAvatar(context.Background(), 12, role, body, "image/png")
-			}
+			err = uc.UploadSeekerAvatar(context.Background(), 12, role, body, "image/png")
 			if tt.wantErr == nil {
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)

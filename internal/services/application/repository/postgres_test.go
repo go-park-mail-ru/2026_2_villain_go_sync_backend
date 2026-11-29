@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/application"
+	application "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/repository"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/pashagolub/pgxmock/v5"
 )

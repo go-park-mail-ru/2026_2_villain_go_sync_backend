@@ -3,7 +3,7 @@ package delivery
 import (
 	"net/http"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/httputil"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 )
 
 func Health(w http.ResponseWriter, _ *http.Request) {
