@@ -19,6 +19,7 @@ import (
 )
 
 type vacancyStub struct {
+	VacancyUsecase
 	get        func(context.Context, int64) (models.Vacancy, error)
 	list       func(context.Context, pagination.Params) ([]models.Vacancy, int64, error)
 	categories func(context.Context) ([]models.Category, error)
@@ -167,7 +168,7 @@ func TestVacancyRPCDependencyErrors(t *testing.T) {
 	}{
 		{context.Canceled, codes.Canceled, codes.Canceled},
 		{context.DeadlineExceeded, codes.DeadlineExceeded, codes.DeadlineExceeded},
-		{apperrors.ErrNotFound, codes.NotFound, codes.Internal},
+		{apperrors.ErrNotFound, codes.NotFound, codes.NotFound},
 		{errors.New("database error"), codes.Internal, codes.Internal},
 	} {
 		t.Run(tc.err.Error(), func(t *testing.T) {
