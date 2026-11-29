@@ -21,7 +21,7 @@ import (
 type vacancyStub struct {
 	VacancyUsecase
 	get        func(context.Context, int64) (models.Vacancy, error)
-	list       func(context.Context, pagination.Params) ([]models.Vacancy, int64, error)
+	list       func(context.Context, pagination.Params, string) ([]models.Vacancy, int64, error)
 	categories func(context.Context) ([]models.Category, error)
 }
 
@@ -29,8 +29,8 @@ func (s vacancyStub) GetByID(ctx context.Context, id int64) (models.Vacancy, err
 	return s.get(ctx, id)
 }
 
-func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params) ([]models.Vacancy, int64, error) {
-	return s.list(ctx, params)
+func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error) {
+	return s.list(ctx, params, query)
 }
 
 func (s vacancyStub) ListCategories(ctx context.Context) ([]models.Category, error) {
@@ -105,7 +105,7 @@ func TestListVacancies(t *testing.T) {
 	created := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
 	first := models.Vacancy{ID: 42, Title: "First", CreatedAt: created}
 	second := models.Vacancy{ID: 41, Title: "Second", CreatedAt: created}
-	h := NewHandler(vacancyStub{list: func(_ context.Context, params pagination.Params) ([]models.Vacancy, int64, error) {
+	h := NewHandler(vacancyStub{list: func(_ context.Context, params pagination.Params, _ string) ([]models.Vacancy, int64, error) {
 		if params.Limit != 2 {
 			t.Fatalf("use case received limit %d, want 2", params.Limit)
 		}
@@ -134,7 +134,7 @@ func TestListVacancies(t *testing.T) {
 }
 
 func TestListVacanciesDefaultLimit(t *testing.T) {
-	h := NewHandler(vacancyStub{list: func(_ context.Context, params pagination.Params) ([]models.Vacancy, int64, error) {
+	h := NewHandler(vacancyStub{list: func(_ context.Context, params pagination.Params, _ string) ([]models.Vacancy, int64, error) {
 		if params.Limit != 13 || params.Cursor != nil {
 			t.Fatalf("unexpected params: %+v", params)
 		}
@@ -174,8 +174,10 @@ func TestVacancyRPCDependencyErrors(t *testing.T) {
 		t.Run(tc.err.Error(), func(t *testing.T) {
 			wrapped := fmt.Errorf("dependency: %w", tc.err)
 			h := NewHandler(vacancyStub{
-				get:        func(context.Context, int64) (models.Vacancy, error) { return models.Vacancy{}, wrapped },
-				list:       func(context.Context, pagination.Params) ([]models.Vacancy, int64, error) { return nil, 0, wrapped },
+				get: func(context.Context, int64) (models.Vacancy, error) { return models.Vacancy{}, wrapped },
+				list: func(context.Context, pagination.Params, string) ([]models.Vacancy, int64, error) {
+					return nil, 0, wrapped
+				},
 				categories: func(context.Context) ([]models.Category, error) { return nil, wrapped },
 			})
 			_, getErr := h.GetVacancy(t.Context(), &vacancyv1.GetVacancyRequest{Id: 42})

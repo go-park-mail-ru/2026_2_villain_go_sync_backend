@@ -18,9 +18,9 @@ test:
 test-all: test
 
 coverage:
-	go test ./... -coverprofile=coverage.out
-	awk 'NR==1 || $$1 !~ /\/mock_[^/]*\.go:/' coverage.out > coverage_no_mocks.out
-	go tool cover -func=coverage_no_mocks.out | grep total
+	go test ./... -coverpkg=./... -coverprofile=coverage.out
+	awk 'NR==1 || ($$1 !~ /\/mock_[^/]*\.go:/ && $$1 !~ /\/gen\/go\//)' coverage.out > coverage_filtered.out
+	go tool cover -func=coverage_filtered.out | grep total
 
 lint:
 	go vet ./...
