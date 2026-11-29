@@ -181,6 +181,10 @@ func (h *Handler) DeleteSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func writeGRPCError(w http.ResponseWriter, err error, fallback string) {
+	if httputil.WriteGRPCTransportError(w, err) {
+		return
+	}
+
 	code := grpcstatus.Code(err)
 	message := fallback
 
@@ -190,16 +194,14 @@ func writeGRPCError(w http.ResponseWriter, err error, fallback string) {
 	case codes.Unauthenticated:
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 	case codes.PermissionDenied:
-		httputil.WriteError(w, http.StatusForbidden, "forbidden")
+		httputil.WriteError(w, http.StatusForbidden, message)
 	case codes.NotFound:
 		httputil.WriteError(w, http.StatusNotFound, message)
 	case codes.AlreadyExists:
 		httputil.WriteError(w, http.StatusConflict, message)
 	case codes.ResourceExhausted:
 		httputil.WriteError(w, http.StatusRequestEntityTooLarge, message)
-	case codes.Unavailable:
-		httputil.WriteError(w, http.StatusServiceUnavailable, message)
 	default:
-		httputil.WriteError(w, http.StatusInternalServerError, message)
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 	}
 }

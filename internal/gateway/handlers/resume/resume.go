@@ -166,6 +166,10 @@ func writeResume(w http.ResponseWriter, code int, result *pb.Resume, err error, 
 }
 
 func writeError(w http.ResponseWriter, err error, fallback string) {
+	if httputil.WriteGRPCTransportError(w, err) {
+		return
+	}
+
 	switch status.Code(err) {
 	case codes.InvalidArgument:
 		httputil.WriteError(w, http.StatusUnprocessableEntity, status.Convert(err).Message())

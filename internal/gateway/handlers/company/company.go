@@ -152,6 +152,10 @@ func readEmployerID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 }
 
 func writeCompanyError(w http.ResponseWriter, err error, fallback string) {
+	if httputil.WriteGRPCTransportError(w, err) {
+		return
+	}
+
 	switch status.Code(err) {
 	case codes.InvalidArgument:
 		httputil.WriteError(w, http.StatusUnprocessableEntity, status.Convert(err).Message())

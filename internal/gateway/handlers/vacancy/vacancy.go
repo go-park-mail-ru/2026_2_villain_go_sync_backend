@@ -7,17 +7,16 @@ import (
 	"math"
 	"net/http"
 	"strconv"
-	"time"
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/structpb"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Handler struct {
@@ -26,160 +25,6 @@ type Handler struct {
 
 func NewHandler(vacancyClient vacancyv1.VacancyServiceClient) *Handler {
 	return &Handler{vacancy: vacancyClient}
-}
-
-type vacancyHTTPResponse struct {
-	ID           int64                            `json:"id"`
-	Version      int32                            `json:"version"`
-	Title        string                           `json:"title"`
-	ApplyUntil   *string                          `json:"apply_until,omitempty"`
-	CreatedAt    *time.Time                       `json:"created_at,omitempty"`
-	UpdatedAt    *time.Time                       `json:"updated_at,omitempty"`
-	ChangedAt    *time.Time                       `json:"changed_at,omitempty"`
-	Categories   []string                         `json:"categories"`
-	Company      *vacancyCompanyHTTPResponse      `json:"company,omitempty"`
-	Content      *vacancyContentHTTPResponse      `json:"content,omitempty"`
-	Requirements *vacancyRequirementsHTTPResponse `json:"requirements,omitempty"`
-	Salary       *vacancySalaryHTTPResponse       `json:"salary,omitempty"`
-	Conditions   *vacancyConditionsHTTPResponse   `json:"conditions,omitempty"`
-	Location     *vacancyLocationHTTPResponse     `json:"location,omitempty"`
-}
-
-type vacancyCompanyHTTPResponse struct {
-	EmployerID int64   `json:"employer_id"`
-	Name       string  `json:"name"`
-	LogoURL    *string `json:"logo_url,omitempty"`
-}
-
-type vacancyContentHTTPResponse struct {
-	Description      string `json:"description"`
-	Responsibilities string `json:"responsibilities"`
-}
-
-type vacancyRequirementsHTTPResponse struct {
-	Description     string  `json:"description"`
-	ExperienceLevel *string `json:"experience_level,omitempty"`
-}
-
-type vacancySalaryHTTPResponse struct {
-	SalaryFrom *float64 `json:"salary_from,omitempty"`
-	SalaryTo   *float64 `json:"salary_to,omitempty"`
-	Currency   string   `json:"currency"`
-}
-
-type vacancyConditionsHTTPResponse struct {
-	Offer          *string `json:"offer,omitempty"`
-	EmploymentType *string `json:"employment_type,omitempty"`
-	WorkFormat     *string `json:"work_format,omitempty"`
-	WorkSchedule   *string `json:"work_schedule,omitempty"`
-	WorkHours      *string `json:"work_hours,omitempty"`
-}
-
-type vacancyLocationHTTPResponse struct {
-	City          *string `json:"city,omitempty"`
-	OfficeAddress *string `json:"office_address,omitempty"`
-}
-
-type vacancyPageHTTPResponse struct {
-	Items      []vacancyHTTPResponse   `json:"items"`
-	Pagination *paginationHTTPResponse `json:"pagination,omitempty"`
-}
-
-type paginationHTTPResponse struct {
-	Limit      int32   `json:"limit"`
-	Total      int64   `json:"total"`
-	NextCursor *string `json:"next_cursor,omitempty"`
-}
-
-type categoryHTTPResponse struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
-func newVacancyHTTPResponse(v *vacancyv1.Vacancy) vacancyHTTPResponse {
-	if v == nil {
-		return vacancyHTTPResponse{}
-	}
-
-	result := vacancyHTTPResponse{
-		ID:         v.Id,
-		Version:    v.Version,
-		Title:      v.Title,
-		ApplyUntil: v.ApplyUntil,
-		CreatedAt:  timestampToTime(v.CreatedAt),
-		UpdatedAt:  timestampToTime(v.UpdatedAt),
-		ChangedAt:  timestampToTime(v.ChangedAt),
-		Categories: v.Categories,
-	}
-
-	if v.Company != nil {
-		result.Company = &vacancyCompanyHTTPResponse{
-			EmployerID: v.Company.EmployerId,
-			Name:       v.Company.Name,
-			LogoURL:    v.Company.LogoUrl,
-		}
-	}
-	if v.Content != nil {
-		result.Content = &vacancyContentHTTPResponse{
-			Description:      v.Content.Description,
-			Responsibilities: v.Content.Responsibilities,
-		}
-	}
-	if v.Requirements != nil {
-		result.Requirements = &vacancyRequirementsHTTPResponse{
-			Description:     v.Requirements.Description,
-			ExperienceLevel: v.Requirements.ExperienceLevel,
-		}
-	}
-	if v.Salary != nil {
-		result.Salary = &vacancySalaryHTTPResponse{
-			SalaryFrom: v.Salary.SalaryFrom,
-			SalaryTo:   v.Salary.SalaryTo,
-			Currency:   v.Salary.Currency,
-		}
-	}
-	if v.Conditions != nil {
-		result.Conditions = &vacancyConditionsHTTPResponse{
-			Offer:          v.Conditions.Offer,
-			EmploymentType: v.Conditions.EmploymentType,
-			WorkFormat:     v.Conditions.WorkFormat,
-			WorkSchedule:   v.Conditions.WorkSchedule,
-			WorkHours:      v.Conditions.WorkHours,
-		}
-	}
-	if v.Location != nil {
-		result.Location = &vacancyLocationHTTPResponse{
-			City:          v.Location.City,
-			OfficeAddress: v.Location.OfficeAddress,
-		}
-	}
-
-	return result
-}
-
-func timestampToTime(ts *timestamppb.Timestamp) *time.Time {
-	if ts == nil {
-		return nil
-	}
-	value := ts.AsTime()
-	return &value
-}
-
-func newVacancyPageHTTPResponse(items []*vacancyv1.Vacancy, page *vacancyv1.Pagination) vacancyPageHTTPResponse {
-	result := vacancyPageHTTPResponse{
-		Items: make([]vacancyHTTPResponse, 0, len(items)),
-	}
-	for _, item := range items {
-		result.Items = append(result.Items, newVacancyHTTPResponse(item))
-	}
-	if page != nil {
-		result.Pagination = &paginationHTTPResponse{
-			Limit:      page.Limit,
-			Total:      page.Total,
-			NextCursor: page.NextCursor,
-		}
-	}
-	return result
 }
 
 func decodeVacancyJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
@@ -216,16 +61,20 @@ func vacancyListRequest(r *http.Request, limit int) (*int32, *string) {
 }
 
 func writeVacancyGRPCError(w http.ResponseWriter, err error, fallback string) {
+	if httputil.WriteGRPCTransportError(w, err) {
+		return
+	}
+
 	httpStatus := http.StatusInternalServerError
 	message := "internal error"
 
 	switch status.Code(err) {
 	case codes.InvalidArgument:
-		httpStatus, message = http.StatusBadRequest, "invalid request"
+		httpStatus, message = http.StatusBadRequest, fallback
 	case codes.Unauthenticated:
 		httpStatus, message = http.StatusUnauthorized, "unauthorized"
 	case codes.PermissionDenied:
-		httpStatus, message = http.StatusForbidden, "access denied"
+		httpStatus, message = http.StatusForbidden, fallback
 	case codes.NotFound:
 		httpStatus, message = http.StatusNotFound, fallback
 	case codes.AlreadyExists:
@@ -254,7 +103,7 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 		writeVacancyGRPCError(w, err, "failed to list vacancies")
 		return
 	}
-	if resp == nil {
+	if resp.GetPagination() == nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
 		return
 	}
@@ -345,7 +194,7 @@ func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request
 		writeVacancyGRPCError(w, err, "failed to list vacancies")
 		return
 	}
-	if resp == nil {
+	if resp.GetPagination() == nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
 		return
 	}
@@ -476,12 +325,12 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	categories := make([]categoryHTTPResponse, 0, len(resp.Categories))
+	categories := make([]models.Category, 0, len(resp.Categories))
 	for _, category := range resp.Categories {
 		if category == nil {
 			continue
 		}
-		categories = append(categories, categoryHTTPResponse{
+		categories = append(categories, models.Category{
 			ID:   category.Id,
 			Name: category.Name,
 		})

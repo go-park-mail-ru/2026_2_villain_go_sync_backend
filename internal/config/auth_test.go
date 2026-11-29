@@ -48,6 +48,9 @@ func TestLoadGatewayPublicKey(t *testing.T) {
 	t.Setenv("AUTH_GRPC_ADDR", "auth:50051")
 	t.Setenv("USER_GRPC_ADDR", "seeker:50052")
 	t.Setenv("VACANCY_GRPC_ADDR", "vacancy:50053")
+	t.Setenv("APPLICATION_GRPC_ADDR", "application:50054")
+	t.Setenv("GATEWAY_GRPC_TIMEOUT", "")
+	t.Setenv("HTTP_PORT", "")
 
 	for _, invalid := range []string{"", "invalid PEM"} {
 		t.Setenv("JWT_PUBLIC_KEY", invalid)
@@ -64,6 +67,9 @@ func TestLoadGatewayPublicKey(t *testing.T) {
 	cfg, err := LoadGateway()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.HTTPPort != "8080" || cfg.GRPCTimeout != 10*time.Second || cfg.ApplicationGRPCAddr != "application:50054" {
+		t.Fatal("unexpected gateway defaults or application address")
 	}
 	if !cfg.JWTPublicKey.Equal(&key.PublicKey) {
 		t.Fatal("gateway loaded a different public key")

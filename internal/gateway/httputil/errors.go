@@ -23,7 +23,23 @@ func GRPCCodeToHTTP(err error) int {
 		return http.StatusNotFound
 	case codes.AlreadyExists:
 		return http.StatusConflict
+	case codes.Unavailable:
+		return http.StatusServiceUnavailable
+	case codes.DeadlineExceeded:
+		return http.StatusGatewayTimeout
 	default:
 		return http.StatusInternalServerError
 	}
+}
+
+func WriteGRPCTransportError(w http.ResponseWriter, err error) bool {
+	switch GRPCCodeToHTTP(err) {
+	case http.StatusServiceUnavailable:
+		WriteError(w, http.StatusServiceUnavailable, "service unavailable")
+	case http.StatusGatewayTimeout:
+		WriteError(w, http.StatusGatewayTimeout, "service timeout")
+	default:
+		return false
+	}
+	return true
 }

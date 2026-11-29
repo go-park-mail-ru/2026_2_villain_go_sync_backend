@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -50,11 +51,18 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Role:     string(request.Role),
 	})
 	if err != nil {
+		if httputil.WriteGRPCTransportError(w, err) {
+			return
+		}
 		switch status.Code(err) {
 		case codes.AlreadyExists:
 			httputil.WriteError(w, http.StatusConflict, "email already taken")
 		case codes.InvalidArgument:
-			httputil.WriteError(w, http.StatusUnprocessableEntity, "invalid request")
+			if status.Convert(err).Message() == "invalid role" {
+				httputil.WriteError(w, http.StatusBadRequest, "invalid role")
+			} else {
+				httputil.WriteError(w, http.StatusUnprocessableEntity, "invalid request")
+			}
 		default:
 			httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 		}
@@ -84,6 +92,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Password: request.Password,
 	})
 	if err != nil {
+		if httputil.WriteGRPCTransportError(w, err) {
+			return
+		}
 		switch status.Code(err) {
 		case codes.Unauthenticated:
 			httputil.WriteError(w, http.StatusUnauthorized, "invalid credentials")
@@ -131,6 +142,9 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		RefreshToken: cookie.Value,
 	})
 	if err != nil {
+		if httputil.WriteGRPCTransportError(w, err) {
+			return
+		}
 		switch status.Code(err) {
 		case codes.Unauthenticated:
 			httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
@@ -178,13 +192,15 @@ func (h *AuthHandler) setSessionCookies(
 	accessToken string,
 	refreshToken string,
 ) error {
-	setAuthCookies(w, accessToken, refreshToken)
-
+	if accessToken == "" || refreshToken == "" {
+		return errors.New("missing session tokens")
+	}
 	csrfToken, err := csrf.GenerateCSRFToken()
 	if err != nil {
 		return err
 	}
 
+	setAuthCookies(w, accessToken, refreshToken)
 	setCSRFCookie(w, csrfToken)
 	return nil
 }

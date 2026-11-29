@@ -276,21 +276,23 @@ func parseRejectionReason(value string) (applicationv1.RejectionReasonCode, bool
 }
 
 func writeGRPCError(w http.ResponseWriter, err error, message string) {
+	if httputil.WriteGRPCTransportError(w, err) {
+		return
+	}
+
 	switch status.Code(err) {
 	case codes.InvalidArgument:
 		httputil.WriteError(w, http.StatusBadRequest, status.Convert(err).Message())
 	case codes.Unauthenticated:
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 	case codes.PermissionDenied:
-		httputil.WriteError(w, http.StatusForbidden, "forbidden")
+		httputil.WriteError(w, http.StatusForbidden, message)
 	case codes.NotFound:
 		httputil.WriteError(w, http.StatusNotFound, message)
 	case codes.AlreadyExists:
 		httputil.WriteError(w, http.StatusConflict, message)
 	case codes.ResourceExhausted:
 		httputil.WriteError(w, http.StatusTooManyRequests, err.Error())
-	case codes.Unavailable:
-		httputil.WriteError(w, http.StatusServiceUnavailable, message)
 	default:
 		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 	}

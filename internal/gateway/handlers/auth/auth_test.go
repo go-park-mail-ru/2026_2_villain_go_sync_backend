@@ -81,7 +81,7 @@ func TestRegister_Errors(t *testing.T) {
 			name:       "invalid role",
 			body:       `{"email":"test@example.com","password":"Password123","role":"admin"}`,
 			mockErr:    status.Error(codes.InvalidArgument, "invalid role"),
-			wantStatus: http.StatusUnprocessableEntity,
+			wantStatus: http.StatusBadRequest,
 		},
 		{
 			name:       "email taken",
