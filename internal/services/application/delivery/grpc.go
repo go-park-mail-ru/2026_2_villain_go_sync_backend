@@ -15,6 +15,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -23,9 +25,6 @@ import (
 )
 
 const (
-	userIDMetadataKey   = "x-user-id"
-	userRoleMetadataKey = "x-user-role"
-
 	defaultPageSize = 20
 	maxPageSize     = 100
 )
@@ -204,7 +203,7 @@ func identityFromContext(ctx context.Context, requireRole bool) (int64, models.R
 		return 0, "", grpcstatus.Error(codes.Unauthenticated, "user identity is missing")
 	}
 
-	userIDValues := md.Get(userIDMetadataKey)
+	userIDValues := md.Get(rpcidentity.UserIDKey)
 	if len(userIDValues) == 0 {
 		return 0, "", grpcstatus.Error(codes.Unauthenticated, "user identity is missing")
 	}
@@ -216,7 +215,7 @@ func identityFromContext(ctx context.Context, requireRole bool) (int64, models.R
 
 	var role models.Role
 	if requireRole {
-		roleValues := md.Get(userRoleMetadataKey)
+		roleValues := md.Get(rpcidentity.RoleKey)
 		if len(roleValues) == 0 || strings.TrimSpace(roleValues[0]) == "" {
 			return 0, "", grpcstatus.Error(codes.Unauthenticated, "user role is missing")
 		}
@@ -287,8 +286,6 @@ func toProtoApplication(app models.Application) *applicationv1.Application {
 }
 
 func toProtoSeekerApplication(app models.SeekerApplication) *applicationv1.SeekerApplication {
-	resumeID := app.Resume.ResumeID
-
 	return &applicationv1.SeekerApplication{
 		Id:          app.ID,
 		SeekerId:    app.SeekerID,
@@ -302,7 +299,7 @@ func toProtoSeekerApplication(app models.SeekerApplication) *applicationv1.Seeke
 			CompanyName:    app.Vacancy.CompanyName,
 		},
 		Resume: &applicationv1.ApplicationResumeInfo{
-			ResumeId:    &resumeID,
+			ResumeId:    app.Resume.ResumeID,
 			ResumeTitle: app.Resume.ResumeTitle,
 		},
 		Status: toProtoApplicationStatus(

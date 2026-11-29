@@ -14,7 +14,6 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -54,7 +53,7 @@ type CreateApplicationRequest struct {
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	seekerID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := auth.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -77,8 +76,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := withUserMetadata(r.Context(), seekerID, "")
-
 	response, err := h.applications.CreateApplication(ctx, &applicationv1.CreateApplicationRequest{
 		VacancyId:   vacancyID,
 		ResumeId:    int64(request.ResumeID),
@@ -99,13 +96,11 @@ type UpdateStatusRequest struct {
 }
 
 func (h *Handler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
-	employerID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := auth.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-
-	role, _ := auth.RoleFromContext(r.Context())
 
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -146,8 +141,6 @@ func (h *Handler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
 		reasonCode = &value
 	}
 
-	ctx := withUserMetadata(r.Context(), employerID, string(role))
-
 	response, err := h.applications.UpdateApplicationStatus(
 		ctx,
 		&applicationv1.UpdateApplicationStatusRequest{
@@ -166,13 +159,11 @@ func (h *Handler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := auth.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-
-	role, _ := auth.RoleFromContext(r.Context())
 
 	limit := 20
 	if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {
@@ -189,8 +180,6 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 		cursor = &rawCursor
 	}
 
-	ctx := withUserMetadata(r.Context(), userID, string(role))
-
 	response, err := h.applications.ListSeekerApplications(
 		ctx,
 		&applicationv1.ListSeekerApplicationsRequest{
@@ -204,18 +193,6 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httputil.WriteOK(w, http.StatusOK, response)
-}
-
-func withUserMetadata(ctx context.Context, userID int64, role string) context.Context {
-	pairs := []string{
-		"x-user-id", strconv.FormatInt(userID, 10),
-	}
-
-	if role != "" {
-		pairs = append(pairs, "x-user-role", role)
-	}
-
-	return metadata.AppendToOutgoingContext(ctx, pairs...)
 }
 
 func parseApplicationStatus(value string) (applicationv1.ApplicationStatusValue, bool) {

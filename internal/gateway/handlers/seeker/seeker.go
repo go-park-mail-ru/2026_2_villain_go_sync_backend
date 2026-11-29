@@ -1,7 +1,6 @@
 package seeker
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,7 +13,6 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -52,7 +50,7 @@ func (h *Handler) GetSeekerByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -134,7 +132,7 @@ func (h *Handler) GetSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) UploadSeekerAvatar(w http.ResponseWriter, r *http.Request) {
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -169,7 +167,7 @@ func (h *Handler) UploadSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteSeekerAvatar(w http.ResponseWriter, r *http.Request) {
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -202,25 +200,6 @@ func (h *Handler) UploadEmployerLogo(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) DeleteEmployerLogo(w http.ResponseWriter, r *http.Request) {
 	writeNotImplemented(w, "employer logo")
-}
-
-func outgoingIdentityContext(ctx context.Context) (context.Context, bool) {
-	userID, ok := authctx.UserIDFromContext(ctx)
-	if !ok {
-		return nil, false
-	}
-
-	role, ok := authctx.RoleFromContext(ctx)
-	if !ok {
-		return nil, false
-	}
-
-	ctx = metadata.AppendToOutgoingContext(
-		ctx,
-		"x-user-id", strconv.FormatInt(userID, 10),
-		"x-user-role", fmt.Sprint(role),
-	)
-	return ctx, true
 }
 
 func careerInputToProto(build func() (any, error)) (*seekerv1.CareerInput, error) {

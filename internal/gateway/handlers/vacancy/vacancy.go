@@ -12,6 +12,7 @@ import (
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
+	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -267,7 +268,7 @@ func (h *Handler) CreateVacancy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -324,7 +325,7 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request) {
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -385,7 +386,7 @@ func (h *Handler) UpdateVacancy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -427,7 +428,7 @@ func (h *Handler) UpdateVacancy(w http.ResponseWriter, r *http.Request) {
 		OfficeAddress:    sanitizer.Ptr(request.OfficeAddress),
 	}
 	if request.CategoryIDs != nil {
-		grpcRequest.CategoryIds = &vacancyv1.CategoryIDs{Ids: request.CategoryIDs}
+		grpcRequest.CategoryIds = &vacancyv1.CategoryIDs{Ids: *request.CategoryIDs}
 	}
 
 	resp, err := h.vacancy.UpdateVacancy(ctx, grpcRequest)
@@ -444,7 +445,7 @@ func (h *Handler) UpdateVacancy(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	ctx, ok := outgoingIdentityContext(r.Context())
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
