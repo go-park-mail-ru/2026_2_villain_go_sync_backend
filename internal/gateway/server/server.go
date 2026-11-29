@@ -1,138 +1,105 @@
 package server
 
 import (
-	"context"
-	"log"
 	"net/http"
-	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
-	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/app"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
-	healthDelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/health"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/middleware"
-	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/s3"
 )
 
-// Это свалит в API Gateway в измененном виде
+type Handlers struct {
+	Health http.Handler
 
-func New() http.Handler {
-	cfg, err := config.Load()
-	if err != nil {
-		log.Fatalf("load config: %v", err)
-	}
+	Register http.Handler
+	Login    http.Handler
+	Refresh  http.Handler
+	Logout   http.Handler
+	Me       http.Handler
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ListVacancies         http.Handler
+	GetVacancy            http.Handler
+	CreateVacancy         http.Handler
+	ListEmployerVacancies http.Handler
+	UpdateVacancy         http.Handler
+	DeleteVacancy         http.Handler
+	ListCategories        http.Handler
 
-	pool, err := repository.NewPostgresPool(ctx, cfg.DSN())
-	if err != nil {
-		log.Fatalf("connect db: %v", err)
-	}
+	CreateResume http.Handler
+	UpdateResume http.Handler
+	DeleteResume http.Handler
+	GetResume    http.Handler
+	ListResumes  http.Handler
 
-	sdkCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(cfg.S3Region), awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(cfg.S3AccessKey, cfg.S3SecretKey, "")))
-	if err != nil {
-		log.Fatalf("load config s3 : %v", err)
-	}
+	GetSeeker          http.Handler
+	GetSeekerAvatar    http.Handler
+	UpdateSeeker       http.Handler
+	UploadSeekerAvatar http.Handler
+	DeleteSeekerAvatar http.Handler
 
-	s3Client := awss3.NewFromConfig(sdkCfg, func(o *awss3.Options) {
-		o.BaseEndpoint = aws.String(cfg.S3Endpoint)
-		o.UsePathStyle = true
-	})
+	GetEmployer        http.Handler
+	GetEmployerLogo    http.Handler
+	UpdateEmployer     http.Handler
+	UploadEmployerLogo http.Handler
+	DeleteEmployerLogo http.Handler
 
-	s3Adapter := s3.NewAdapter(s3Client, cfg.S3Bucket)
+	CreateApplication       http.Handler
+	UpdateApplicationStatus http.Handler
+	ListMyApplications      http.Handler
+	ListEmployerApplicants  http.Handler
+	ListVacancyApplicants   http.Handler
+}
 
-	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
+type Protect func(http.Handler) http.Handler
 
-	appConfig := app.CreateConfig(pool, tokens, s3Adapter)
-
+func New(h Handlers, protect Protect) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/health", healthDelivery.Health)
+	mux.Handle("GET /api/health", h.Health)
 
-	mux.HandleFunc("POST /api/register", appConfig.Handlers.Auth.Register)
-	mux.HandleFunc("POST /api/login", appConfig.Handlers.Auth.Login)
-	mux.HandleFunc("POST /api/refresh", appConfig.Handlers.Auth.Refresh)
-	mux.HandleFunc("POST /api/logout", appConfig.Handlers.Auth.Logout)
+	mux.Handle("POST /api/register", h.Register)
+	mux.Handle("POST /api/login", h.Login)
+	mux.Handle("POST /api/refresh", h.Refresh)
+	mux.Handle("POST /api/logout", h.Logout)
+	mux.Handle("GET /api/me", protect(h.Me))
 
-	mux.Handle("GET /api/me", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Auth.Me)))
+	mux.Handle("GET /api/vacancies", h.ListVacancies)
+	mux.Handle("GET /api/vacancies/{id}", h.GetVacancy)
+	mux.Handle("POST /api/vacancies", protect(h.CreateVacancy))
+	mux.Handle("GET /api/employer/vacancies", protect(h.ListEmployerVacancies))
+	mux.Handle("PATCH /api/vacancies/{id}", protect(h.UpdateVacancy))
+	mux.Handle("DELETE /api/vacancies/{id}", protect(h.DeleteVacancy))
+	mux.Handle("GET /api/vacancy-categories", h.ListCategories)
 
-	mux.HandleFunc("GET /api/vacancies", appConfig.Handlers.Vacancy.ListVacancies)
-	mux.HandleFunc("GET /api/vacancies/{id}", appConfig.Handlers.Vacancy.GetByID)
-	mux.Handle("POST /api/vacancies", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.CreateVacancy)))
-	mux.Handle("GET /api/employer/vacancies", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.ListVacanciesByEmployer)))
-	mux.Handle("PATCH /api/vacancies/{id}", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.UpdateVacancy)))
-	mux.Handle("DELETE /api/vacancies/{id}", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.Delete)))
-	mux.Handle("GET /api/vacancies/{id}/applicants", middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.ListApplicants)))
-	mux.HandleFunc("GET /api/vacancy-categories", appConfig.Handlers.Vacancy.ListCategories)
+	mux.Handle("POST /api/resumes", protect(h.CreateResume))
+	mux.Handle("PUT /api/resumes/{id}", protect(h.UpdateResume))
+	mux.Handle("DELETE /api/resumes/{id}", protect(h.DeleteResume))
+	mux.Handle("GET /api/resumes/{id}", protect(h.GetResume))
+	mux.Handle("GET /api/resumes", protect(h.ListResumes))
 
-	mux.Handle("POST /api/resumes",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Resume.Create)))
-	mux.Handle("PUT /api/resumes/{id}",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Resume.Update)))
-	mux.Handle("DELETE /api/resumes/{id}",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Resume.Delete)))
+	mux.Handle("GET /api/seekers/{id}", h.GetSeeker)
+	mux.Handle("GET /api/seekers/{id}/avatar", h.GetSeekerAvatar)
+	mux.Handle("POST /api/profile/seeker", protect(h.UpdateSeeker))
+	mux.Handle("PUT /api/profile/seeker", protect(h.UpdateSeeker))
+	mux.Handle("PUT /api/me/avatar", protect(h.UploadSeekerAvatar))
+	mux.Handle("DELETE /api/me/avatar", protect(h.DeleteSeekerAvatar))
 
-	mux.Handle("GET /api/resumes/{id}",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Resume.GetByID)))
-	mux.HandleFunc("GET /api/resumes", appConfig.Handlers.Resume.ListBySeekerID)
+	mux.Handle("GET /api/employers/{id}", h.GetEmployer)
+	mux.Handle("GET /api/employers/{id}/logo", h.GetEmployerLogo)
+	mux.Handle("POST /api/profile/employer", protect(h.UpdateEmployer))
+	mux.Handle("PUT /api/profile/employer", protect(h.UpdateEmployer))
+	mux.Handle("PUT /api/me/logo", protect(h.UploadEmployerLogo))
+	mux.Handle("DELETE /api/me/logo", protect(h.DeleteEmployerLogo))
 
-	mux.HandleFunc("GET /api/seekers/{id}", appConfig.Handlers.Profile.GetSeekerByID)
-	mux.HandleFunc("GET /api/seekers/{id}/avatar", appConfig.Handlers.Profile.GetSeekerAvatar)
-	mux.Handle("POST /api/profile/seeker",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UpdateSeeker)))
-	mux.Handle("PUT /api/profile/seeker",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UpdateSeeker)))
-	mux.Handle(
-		"PUT /api/me/avatar",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UploadSeekerAvatar)),
-	)
-	mux.Handle(
-		"DELETE /api/me/avatar",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.DeleteSeekerAvatar)),
-	)
+	mux.Handle("POST /api/vacancies/{id}/applications", protect(h.CreateApplication))
+	mux.Handle("GET /api/employer/applications", protect(h.ListEmployerApplicants))
+	mux.Handle("PATCH /api/employer/applications/{id}/status", protect(h.UpdateApplicationStatus))
+	mux.Handle("GET /api/seeker/applications", protect(h.ListMyApplications))
+	mux.Handle("GET /api/vacancies/{id}/applicants", protect(h.ListVacancyApplicants))
 
-	mux.HandleFunc("GET /api/employers/{id}", appConfig.Handlers.Profile.GetPublicEmployer)
-	mux.HandleFunc("GET /api/employers/{id}/logo", appConfig.Handlers.Profile.GetEmployerLogo)
-	mux.Handle("POST /api/profile/employer",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UpdateEmployer)))
-	mux.Handle("PUT /api/profile/employer",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UpdateEmployer)))
-	mux.Handle(
-		"PUT /api/me/logo",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.UploadEmployerLogo)),
-	)
-	mux.Handle(
-		"DELETE /api/me/logo",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Profile.DeleteEmployerLogo)),
-	)
-	mux.Handle(
-		"POST /api/vacancies/{id}/applications",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Application.Create)),
-	)
-	mux.Handle(
-		"GET /api/employer/applications",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Vacancy.ListEmployerApplicants)),
-	)
+	var handler http.Handler = mux
+	handler = middleware.CSRF(handler)
+	handler = middleware.CORS(handler)
+	handler = middleware.AccessLog(handler)
+	handler = middleware.RequestID(handler)
 
-	mux.Handle(
-		"PATCH /api/employer/applications/{id}/status",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Application.UpdateStatus)),
-	)
-	mux.Handle(
-		"GET /api/seeker/applications",
-		middleware.Auth(tokens, http.HandlerFunc(appConfig.Handlers.Application.ListMine)),
-	)
-
-	return middleware.RequestID(
-		middleware.AccessLog(
-			mux,
-			middleware.CORS(middleware.CSRF(mux)),
-		),
-	)
+	return handler
 }

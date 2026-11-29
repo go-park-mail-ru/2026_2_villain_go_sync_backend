@@ -1,39 +1,241 @@
 package vacancy
 
 import (
-	"context"
+	"bytes"
 	"encoding/json"
+	"errors"
+	"math"
 	"net/http"
 	"strconv"
+	"time"
 
-	applicationdto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
+	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
-	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-//go:generate mockgen -source=handler.go -destination=mock_handler.go -package=vacancy
-type VacancyUsecase interface {
-	ListVacancies(ctx context.Context, params pagination.Params) ([]models.Vacancy, int64, error)
-	Create(ctx context.Context, input dto.CreateVacancyInput) (models.Vacancy, error)
-	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
-	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error)
-	Update(ctx context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error)
-	Delete(ctx context.Context, vacancyID, employerID int64) error
-	ListApplicants(ctx context.Context, userID int64, role models.Role, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error)
-	ListEmployerApplicants(ctx context.Context, userID int64, role models.Role, params pagination.Params) ([]models.Applicant, int64, error)
-	ListCategories(ctx context.Context) ([]models.Category, error)
-}
-
 type Handler struct {
-	vacancy VacancyUsecase
+	vacancy vacancyv1.VacancyServiceClient
 }
 
-func NewHandler(vacancy VacancyUsecase) *Handler {
-	return &Handler{vacancy: vacancy}
+func NewHandler(vacancyClient vacancyv1.VacancyServiceClient) *Handler {
+	return &Handler{vacancy: vacancyClient}
+}
+
+type vacancyHTTPResponse struct {
+	ID           int64                            `json:"id"`
+	Version      int32                            `json:"version"`
+	Title        string                           `json:"title"`
+	ApplyUntil   *string                          `json:"apply_until,omitempty"`
+	CreatedAt    *time.Time                       `json:"created_at,omitempty"`
+	UpdatedAt    *time.Time                       `json:"updated_at,omitempty"`
+	ChangedAt    *time.Time                       `json:"changed_at,omitempty"`
+	Categories   []string                         `json:"categories"`
+	Company      *vacancyCompanyHTTPResponse      `json:"company,omitempty"`
+	Content      *vacancyContentHTTPResponse      `json:"content,omitempty"`
+	Requirements *vacancyRequirementsHTTPResponse `json:"requirements,omitempty"`
+	Salary       *vacancySalaryHTTPResponse       `json:"salary,omitempty"`
+	Conditions   *vacancyConditionsHTTPResponse   `json:"conditions,omitempty"`
+	Location     *vacancyLocationHTTPResponse     `json:"location,omitempty"`
+}
+
+type vacancyCompanyHTTPResponse struct {
+	EmployerID int64   `json:"employer_id"`
+	Name       string  `json:"name"`
+	LogoURL    *string `json:"logo_url,omitempty"`
+}
+
+type vacancyContentHTTPResponse struct {
+	Description      string `json:"description"`
+	Responsibilities string `json:"responsibilities"`
+}
+
+type vacancyRequirementsHTTPResponse struct {
+	Description     string  `json:"description"`
+	ExperienceLevel *string `json:"experience_level,omitempty"`
+}
+
+type vacancySalaryHTTPResponse struct {
+	SalaryFrom *float64 `json:"salary_from,omitempty"`
+	SalaryTo   *float64 `json:"salary_to,omitempty"`
+	Currency   string   `json:"currency"`
+}
+
+type vacancyConditionsHTTPResponse struct {
+	Offer          *string `json:"offer,omitempty"`
+	EmploymentType *string `json:"employment_type,omitempty"`
+	WorkFormat     *string `json:"work_format,omitempty"`
+	WorkSchedule   *string `json:"work_schedule,omitempty"`
+	WorkHours      *string `json:"work_hours,omitempty"`
+}
+
+type vacancyLocationHTTPResponse struct {
+	City          *string `json:"city,omitempty"`
+	OfficeAddress *string `json:"office_address,omitempty"`
+}
+
+type vacancyPageHTTPResponse struct {
+	Items      []vacancyHTTPResponse   `json:"items"`
+	Pagination *paginationHTTPResponse `json:"pagination,omitempty"`
+}
+
+type paginationHTTPResponse struct {
+	Limit      int32   `json:"limit"`
+	Total      int64   `json:"total"`
+	NextCursor *string `json:"next_cursor,omitempty"`
+}
+
+type categoryHTTPResponse struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+func newVacancyHTTPResponse(v *vacancyv1.Vacancy) vacancyHTTPResponse {
+	if v == nil {
+		return vacancyHTTPResponse{}
+	}
+
+	result := vacancyHTTPResponse{
+		ID:         v.Id,
+		Version:    v.Version,
+		Title:      v.Title,
+		ApplyUntil: v.ApplyUntil,
+		CreatedAt:  timestampToTime(v.CreatedAt),
+		UpdatedAt:  timestampToTime(v.UpdatedAt),
+		ChangedAt:  timestampToTime(v.ChangedAt),
+		Categories: v.Categories,
+	}
+
+	if v.Company != nil {
+		result.Company = &vacancyCompanyHTTPResponse{
+			EmployerID: v.Company.EmployerId,
+			Name:       v.Company.Name,
+			LogoURL:    v.Company.LogoUrl,
+		}
+	}
+	if v.Content != nil {
+		result.Content = &vacancyContentHTTPResponse{
+			Description:      v.Content.Description,
+			Responsibilities: v.Content.Responsibilities,
+		}
+	}
+	if v.Requirements != nil {
+		result.Requirements = &vacancyRequirementsHTTPResponse{
+			Description:     v.Requirements.Description,
+			ExperienceLevel: v.Requirements.ExperienceLevel,
+		}
+	}
+	if v.Salary != nil {
+		result.Salary = &vacancySalaryHTTPResponse{
+			SalaryFrom: v.Salary.SalaryFrom,
+			SalaryTo:   v.Salary.SalaryTo,
+			Currency:   v.Salary.Currency,
+		}
+	}
+	if v.Conditions != nil {
+		result.Conditions = &vacancyConditionsHTTPResponse{
+			Offer:          v.Conditions.Offer,
+			EmploymentType: v.Conditions.EmploymentType,
+			WorkFormat:     v.Conditions.WorkFormat,
+			WorkSchedule:   v.Conditions.WorkSchedule,
+			WorkHours:      v.Conditions.WorkHours,
+		}
+	}
+	if v.Location != nil {
+		result.Location = &vacancyLocationHTTPResponse{
+			City:          v.Location.City,
+			OfficeAddress: v.Location.OfficeAddress,
+		}
+	}
+
+	return result
+}
+
+func timestampToTime(ts *timestamppb.Timestamp) *time.Time {
+	if ts == nil {
+		return nil
+	}
+	value := ts.AsTime()
+	return &value
+}
+
+func newVacancyPageHTTPResponse(items []*vacancyv1.Vacancy, page *vacancyv1.Pagination) vacancyPageHTTPResponse {
+	result := vacancyPageHTTPResponse{
+		Items: make([]vacancyHTTPResponse, 0, len(items)),
+	}
+	for _, item := range items {
+		result.Items = append(result.Items, newVacancyHTTPResponse(item))
+	}
+	if page != nil {
+		result.Pagination = &paginationHTTPResponse{
+			Limit:      page.Limit,
+			Total:      page.Total,
+			NextCursor: page.NextCursor,
+		}
+	}
+	return result
+}
+
+func decodeVacancyJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			httputil.WriteError(w, http.StatusRequestEntityTooLarge, "request too large")
+		} else {
+			httputil.WriteError(w, http.StatusBadRequest, "invalid request")
+		}
+		return false
+	}
+	return true
+}
+
+func parseVacancyID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		return 0, errors.New("invalid vacancy id")
+	}
+	return id, nil
+}
+
+func vacancyListRequest(r *http.Request, limit int) (*int32, *string) {
+	l := int32(limit)
+	var cursor *string
+	if value := r.URL.Query().Get("cursor"); value != "" {
+		cursor = &value
+	}
+	return &l, cursor
+}
+
+func writeVacancyGRPCError(w http.ResponseWriter, err error, fallback string) {
+	httpStatus := http.StatusInternalServerError
+	message := "internal error"
+
+	switch status.Code(err) {
+	case codes.InvalidArgument:
+		httpStatus, message = http.StatusBadRequest, "invalid request"
+	case codes.Unauthenticated:
+		httpStatus, message = http.StatusUnauthorized, "unauthorized"
+	case codes.PermissionDenied:
+		httpStatus, message = http.StatusForbidden, "access denied"
+	case codes.NotFound:
+		httpStatus, message = http.StatusNotFound, fallback
+	case codes.AlreadyExists:
+		httpStatus, message = http.StatusConflict, fallback
+	case codes.FailedPrecondition:
+		httpStatus, message = http.StatusConflict, fallback
+	case codes.ResourceExhausted:
+		httpStatus, message = http.StatusRequestEntityTooLarge, "request too large"
+	}
+
+	httputil.WriteError(w, httpStatus, message)
 }
 
 func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
@@ -41,32 +243,37 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	limit, cursor := vacancyListRequest(r, params.Limit)
 
-	vacancies, total, err := h.vacancy.ListVacancies(r.Context(), params.WithLookahead())
+	resp, err := h.vacancy.ListVacancies(r.Context(), &vacancyv1.ListVacanciesRequest{
+		Limit:  limit,
+		Cursor: cursor,
+	})
 	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
+		writeVacancyGRPCError(w, err, "failed to list vacancies")
+		return
+	}
+	if resp == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
 		return
 	}
 
-	httputil.WritePage(w, dto.NewVacancyListResponse(vacancies), params.Limit, total, vacancyPosition)
+	httputil.WriteOK(w, http.StatusOK, newVacancyPageHTTPResponse(resp.Items, resp.Pagination))
 }
 
 func (h *Handler) CreateVacancy(w http.ResponseWriter, r *http.Request) {
 	var request CreateVacancyRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
+	if !decodeVacancyJSON(w, r, &request) {
 		return
 	}
 
-	userID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := outgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
-	input := dto.CreateVacancyInput{
-		EmployerID:       userID,
+	resp, err := h.vacancy.CreateVacancy(ctx, &vacancyv1.CreateVacancyRequest{
 		Title:            request.Title.String(),
 		Description:      request.Description.String(),
 		Responsibilities: request.Responsibilities.String(),
@@ -82,35 +289,42 @@ func (h *Handler) CreateVacancy(w http.ResponseWriter, r *http.Request) {
 		WorkHours:        sanitizer.Ptr(request.WorkHours),
 		City:             sanitizer.Ptr(request.City),
 		OfficeAddress:    sanitizer.Ptr(request.OfficeAddress),
-		CategoryIDs:      request.CategoryIDs,
-	}
-
-	createdVacancy, err := h.vacancy.Create(r.Context(), input)
+		CategoryIds:      request.CategoryIDs,
+	})
 	if err != nil {
-		httputil.WriteAppError(w, err, "failed to create vacancy")
+		writeVacancyGRPCError(w, err, "failed to create vacancy")
 		return
 	}
-	httputil.WriteOK(w, http.StatusCreated, dto.NewVacancyResponse(createdVacancy))
+	if resp == nil || resp.Vacancy == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
+		return
+	}
+
+	httputil.WriteOK(w, http.StatusCreated, newVacancyHTTPResponse(resp.Vacancy))
 }
 
 func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid vacancy id")
-		return
-	}
-	vacancy, err := h.vacancy.GetByID(r.Context(), id)
+	id, err := parseVacancyID(r)
 	if err != nil {
-		httputil.WriteAppError(w, err, "vacancy not found")
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	httputil.WriteOK(w, http.StatusOK, dto.NewVacancyResponse(vacancy))
+	resp, err := h.vacancy.GetVacancy(r.Context(), &vacancyv1.GetVacancyRequest{Id: id})
+	if err != nil {
+		writeVacancyGRPCError(w, err, "vacancy not found")
+		return
+	}
+	if resp == nil || resp.Vacancy == nil {
+		httputil.WriteError(w, http.StatusNotFound, "vacancy not found")
+		return
+	}
 
+	httputil.WriteOK(w, http.StatusOK, newVacancyHTTPResponse(resp.Vacancy))
 }
 
 func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := outgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -120,65 +334,82 @@ func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	vacancies, total, err := h.vacancy.ListByEmployer(r.Context(), userID, params.WithLookahead())
+	limit, cursor := vacancyListRequest(r, params.Limit)
+
+	resp, err := h.vacancy.ListEmployerVacancies(ctx, &vacancyv1.ListEmployerVacanciesRequest{
+		Limit:  limit,
+		Cursor: cursor,
+	})
 	if err != nil {
-		httputil.WriteAppError(w, err, "failed to list vacancies")
+		writeVacancyGRPCError(w, err, "failed to list vacancies")
+		return
+	}
+	if resp == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
 		return
 	}
 
-	httputil.WritePage(w, dto.NewVacancyListResponse(vacancies), params.Limit, total, vacancyPosition)
+	httputil.WriteOK(w, http.StatusOK, newVacancyPageHTTPResponse(resp.Items, resp.Pagination))
 }
 
-func parseOptionalSalary(raw json.RawMessage) (dto.OptionalSalary, error) {
+func salaryUpdateFromRaw(raw json.RawMessage) (*vacancyv1.SalaryUpdate, error) {
 	if len(raw) == 0 {
-		return dto.OptionalSalary{Provided: false}, nil
+		return nil, nil
 	}
-	if string(raw) == "null" {
-		return dto.OptionalSalary{Provided: true, Value: nil}, nil
+
+	trimmed := bytes.TrimSpace(raw)
+	if bytes.Equal(trimmed, []byte("null")) {
+		return &vacancyv1.SalaryUpdate{
+			Change: &vacancyv1.SalaryUpdate_Clear{
+				Clear: structpb.NullValue_NULL_VALUE,
+			},
+		}, nil
 	}
 
 	var value float64
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return dto.OptionalSalary{}, err
+	if err := json.Unmarshal(trimmed, &value); err != nil {
+		return nil, errors.New("salary must be a number or null")
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
+		return nil, errors.New("salary must be a non-negative number")
 	}
 
-	return dto.OptionalSalary{Provided: true, Value: &value}, nil
+	return &vacancyv1.SalaryUpdate{
+		Change: &vacancyv1.SalaryUpdate_Value{Value: value},
+	}, nil
 }
 
 func (h *Handler) UpdateVacancy(w http.ResponseWriter, r *http.Request) {
 	var request UpdateVacancyRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
+	if !decodeVacancyJSON(w, r, &request) {
 		return
 	}
 
-	userID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := outgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
-	vacancyID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || vacancyID <= 0 {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid vacancy id")
-		return
-	}
-
-	salaryFrom, err := parseOptionalSalary(request.SalaryFrom)
-	if err != nil {
-		httputil.WriteError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	salaryTo, err := parseOptionalSalary(request.SalaryTo)
+	vacancyID, err := parseVacancyID(r)
 	if err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	input := dto.UpdateVacancyInput{
-		VacancyID:        vacancyID,
-		EmployerID:       userID,
+	salaryFrom, err := salaryUpdateFromRaw(request.SalaryFrom)
+	if err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	salaryTo, err := salaryUpdateFromRaw(request.SalaryTo)
+	if err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	grpcRequest := &vacancyv1.UpdateVacancyRequest{
+		VacancyId:        vacancyID,
 		Title:            sanitizer.Ptr(request.Title),
 		Description:      sanitizer.Ptr(request.Description),
 		Responsibilities: sanitizer.Ptr(request.Responsibilities),
@@ -194,103 +425,73 @@ func (h *Handler) UpdateVacancy(w http.ResponseWriter, r *http.Request) {
 		WorkHours:        sanitizer.Ptr(request.WorkHours),
 		City:             sanitizer.Ptr(request.City),
 		OfficeAddress:    sanitizer.Ptr(request.OfficeAddress),
-		CategoryIDs:      request.CategoryIDs,
+	}
+	if request.CategoryIDs != nil {
+		grpcRequest.CategoryIds = &vacancyv1.CategoryIDs{Ids: request.CategoryIDs}
 	}
 
-	updatedVacancy, err := h.vacancy.Update(r.Context(), input)
+	resp, err := h.vacancy.UpdateVacancy(ctx, grpcRequest)
 	if err != nil {
-		httputil.WriteAppError(w, err, "failed to update vacancy")
+		writeVacancyGRPCError(w, err, "failed to update vacancy")
 		return
 	}
-	httputil.WriteOK(w, http.StatusOK, dto.NewVacancyResponse(updatedVacancy))
+	if resp == nil || resp.Vacancy == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
+		return
+	}
+
+	httputil.WriteOK(w, http.StatusOK, newVacancyHTTPResponse(resp.Vacancy))
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
+	ctx, ok := outgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
-	vacancyID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || vacancyID <= 0 {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid vacancy id")
+	vacancyID, err := parseVacancyID(r)
+	if err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	err = h.vacancy.Delete(r.Context(), vacancyID, userID)
+	_, err = h.vacancy.DeleteVacancy(ctx, &vacancyv1.DeleteVacancyRequest{VacancyId: vacancyID})
 	if err != nil {
-		httputil.WriteAppError(w, err, "failed to delete vacancy")
+		writeVacancyGRPCError(w, err, "failed to delete vacancy")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
+	resp, err := h.vacancy.ListCategories(r.Context(), &emptypb.Empty{})
+	if err != nil {
+		writeVacancyGRPCError(w, err, "failed to list categories")
+		return
+	}
+	if resp == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty vacancy service response")
+		return
+	}
+
+	categories := make([]categoryHTTPResponse, 0, len(resp.Categories))
+	for _, category := range resp.Categories {
+		if category == nil {
+			continue
+		}
+		categories = append(categories, categoryHTTPResponse{
+			ID:   category.Id,
+			Name: category.Name,
+		})
+	}
+	httputil.WriteOK(w, http.StatusOK, categories)
+}
+
 func (h *Handler) ListApplicants(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	role, _ := auth.RoleFromContext(r.Context())
-
-	vacancyID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		httputil.WriteError(w, http.StatusBadRequest, "invalid id")
-		return
-	}
-
-	params, ok := httputil.ReadPagination(w, r)
-	if !ok {
-		return
-	}
-	applicants, total, err := h.vacancy.ListApplicants(r.Context(), userID, role, vacancyID, params.WithLookahead())
-	if err != nil {
-		httputil.WriteAppError(w, err, "failed to list applicants")
-		return
-	}
-
-	httputil.WritePage(w, applicationdto.NewApplicantListResponse(applicants), params.Limit, total, applicantPosition)
+	httputil.WriteError(w, http.StatusNotImplemented, "applicant listing is not available through VacancyService")
 }
 
 func (h *Handler) ListEmployerApplicants(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	role, ok := auth.RoleFromContext(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	params, ok := httputil.ReadPagination(w, r)
-	if !ok {
-		return
-	}
-	applicants, total, err := h.vacancy.ListEmployerApplicants(r.Context(), userID, role, params.WithLookahead())
-	if err != nil {
-		httputil.WriteAppError(w, err, "failed to list applicants")
-		return
-	}
-
-	httputil.WritePage(w, applicationdto.NewApplicantListResponse(applicants), params.Limit, total, applicantPosition)
-}
-
-func vacancyPosition(v dto.VacancyResponse) pagination.Cursor {
-	return pagination.Cursor{CreatedAt: v.CreatedAt, ID: v.ID}
-}
-
-func applicantPosition(app applicationdto.ApplicantResponse) pagination.Cursor {
-	return pagination.Cursor{CreatedAt: app.CreatedAt, ID: app.ApplicationID}
-}
-
-func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
-	categories, err := h.vacancy.ListCategories(r.Context())
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	httputil.WriteOK(w, http.StatusOK, categories)
+	httputil.WriteError(w, http.StatusNotImplemented, "applicant listing is not available through VacancyService")
 }

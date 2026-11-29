@@ -141,11 +141,15 @@ func (h *Handler) UploadSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, contentType, ok := img.openProfileImage(w, r, "avatar")
+	file, contentType, ok := openProfileImage(w, r, "avatar")
 	if !ok {
 		return
 	}
 	defer file.Close()
+
+	if r.MultipartForm != nil {
+		defer r.MultipartForm.RemoveAll()
+	}
 
 	content, err := io.ReadAll(file)
 	if err != nil {
