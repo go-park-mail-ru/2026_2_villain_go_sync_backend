@@ -16,7 +16,7 @@ import (
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	user "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"
 	companydelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/delivery/company"
 	vacancydelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/delivery/vacancy"
@@ -51,12 +51,12 @@ func run(ctx context.Context) error {
 	}
 	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	pool, err := repository.NewPostgresPool(startup, cfg.DSN())
+	pool, err := postgres.NewPostgresPool(startup, cfg.DSN())
 	if err != nil {
 		return fmt.Errorf("connect db: %w", err)
 	}
 	defer pool.Close()
-	loggingPool := repository.NewLoggingPool(pool)
+	loggingPool := postgres.NewLoggingPool(pool)
 
 	vacancyRepo := vacancy.NewPostgresRepository(loggingPool)
 	userRepo := user.NewPostgresRepository(loggingPool)

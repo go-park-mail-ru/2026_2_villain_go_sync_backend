@@ -36,3 +36,12 @@ func TestLoadSeeker(t *testing.T) {
 		})
 	}
 }
+
+func setValidEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("DB_HOST", "localhost")
+	t.Setenv("DB_PORT", "5432")
+	t.Setenv("DB_USER", "postgres")
+	t.Setenv("DB_PASSWORD", "postgres")
+	t.Setenv("DB_NAME", "villain_go")
+}

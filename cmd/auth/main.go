@@ -12,7 +12,7 @@ import (
 
 	authv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
-	database "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/delivery"
 	repository "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
@@ -42,7 +42,7 @@ func run(ctx context.Context) error {
 	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	pool, err := database.NewPostgresPool(connectCtx, cfg.DSN())
+	pool, err := postgres.NewPostgresPool(connectCtx, cfg.DSN())
 	cancel()
 	if err != nil {
 		return fmt.Errorf("connect db: %w", err)

@@ -1,14 +1,21 @@
-.PHONY: run build test coverage lint fmt docker-up docker-down migrate-up migrate-down migrate-version proto-tools proto
+SERVICES := auth vacancy seeker application gateway healthcheck
+SERVICE_COMMANDS := $(addprefix ./cmd/,$(SERVICES))
 
-run:
-	go run ./cmd/server
+COMPOSE_ENV_FILE ?= /dev/null
+COMPOSE ?= docker compose --env-file "$(COMPOSE_ENV_FILE)"
+
+.PHONY: run build test test-all coverage lint fmt docker-up docker-down docker-stop docker-logs migrate-up migrate-down migrate-version proto-tools proto
+
+run: docker-up
 
 build:
 	mkdir -p bin
-	go build -o bin/server ./cmd/server
+	go build -o bin/ $(SERVICE_COMMANDS)
 
 test:
 	go test ./...
+
+test-all: test
 
 coverage:
 	go test ./... -coverprofile=coverage.out
@@ -22,16 +29,22 @@ fmt:
 	gofmt -w .
 
 docker-up:
-	docker compose up -d
+	$(COMPOSE) up -d --build --wait
 
 docker-down:
-	docker compose down
+	$(COMPOSE) down
+
+docker-stop:
+	$(COMPOSE) stop
+
+docker-logs:
+	$(COMPOSE) logs -f gateway auth vacancy seeker application
 
 MIGRATE := $(shell go env GOPATH)/bin/migrate
 DATABASE_URL ?= postgres://villain@127.0.0.1:5432/villain?sslmode=disable
 
 migrate-up:
-	$(MIGRATE) -path db/migrations -database "$(DATABASE_URL)" up
+	$(COMPOSE) up -d --build --wait migrate
 
 migrate-down:
 	$(MIGRATE) -path db/migrations -database "$(DATABASE_URL)" down 1
@@ -57,4 +70,3 @@ proto:
  		--go-grpc_out=$(PROTO_OUT) \
  		--go-grpc_opt=paths=source_relative \
  		$(PROTO_FILES)
- 		

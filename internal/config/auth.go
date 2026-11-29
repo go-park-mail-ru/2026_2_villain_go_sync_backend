@@ -47,3 +47,15 @@ func LoadAuth() (*AuthConfig, error) {
 		RefreshTokenTTL: refreshTTL,
 	}, nil
 }
+
+func loadTokenTTL(name string) (time.Duration, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return 0, nil
+	}
+	ttl, err := time.ParseDuration(value)
+	if err != nil {
+		return 0, fmt.Errorf("parse %s: %w", name, err)
+	}
+	return ttl, nil
+}

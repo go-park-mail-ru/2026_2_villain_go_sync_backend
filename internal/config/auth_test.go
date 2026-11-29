@@ -10,7 +10,6 @@ import (
 )
 
 func TestLoadAuth(t *testing.T) {
-	t.Setenv("JWT_SECRET", "")
 	t.Setenv("S3_BUCKET", "")
 	t.Setenv("ACCESS_TOKEN_TTL", "10m")
 	t.Setenv("REFRESH_TOKEN_TTL", "72h")
@@ -73,5 +72,20 @@ func TestLoadGatewayPublicKey(t *testing.T) {
 	}
 	if !cfg.JWTPublicKey.Equal(&key.PublicKey) {
 		t.Fatal("gateway loaded a different public key")
+	}
+}
+
+func TestLoadTokenTTL(t *testing.T) {
+	for _, name := range []string{"ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL"} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(name, "")
+			if ttl, err := loadTokenTTL(name); ttl != 0 || err != nil {
+				t.Fatalf("unset TTL = %v, %v", ttl, err)
+			}
+			t.Setenv(name, "invalid")
+			if _, err := loadTokenTTL(name); err == nil {
+				t.Fatal("expected an error for invalid TTL")
+			}
+		})
 	}
 }
