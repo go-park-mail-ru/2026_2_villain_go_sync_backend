@@ -20,6 +20,8 @@ import (
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/usecase"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 func main() {
@@ -66,6 +68,7 @@ func run(ctx context.Context) error {
 	}
 	defer listener.Close()
 	server := grpc.NewServer()
+	healthpb.RegisterHealthServer(server, health.NewServer())
 	grpcdelivery.Register(server, application)
 	stop := context.AfterFunc(ctx, func() {
 		force := time.AfterFunc(5*time.Second, server.Stop)

@@ -2,7 +2,8 @@ package config
 
 import (
 	"errors"
-	"fmt"
+	"net"
+	"net/url"
 	"os"
 )
 
@@ -15,8 +16,12 @@ type PostgresConfig struct {
 }
 
 func (c *PostgresConfig) DSN() string {
-	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
-		c.User, c.Password, c.Host, c.Port, c.Name)
+	dsn := url.URL{
+		Scheme: "postgres", User: url.UserPassword(c.User, c.Password),
+		Host: net.JoinHostPort(c.Host, c.Port), Path: "/" + c.Name,
+		RawPath: "/" + url.PathEscape(c.Name), RawQuery: "sslmode=disable",
+	}
+	return dsn.String()
 }
 
 func LoadPostgres() (*PostgresConfig, error) {

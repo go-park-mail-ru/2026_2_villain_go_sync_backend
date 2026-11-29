@@ -18,6 +18,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 func main() {
@@ -56,6 +58,7 @@ func run(ctx context.Context) error {
 	users := repository.NewPostgresRepository(pool)
 	handler := delivery.NewAuthGRPCHandler(usecase.NewAuthUsecase(users, tokens))
 	server := grpc.NewServer()
+	healthpb.RegisterHealthServer(server, health.NewServer())
 	authv1.RegisterAuthServiceServer(server, handler)
 
 	log.Printf("Auth gRPC server listening on %s", listener.Addr())

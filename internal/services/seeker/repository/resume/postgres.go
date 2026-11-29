@@ -62,7 +62,8 @@ const (
 		   AND EXISTS (
 		       SELECT 1 FROM application a
 		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-		       WHERE a.resume_id = r.resume_id AND v.employer_id = $2
+		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
+		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
 		   )
 		 ORDER BY r.created_at DESC
 	`
@@ -121,7 +122,8 @@ func (r *PostgresRepository) HasApplicantResume(ctx context.Context, resumeID in
 			SELECT 1 
 			FROM application a
 			JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-			WHERE a.resume_id = $1 AND v.employer_id = $2
+			JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
+			WHERE snapshot.source_resume_id = $1 AND v.employer_id = $2
 		)
 	`
 	var exists bool

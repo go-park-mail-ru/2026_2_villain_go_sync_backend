@@ -26,6 +26,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/s3"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 func main() {
@@ -76,6 +78,7 @@ func run(ctx context.Context) error {
 	defer listener.Close()
 
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(profileimage.MaxRPCMessageSize))
+	healthpb.RegisterHealthServer(server, health.NewServer())
 	pb.RegisterSeekerServiceServer(server, profiledelivery.NewHandler(profiles))
 	pb.RegisterResumeServiceServer(server, resumedelivery.NewHandler(resumes))
 	stop := context.AfterFunc(ctx, func() {
