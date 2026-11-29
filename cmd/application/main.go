@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os/signal"
 	"syscall"
 	"time"
@@ -13,6 +14,7 @@ import (
 	seekerpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	vacancypb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/clients"
 	grpcdelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/delivery"
@@ -67,9 +69,41 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("listen: %w", err)
 	}
 	defer listener.Close()
-	server := grpc.NewServer()
+	grpcMetrics := metrics.NewGRPCMetrics()
+	server := grpc.NewServer(
+		grpc.UnaryInterceptor(grpcMetrics.UnaryInterceptor),
+	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 	grpcdelivery.Register(server, application)
+
+	metricsListener, err := net.Listen("tcp", ":9104")
+	if err != nil {
+		return fmt.Errorf("listen metrics: %w", err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", grpcMetrics.Handler())
+
+	metricsServer := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		if err := metricsServer.Serve(metricsListener); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			log.Printf("serve metrics: %v", err)
+		}
+	}()
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := metricsServer.Shutdown(shutdownCtx); err != nil {
+			log.Printf("shutdown metrics: %v", err)
+		}
+	}()
+
 	stop := context.AfterFunc(ctx, func() {
 		force := time.AfterFunc(5*time.Second, server.Stop)
 		defer force.Stop()

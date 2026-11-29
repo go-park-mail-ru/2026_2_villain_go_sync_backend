@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os/signal"
 	"syscall"
 	"time"
 
 	authv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/delivery"
 	repository "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"
@@ -57,11 +59,43 @@ func run(ctx context.Context) error {
 
 	users := repository.NewPostgresRepository(pool)
 	handler := delivery.NewAuthGRPCHandler(usecase.NewAuthUsecase(users, tokens))
-	server := grpc.NewServer()
+	grpcMetrics := metrics.NewGRPCMetrics()
+	server := grpc.NewServer(
+		grpc.UnaryInterceptor(grpcMetrics.UnaryInterceptor),
+	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 	authv1.RegisterAuthServiceServer(server, handler)
 
 	log.Printf("Auth gRPC server listening on %s", listener.Addr())
+
+	metricsListener, err := net.Listen("tcp", ":9101")
+	if err != nil {
+		return fmt.Errorf("listen metrics: %w", err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", grpcMetrics.Handler())
+
+	metricsServer := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		if err := metricsServer.Serve(metricsListener); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			log.Printf("serve metrics: %v", err)
+		}
+	}()
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := metricsServer.Shutdown(shutdownCtx); err != nil {
+			log.Printf("shutdown metrics: %v", err)
+		}
+	}()
+
 	return serve(ctx, server, listener)
 }
 

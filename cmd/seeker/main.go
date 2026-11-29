@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os/signal"
 	"syscall"
 	"time"
@@ -16,6 +17,7 @@ import (
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	profiledelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/profile"
 	resumedelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/resume"
@@ -77,10 +79,43 @@ func run(ctx context.Context) error {
 	}
 	defer listener.Close()
 
-	server := grpc.NewServer(grpc.MaxRecvMsgSize(profileimage.MaxRPCMessageSize))
+	grpcMetrics := metrics.NewGRPCMetrics()
+	server := grpc.NewServer(
+		grpc.MaxRecvMsgSize(profileimage.MaxRPCMessageSize),
+		grpc.UnaryInterceptor(grpcMetrics.UnaryInterceptor),
+	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 	pb.RegisterSeekerServiceServer(server, profiledelivery.NewHandler(profiles))
 	pb.RegisterResumeServiceServer(server, resumedelivery.NewHandler(resumes))
+
+	metricsListener, err := net.Listen("tcp", ":9103")
+	if err != nil {
+		return fmt.Errorf("listen metrics: %w", err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", grpcMetrics.Handler())
+
+	metricsServer := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		if err := metricsServer.Serve(metricsListener); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			log.Printf("serve metrics: %v", err)
+		}
+	}()
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := metricsServer.Shutdown(shutdownCtx); err != nil {
+			log.Printf("shutdown metrics: %v", err)
+		}
+	}()
+
 	stop := context.AfterFunc(ctx, func() {
 		force := time.AfterFunc(5*time.Second, server.Stop)
 		defer force.Stop()

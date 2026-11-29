@@ -191,6 +191,7 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+    networks: [default, rpc]
 
   node-exporter:
     image: prom/node-exporter:v1.12.1

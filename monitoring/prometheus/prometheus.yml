@@ -2,13 +2,28 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: hirenoon-backend
+  - job_name: gateway
     scrape_native_histograms: true
     static_configs:
-      - targets:
-        - backend:8080
+      - targets: ["gateway:8080"]
+
+  - job_name: auth
+    static_configs:
+      - targets: ["auth:9101"]
+
+  - job_name: vacancy
+    static_configs:
+      - targets: ["vacancy:9102"]
+
+  - job_name: seeker
+    static_configs:
+      - targets: ["seeker:9103"]
+
+  - job_name: application
+    static_configs:
+      - targets: ["application:9104"]
 
   - job_name: node-exporter
     static_configs:
-      - targets:
-        - node-exporter:9100
+      - targets: ["node-exporter:9100"]
+        
