@@ -21,6 +21,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/repository/vacancy"
 	companyusecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/company"
 	vacancyusecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/s3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -68,7 +69,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("net listen: %v", err)
 	}
-	server := grpc.NewServer()
+	server := grpc.NewServer(grpc.MaxRecvMsgSize(profileimage.MaxRPCMessageSize))
 	vacancyv1.RegisterVacancyServiceServer(server, vacancyHandler)
 	vacancyv1.RegisterCompanyServiceServer(server, companyHandler)
 	reflection.Register(server)

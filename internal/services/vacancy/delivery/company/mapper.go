@@ -2,6 +2,7 @@ package company
 
 import (
 	"fmt"
+	"strings"
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
@@ -55,4 +56,34 @@ func toProtoCompanyDetails(details models.CompanyDetails) *vacancyv1.CompanyProf
 		})
 	}
 	return &vacancyv1.CompanyProfile_Details{Technologies: technologies, Culture: culture}
+}
+
+func companyProfileInput(req *vacancyv1.UpdateCompanyProfileRequest) models.EmployerProfile {
+	if req == nil {
+		return models.EmployerProfile{}
+	}
+	details := models.CompanyDetails{
+		Technologies: make([]models.NamedItem, 0, len(req.Technologies)),
+		Culture:      make([]models.CultureItem, 0, len(req.Culture)),
+	}
+	for _, technology := range req.Technologies {
+		details.Technologies = append(details.Technologies, models.NamedItem{Name: strings.TrimSpace(technology.GetName())})
+	}
+	for _, item := range req.Culture {
+		if item == nil {
+			item = &vacancyv1.CultureItem{}
+		}
+		details.Culture = append(details.Culture, models.CultureItem{
+			Title: item.Title, ShortDescription: item.ShortDescription, Description: item.Description,
+		})
+	}
+	return models.EmployerProfile{
+		Profile: models.Profile{Description: req.Description},
+		Company: models.EmployerCompanyInfo{
+			CompanyName: req.CompanyName, Industry: req.Industry, TeamSize: req.TeamSize, Benefits: req.Benefits,
+		},
+		Contacts: models.EmployerContacts{Website: req.Website, HiringEmail: req.HiringEmail},
+		Location: models.EmployerLocation{MainCity: req.MainCity, OfficeAddress: req.OfficeAddress},
+		Details:  details,
+	}
 }

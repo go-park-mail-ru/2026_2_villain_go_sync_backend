@@ -54,7 +54,7 @@ const (
 
 	updateLogoQuery = `UPDATE employer_profile
 	SET logo_key=$1
-	WHERE user_id=$2`
+	WHERE user_id=$2 AND logo_key IS NOT DISTINCT FROM $3`
 )
 
 func NewPostgresRepository(pool PgxPool) *PostgresRepository {
@@ -105,14 +105,13 @@ func (r *PostgresRepository) UpsertEmployer(ctx context.Context, p models.Employ
 	return p, nil
 }
 
-func (r *PostgresRepository) UpdateEmployerLogoKey(ctx context.Context, userID int, key *string) error {
-	tag, err := r.pool.Exec(ctx, updateLogoQuery, key, userID)
+func (r *PostgresRepository) UpdateEmployerLogoKey(ctx context.Context, userID int, previousKey, key *string) error {
+	tag, err := r.pool.Exec(ctx, updateLogoQuery, key, userID, previousKey)
 	if err != nil {
 		return fmt.Errorf("update logo: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return apperrors.ErrNotFound
-
+		return apperrors.ErrConflict
 	}
 	return nil
 }

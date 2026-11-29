@@ -3,7 +3,6 @@ package vacancy
 import (
 	"context"
 	"errors"
-	"strconv"
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
@@ -12,7 +11,6 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
@@ -157,14 +155,8 @@ func vacancyRPCError(err error) error {
 }
 
 func employerIdentity(ctx context.Context) (int64, error) {
-	md, _ := metadata.FromIncomingContext(ctx)
-	ids, roles := md.Get(rpcidentity.UserIDKey), md.Get(rpcidentity.RoleKey)
-	if len(ids) != 1 || len(roles) != 1 {
-		return 0, status.Error(codes.Unauthenticated, "invalid user identity")
-	}
-	id, err := strconv.ParseInt(ids[0], 10, 64)
-	role := models.Role(roles[0])
-	if err != nil || id <= 0 || !role.IsValid() {
+	id, role, ok := rpcidentity.FromIncomingContext(ctx)
+	if !ok {
 		return 0, status.Error(codes.Unauthenticated, "invalid user identity")
 	}
 	if !role.IsEmployer() {

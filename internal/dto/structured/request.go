@@ -125,17 +125,24 @@ func (r CareerDetails) Model(seekerProfile bool) (models.CareerDetails, error) {
 }
 
 func (r CompanyDetails) Model() (models.CompanyDetails, error) {
-	if len(r.Culture) > 2 {
-		return models.CompanyDetails{}, fmt.Errorf("at most 2 culture items are allowed")
-	}
-	technologies, err := namedItems(r.Technologies)
-	if err != nil {
-		return models.CompanyDetails{}, fmt.Errorf("technologies: %w", err)
-	}
-	return models.CompanyDetails{
-		Technologies: technologies,
+	details := models.CompanyDetails{
+		Technologies: convert(r.Technologies, NamedItem.model),
 		Culture:      convert(r.Culture, CultureItem.model),
-	}, nil
+	}
+	if err := ValidateCompanyDetails(details); err != nil {
+		return models.CompanyDetails{}, err
+	}
+	return details, nil
+}
+
+func ValidateCompanyDetails(details models.CompanyDetails) error {
+	if len(details.Culture) > 2 {
+		return fmt.Errorf("at most 2 culture items are allowed")
+	}
+	if err := validateNamedItems(details.Technologies); err != nil {
+		return fmt.Errorf("technologies: %w", err)
+	}
+	return nil
 }
 
 func convert[T, U any](items []T, model func(T) U) []U {
@@ -151,18 +158,25 @@ func convert[T, U any](items []T, model func(T) U) []U {
 
 func namedItems(items []NamedItem) ([]models.NamedItem, error) {
 	result := convert(items, NamedItem.model)
-	seen := make(map[string]struct{}, len(result))
-	for i, item := range result {
+	if err := validateNamedItems(result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func validateNamedItems(items []models.NamedItem) error {
+	seen := make(map[string]struct{}, len(items))
+	for i, item := range items {
 		key := strings.ToLower(item.Name)
 		if key == "" {
-			return nil, fmt.Errorf("item %d has an empty name", i)
+			return fmt.Errorf("item %d has an empty name", i)
 		}
 		if _, exists := seen[key]; exists {
-			return nil, fmt.Errorf("item %d has a duplicate name", i)
+			return fmt.Errorf("item %d has a duplicate name", i)
 		}
 		seen[key] = struct{}{}
 	}
-	return result, nil
+	return nil
 }
 
 func validateDates(startedOn, endedOn *string, current bool) error {

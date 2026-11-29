@@ -13,6 +13,7 @@ import (
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -23,6 +24,7 @@ import (
 )
 
 type companyStub struct {
+	CompanyUsecase
 	profile func(context.Context, int) (models.EmployerProfile, error)
 	logo    func(context.Context, int) (io.ReadCloser, string, error)
 }
@@ -146,7 +148,7 @@ type failedReader struct{ err error }
 func (r failedReader) Read([]byte) (int, error) { return 0, r.err }
 
 func TestGetCompanyLogo(t *testing.T) {
-	fullLogo := bytes.Repeat([]byte{7}, maxLogoSize+1)
+	fullLogo := bytes.Repeat([]byte{7}, profileimage.MaxSize+1)
 	for _, tc := range []struct {
 		name     string
 		content  []byte
@@ -155,7 +157,7 @@ func TestGetCompanyLogo(t *testing.T) {
 		code     codes.Code
 	}{
 		{name: "success", content: []byte("logo"), code: codes.OK},
-		{name: "at size limit", content: fullLogo[:maxLogoSize], code: codes.OK},
+		{name: "at size limit", content: fullLogo[:profileimage.MaxSize], code: codes.OK},
 		{name: "too large", content: fullLogo, code: codes.ResourceExhausted},
 		{name: "read error", readErr: io.ErrUnexpectedEOF, code: codes.Internal},
 		{name: "read canceled", readErr: context.Canceled, code: codes.Canceled},
@@ -188,7 +190,7 @@ func TestGetCompanyLogo(t *testing.T) {
 }
 
 func TestGetCompanyLogoGRPCReceiveLimit(t *testing.T) {
-	logo := bytes.Repeat([]byte{7}, maxLogoSize)
+	logo := bytes.Repeat([]byte{7}, profileimage.MaxSize)
 	h := NewHandler(companyStub{logo: func(context.Context, int) (io.ReadCloser, string, error) {
 		return io.NopCloser(bytes.NewReader(logo)), "image/png", nil
 	}})

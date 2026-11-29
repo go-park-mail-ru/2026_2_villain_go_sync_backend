@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 )
@@ -34,7 +35,7 @@ func Replace(
 	}
 	err = updateKey(ctx, userID, &key)
 	if err != nil {
-		deleteErr := storage.Delete(ctx, key)
+		deleteErr := deleteObject(ctx, storage, key)
 		if deleteErr != nil {
 			return errors.Join(
 				fmt.Errorf("update profile image key: %w", err),
@@ -44,7 +45,7 @@ func Replace(
 		return fmt.Errorf("update profile image key: %w", err)
 	}
 	if oldKey != nil {
-		err := storage.Delete(ctx, *oldKey)
+		err := deleteObject(ctx, storage, *oldKey)
 		if err != nil {
 			slog.Warn("failed to delete old profile image",
 				"user_id", userID,
@@ -64,7 +65,7 @@ func Delete(ctx context.Context, storage ImageStorage, userID int, oldKey *strin
 	if err != nil {
 		return fmt.Errorf("delete profile image key: %w", err)
 	}
-	err = storage.Delete(ctx, *oldKey)
+	err = deleteObject(ctx, storage, *oldKey)
 	if err != nil {
 		slog.Warn("failed to delete profile image",
 			"user_id", userID,
@@ -72,4 +73,10 @@ func Delete(ctx context.Context, storage ImageStorage, userID int, oldKey *strin
 		)
 	}
 	return nil
+}
+
+func deleteObject(ctx context.Context, storage ImageStorage, key string) error {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	return storage.Delete(cleanupCtx, key)
 }

@@ -7,6 +7,11 @@ import (
 	"net/http"
 )
 
+const (
+	MaxSize           = 10 << 20
+	MaxRPCMessageSize = MaxSize + (64 << 10)
+)
+
 var (
 	ErrEmptyImage           = errors.New("image is empty")
 	ErrUnsupportedImageType = errors.New("unsupported image format")

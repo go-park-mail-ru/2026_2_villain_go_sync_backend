@@ -138,7 +138,7 @@ func (h *Handler) UploadSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, contentType, ok := openProfileImage(w, r, "avatar")
+	file, contentType, ok := httputil.OpenProfileImage(w, r, "avatar")
 	if !ok {
 		return
 	}
@@ -180,26 +180,6 @@ func (h *Handler) DeleteSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func (h *Handler) GetPublicEmployer(w http.ResponseWriter, r *http.Request) {
-	writeNotImplemented(w, "employer profile")
-}
-
-func (h *Handler) UpdateEmployer(w http.ResponseWriter, r *http.Request) {
-	writeNotImplemented(w, "employer profile")
-}
-
-func (h *Handler) GetEmployerLogo(w http.ResponseWriter, r *http.Request) {
-	writeNotImplemented(w, "employer logo")
-}
-
-func (h *Handler) UploadEmployerLogo(w http.ResponseWriter, r *http.Request) {
-	writeNotImplemented(w, "employer logo")
-}
-
-func (h *Handler) DeleteEmployerLogo(w http.ResponseWriter, r *http.Request) {
-	writeNotImplemented(w, "employer logo")
 }
 
 func careerInputToProto(build func() (any, error)) (*seekerv1.CareerInput, error) {
@@ -257,8 +237,4 @@ func writeGRPCError(w http.ResponseWriter, err error, fallback string) {
 	default:
 		httputil.WriteError(w, http.StatusInternalServerError, message)
 	}
-}
-
-func writeNotImplemented(w http.ResponseWriter, resource string) {
-	httputil.WriteError(w, http.StatusNotImplemented, resource+" RPC is not implemented yet")
 }

@@ -26,7 +26,9 @@ func (u *CompanyUsecase) UploadEmployerLogo(ctx context.Context, userID int, rol
 		p.Company.LogoKey,
 		body,
 		contentType,
-		u.companies.UpdateEmployerLogoKey,
+		func(ctx context.Context, id int, key *string) error {
+			return u.companies.UpdateEmployerLogoKey(ctx, id, p.Company.LogoKey, key)
+		},
 	)
 }
 
@@ -58,6 +60,8 @@ func (u *CompanyUsecase) DeleteEmployerLogo(ctx context.Context, userID int, rol
 		u.storage,
 		userID,
 		p.Company.LogoKey,
-		u.companies.UpdateEmployerLogoKey,
+		func(ctx context.Context, id int, key *string) error {
+			return u.companies.UpdateEmployerLogoKey(ctx, id, p.Company.LogoKey, key)
+		},
 	)
 }
