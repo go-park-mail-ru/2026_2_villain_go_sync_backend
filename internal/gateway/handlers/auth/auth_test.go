@@ -1,4 +1,4 @@
-package delivery
+package auth
 
 import (
 	"context"
@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
-	authUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
@@ -22,12 +22,12 @@ func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
 }
 
 func TestRegister_Success(t *testing.T) {
-	mockUC := &mockAuthUsecase{
-		registerFn: func(ctx context.Context, email, password string, role models.Role) (*authUsecase.Tokens, error) {
-			return &authUsecase.Tokens{Access: "test-access", Refresh: "test-refresh"}, nil
+	client := &stubAuthClient{
+		registerFn: func(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
+			return &pb.RegisterResponse{Tokens: &pb.AuthTokens{AccessToken: "test-access", RefreshToken: "test-refresh"}}, nil
 		},
 	}
-	h := NewHandler(mockUC)
+	h := NewAuthHandler(client)
 
 	body := `{"email":"test@example.com","password":"Password123","role":"seeker"}`
 	request := httptest.NewRequest(http.MethodPost, "/api/register", strings.NewReader(body))
@@ -43,11 +43,18 @@ func TestRegister_Success(t *testing.T) {
 	access := findCookie(cookies, "access_token")
 	refresh := findCookie(cookies, "refresh_token")
 
-	if access == nil || access.Value != "test-access" {
+	if access == nil || access.Value != "test-access" || access.Path != "/" || !access.HttpOnly || access.SameSite != http.SameSiteLaxMode {
 		t.Error("access_token cookie missing or wrong")
 	}
-	if refresh == nil || refresh.Value != "test-refresh" {
+	if refresh == nil || refresh.Value != "test-refresh" || refresh.Path != "/api/refresh" || !refresh.HttpOnly || refresh.SameSite != http.SameSiteLaxMode {
 		t.Error("refresh_token cookie missing or wrong")
+	}
+	csrf := findCookie(cookies, "csrf_token")
+	if csrf == nil || csrf.Value == "" || csrf.Path != "/" || csrf.HttpOnly || csrf.SameSite != http.SameSiteLaxMode {
+		t.Error("csrf_token cookie missing or wrong")
+	}
+	if recorder.Body.String() != "{}\n" {
+		t.Errorf("response body = %q, want empty JSON object", recorder.Body.String())
 	}
 }
 
@@ -67,31 +74,31 @@ func TestRegister_Errors(t *testing.T) {
 		{
 			name:       "invalid request format",
 			body:       `{"email":"invalid","password":"short","role":"seeker"}`,
-			mockErr:    nil,
+			mockErr:    status.Error(codes.InvalidArgument, "invalid request"),
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name:       "invalid role",
 			body:       `{"email":"test@example.com","password":"Password123","role":"admin"}`,
-			mockErr:    nil,
-			wantStatus: http.StatusBadRequest,
+			mockErr:    status.Error(codes.InvalidArgument, "invalid role"),
+			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name:       "email taken",
 			body:       `{"email":"test@example.com","password":"Password123","role":"seeker"}`,
-			mockErr:    apperrors.ErrEmailTaken,
+			mockErr:    status.Error(codes.AlreadyExists, "email already taken"),
 			wantStatus: http.StatusConflict,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockUC := &mockAuthUsecase{
-				registerFn: func(ctx context.Context, email, password string, role models.Role) (*authUsecase.Tokens, error) {
+			client := &stubAuthClient{
+				registerFn: func(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
 					return nil, tt.mockErr
 				},
 			}
-			h := NewHandler(mockUC)
+			h := NewAuthHandler(client)
 
 			request := httptest.NewRequest(http.MethodPost, "/api/register", strings.NewReader(tt.body))
 			recorder := httptest.NewRecorder()
@@ -106,12 +113,12 @@ func TestRegister_Errors(t *testing.T) {
 }
 
 func TestLogin_Success(t *testing.T) {
-	mockUC := &mockAuthUsecase{
-		loginFn: func(ctx context.Context, email, password string) (*authUsecase.Tokens, error) {
-			return &authUsecase.Tokens{Access: "test-access", Refresh: "test-refresh"}, nil
+	client := &stubAuthClient{
+		loginFn: func(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
+			return &pb.LoginResponse{Tokens: &pb.AuthTokens{AccessToken: "test-access", RefreshToken: "test-refresh"}}, nil
 		},
 	}
-	h := NewHandler(mockUC)
+	h := NewAuthHandler(client)
 
 	request := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"email":"test@example.com","password":"Password123"}`))
 	recorder := httptest.NewRecorder()
@@ -141,25 +148,25 @@ func TestLogin_Errors(t *testing.T) {
 		{
 			name:       "invalid credentials",
 			body:       `{"email":"test@example.com","password":"Password123"}`,
-			mockErr:    authUsecase.ErrInvalidCredentials,
+			mockErr:    status.Error(codes.Unauthenticated, "invalid credentials"),
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
 			name:       "invalid format",
 			body:       `{"email":"invalid","password":"short"}`,
-			mockErr:    nil,
+			mockErr:    status.Error(codes.InvalidArgument, "invalid request"),
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockUC := &mockAuthUsecase{
-				loginFn: func(ctx context.Context, email, password string) (*authUsecase.Tokens, error) {
+			client := &stubAuthClient{
+				loginFn: func(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
 					return nil, tt.mockErr
 				},
 			}
-			h := NewHandler(mockUC)
+			h := NewAuthHandler(client)
 
 			request := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(tt.body))
 			recorder := httptest.NewRecorder()
@@ -177,12 +184,12 @@ func TestLogin_Errors(t *testing.T) {
 }
 
 func TestRefresh_Success(t *testing.T) {
-	mockUC := &mockAuthUsecase{
-		refreshFn: func(ctx context.Context, refreshToken string) (*authUsecase.Tokens, error) {
-			return &authUsecase.Tokens{Access: "new-access", Refresh: "new-refresh"}, nil
+	client := &stubAuthClient{
+		refreshFn: func(ctx context.Context, req *pb.RefreshRequest) (*pb.RefreshResponse, error) {
+			return &pb.RefreshResponse{Tokens: &pb.AuthTokens{AccessToken: "new-access", RefreshToken: "new-refresh"}}, nil
 		},
 	}
-	h := NewHandler(mockUC)
+	h := NewAuthHandler(client)
 
 	request := httptest.NewRequest(http.MethodPost, "/api/refresh", nil)
 	request.AddCookie(&http.Cookie{Name: "refresh_token", Value: "valid-refresh"})
@@ -216,19 +223,19 @@ func TestRefresh_Errors(t *testing.T) {
 		{
 			name:       "invalid token",
 			cookieVal:  "garbage",
-			mockErr:    authUsecase.ErrInvalidToken,
+			mockErr:    status.Error(codes.Unauthenticated, "unauthorized"),
 			wantStatus: http.StatusUnauthorized,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockUC := &mockAuthUsecase{
-				refreshFn: func(ctx context.Context, refreshToken string) (*authUsecase.Tokens, error) {
+			client := &stubAuthClient{
+				refreshFn: func(ctx context.Context, req *pb.RefreshRequest) (*pb.RefreshResponse, error) {
 					return nil, tt.mockErr
 				},
 			}
-			h := NewHandler(mockUC)
+			h := NewAuthHandler(client)
 
 			request := httptest.NewRequest(http.MethodPost, "/api/refresh", nil)
 			if tt.cookieVal != "" {

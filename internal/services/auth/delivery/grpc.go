@@ -22,16 +22,16 @@ func NewAuthGRPCHandler(auth *authUsecase.AuthUsecase) *AuthGRPCHandler {
 }
 
 func (h *AuthGRPCHandler) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
-	if err := validateCredentials(req.Email, req.Password); err != nil {
+	if err := validateCredentials(req.GetEmail(), req.GetPassword()); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	role := models.Role(req.Role)
+	role := models.Role(req.GetRole())
 	if !role.IsValid() {
 		return nil, status.Error(codes.InvalidArgument, "invalid role")
 	}
 
-	tokens, err := h.auth.Register(ctx, req.Email, req.Password, role)
+	tokens, err := h.auth.Register(ctx, req.GetEmail(), req.GetPassword(), role)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrEmailTaken) {
 			return nil, status.Error(codes.AlreadyExists, "email already taken")
@@ -48,11 +48,11 @@ func (h *AuthGRPCHandler) Register(ctx context.Context, req *pb.RegisterRequest)
 }
 
 func (h *AuthGRPCHandler) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	if !isValidEmail(req.Email) || req.Password == "" {
+	if !isValidEmail(req.GetEmail()) || req.GetPassword() == "" {
 		return nil, status.Error(codes.InvalidArgument, "invalid request")
 	}
 
-	tokens, err := h.auth.Login(ctx, req.Email, req.Password)
+	tokens, err := h.auth.Login(ctx, req.GetEmail(), req.GetPassword())
 	if err != nil {
 		if errors.Is(err, authUsecase.ErrInvalidCredentials) {
 			return nil, status.Error(codes.Unauthenticated, "invalid credentials")
@@ -69,7 +69,7 @@ func (h *AuthGRPCHandler) Login(ctx context.Context, req *pb.LoginRequest) (*pb.
 }
 
 func (h *AuthGRPCHandler) Refresh(ctx context.Context, req *pb.RefreshRequest) (*pb.RefreshResponse, error) {
-	tokens, err := h.auth.Refresh(ctx, req.RefreshToken)
+	tokens, err := h.auth.Refresh(ctx, req.GetRefreshToken())
 	if err != nil {
 		if errors.Is(err, authUsecase.ErrInvalidToken) {
 			return nil, status.Error(codes.Unauthenticated, "unauthorized")
