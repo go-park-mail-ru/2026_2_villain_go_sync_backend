@@ -7,13 +7,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
+	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/vacancy"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
-	"go.uber.org/mock/gomock"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestMoreVacancyHandler_GetByID(t *testing.T) {
@@ -24,18 +24,21 @@ func TestMoreVacancyHandler_GetByID(t *testing.T) {
 		status int
 	}{
 		{"found", "7", nil, http.StatusOK},
-		{"missing", "7", apperrors.ErrNotFound, http.StatusNotFound},
+		{"missing", "7", status.Error(codes.NotFound, "not found"), http.StatusNotFound},
 		{"invalid ID", "abc", nil, http.StatusBadRequest},
 		{"zero ID", "0", nil, http.StatusBadRequest},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
+			client := &fakeVacancyClient{}
+			h := vacancy.NewHandler(client)
 			if tt.status != http.StatusBadRequest {
-				uc.EXPECT().GetByID(gomock.Any(), int64(7)).
-					Return(models.Vacancy{ID: 7, Title: "Go developer"}, tt.err)
+				client.get = func(_ context.Context, req *pb.GetVacancyRequest) (*pb.GetVacancyResponse, error) {
+					if req.GetId() != 7 {
+						t.Errorf("id = %d, want 7", req.GetId())
+					}
+					return &pb.GetVacancyResponse{Vacancy: &pb.Vacancy{Id: 7, Title: "Go developer"}}, tt.err
+				}
 			}
 			req := httptest.NewRequest(http.MethodGet, "/api/vacancies/"+tt.id, nil)
 			req.SetPathValue("id", tt.id)
@@ -60,18 +63,25 @@ func TestMoreVacancyHandler_ListByEmployer(t *testing.T) {
 	}{
 		{"unauthorized", false, nil, http.StatusUnauthorized},
 		{"success", true, nil, http.StatusOK},
-		{"forbidden", true, apperrors.ErrForbidden, http.StatusForbidden},
+		{"forbidden", true, status.Error(codes.PermissionDenied, "forbidden"), http.StatusForbidden},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
+			client := &fakeVacancyClient{}
+			h := vacancy.NewHandler(client)
 			req := httptest.NewRequest(http.MethodGet, "/api/employer/vacancies?limit=5", nil)
 			if tt.authorized {
-				req = req.WithContext(auth.WithUserID(req.Context(), 12))
-				uc.EXPECT().ListByEmployer(gomock.Any(), int64(12), pagination.Params{Limit: 6}).
-					Return([]models.Vacancy{{ID: 7, Title: "Go developer"}}, int64(6), tt.err)
+				req = req.WithContext(auth.WithRole(auth.WithUserID(req.Context(), 12), models.RoleEmployer))
+				client.listEmployer = func(ctx context.Context, req *pb.ListEmployerVacanciesRequest) (*pb.ListEmployerVacanciesResponse, error) {
+					checkEmployerMetadata(t, ctx)
+					if req.GetLimit() != 5 {
+						t.Errorf("limit = %d, want 5", req.GetLimit())
+					}
+					return &pb.ListEmployerVacanciesResponse{
+						Items:      []*pb.Vacancy{{Id: 7, Title: "Go developer"}},
+						Pagination: &pb.Pagination{Limit: 5, Total: 6},
+					}, tt.err
+				}
 			}
 			rec := httptest.NewRecorder()
 			h.ListVacanciesByEmployer(rec, req)
@@ -79,7 +89,7 @@ func TestMoreVacancyHandler_ListByEmployer(t *testing.T) {
 				t.Fatalf("want %d, got %d: %s", tt.status, rec.Code, rec.Body.String())
 			}
 			if tt.status == http.StatusOK {
-				for _, part := range []string{`"items":[`, `"id":7`, `"limit":5`, `"total":6`, `"next_cursor":null`} {
+				for _, part := range []string{`"items":[`, `"id":7`, `"limit":5`, `"total":6`} {
 					if !bytes.Contains(rec.Body.Bytes(), []byte(part)) {
 						t.Errorf("missing %s in %s", part, rec.Body.String())
 					}
@@ -101,25 +111,24 @@ func TestMoreVacancyHandler_Create(t *testing.T) {
 		{"invalid JSON", "{oops", true, nil, http.StatusBadRequest, false},
 		{"unauthorized", `{"title":"Go dev"}`, false, nil, http.StatusUnauthorized, false},
 		{"success", `{"title":"Go dev","description":"desc","currency":"RUB","category_ids":[1]}`, true, nil, http.StatusCreated, true},
-		{"forbidden", `{"title":"Go dev"}`, true, apperrors.ErrForbidden, http.StatusForbidden, true},
+		{"forbidden", `{"title":"Go dev"}`, true, status.Error(codes.PermissionDenied, "forbidden"), http.StatusForbidden, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
+			client := &fakeVacancyClient{}
+			h := vacancy.NewHandler(client)
 			req := httptest.NewRequest(http.MethodPost, "/api/vacancies", bytes.NewBufferString(tt.body))
 			if tt.authorized {
-				req = req.WithContext(auth.WithUserID(req.Context(), 12))
+				req = req.WithContext(auth.WithRole(auth.WithUserID(req.Context(), 12), models.RoleEmployer))
 			}
 			if tt.call {
-				uc.EXPECT().Create(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(_ context.Context, input dto.CreateVacancyInput) (models.Vacancy, error) {
-						if input.EmployerID != 12 {
-							t.Errorf("wrong employer id: %d", input.EmployerID)
-						}
-						return models.Vacancy{ID: 7, Title: input.Title}, tt.ucErr
-					})
+				client.create = func(ctx context.Context, req *pb.CreateVacancyRequest) (*pb.CreateVacancyResponse, error) {
+					checkEmployerMetadata(t, ctx)
+					if req.GetTitle() != "Go dev" {
+						t.Errorf("unexpected request: %v", req)
+					}
+					return &pb.CreateVacancyResponse{Vacancy: &pb.Vacancy{Id: 7, Title: req.GetTitle()}}, tt.ucErr
+				}
 			}
 			rec := httptest.NewRecorder()
 			h.CreateVacancy(rec, req)
@@ -149,37 +158,39 @@ func TestMoreVacancyHandler_Update(t *testing.T) {
 		{name: "success without salary update", id: "7", body: `{"title":"Updated"}`, authorized: true, wantStatus: http.StatusOK, call: true},
 		{name: "salary set", id: "7", body: `{"salary_from":35000}`, authorized: true, wantStatus: http.StatusOK, call: true, salaryProvided: true},
 		{name: "salary cleared", id: "7", body: `{"salary_from":null}`, authorized: true, wantStatus: http.StatusOK, call: true, salaryProvided: true, salaryNil: true},
-		{name: "forbidden", id: "7", body: `{}`, authorized: true, wantStatus: http.StatusForbidden, call: true, ucErr: apperrors.ErrForbidden},
+		{name: "forbidden", id: "7", body: `{}`, authorized: true, wantStatus: http.StatusForbidden, call: true, ucErr: status.Error(codes.PermissionDenied, "forbidden")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
-			req := httptest.NewRequest(http.MethodPut, "/api/vacancies/"+tt.id, bytes.NewBufferString(tt.body))
+			client := &fakeVacancyClient{}
+			h := vacancy.NewHandler(client)
+			req := httptest.NewRequest(http.MethodPatch, "/api/vacancies/"+tt.id, bytes.NewBufferString(tt.body))
 			req.SetPathValue("id", tt.id)
 			if tt.authorized {
-				req = req.WithContext(auth.WithUserID(req.Context(), 12))
+				req = req.WithContext(auth.WithRole(auth.WithUserID(req.Context(), 12), models.RoleEmployer))
 			}
 			if tt.call {
-				uc.EXPECT().Update(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(_ context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error) {
-						if input.VacancyID != 7 || input.EmployerID != 12 {
-							t.Errorf("wrong IDs: %+v", input)
-						}
-						if input.SalaryFrom.Provided != tt.salaryProvided {
-							t.Errorf("wrong salary provided flag: %+v", input.SalaryFrom)
-						}
-						if tt.salaryProvided {
-							if tt.salaryNil && input.SalaryFrom.Value != nil {
-								t.Errorf("expected nil salary")
+				client.update = func(ctx context.Context, req *pb.UpdateVacancyRequest) (*pb.UpdateVacancyResponse, error) {
+					checkEmployerMetadata(t, ctx)
+					if req.GetVacancyId() != 7 || (req.SalaryFrom != nil) != tt.salaryProvided {
+						t.Errorf("unexpected request: %v", req)
+					}
+					if tt.salaryProvided {
+						switch change := req.SalaryFrom.GetChange().(type) {
+						case *pb.SalaryUpdate_Clear:
+							if !tt.salaryNil {
+								t.Error("unexpected salary clear")
 							}
-							if !tt.salaryNil && (input.SalaryFrom.Value == nil || *input.SalaryFrom.Value != 35000) {
-								t.Errorf("expected salary 35000")
+						case *pb.SalaryUpdate_Value:
+							if tt.salaryNil || change.Value != 35000 {
+								t.Errorf("unexpected salary value: %v", change.Value)
 							}
+						default:
+							t.Error("missing salary change")
 						}
-						return models.Vacancy{ID: 7, Title: "Updated"}, tt.ucErr
-					})
+					}
+					return &pb.UpdateVacancyResponse{Vacancy: &pb.Vacancy{Id: 7, Title: "Updated"}}, tt.ucErr
+				}
 			}
 			rec := httptest.NewRecorder()
 			h.UpdateVacancy(rec, req)
@@ -203,70 +214,31 @@ func TestMoreVacancyHandler_Delete(t *testing.T) {
 		{"invalid ID", true, "abc", nil, http.StatusBadRequest, false},
 		{"zero ID", true, "0", nil, http.StatusBadRequest, false},
 		{"success", true, "7", nil, http.StatusNoContent, true},
-		{"forbidden", true, "7", apperrors.ErrForbidden, http.StatusForbidden, true},
-		{"not found", true, "7", apperrors.ErrNotFound, http.StatusNotFound, true},
+		{"forbidden", true, "7", status.Error(codes.PermissionDenied, "forbidden"), http.StatusForbidden, true},
+		{"not found", true, "7", status.Error(codes.NotFound, "not found"), http.StatusNotFound, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
+			client := &fakeVacancyClient{}
+			h := vacancy.NewHandler(client)
 			req := httptest.NewRequest(http.MethodDelete, "/api/vacancies/"+tt.id, nil)
 			req.SetPathValue("id", tt.id)
 			if tt.authorized {
-				req = req.WithContext(auth.WithUserID(req.Context(), 12))
+				req = req.WithContext(auth.WithRole(auth.WithUserID(req.Context(), 12), models.RoleEmployer))
 			}
 			if tt.call {
-				uc.EXPECT().Delete(gomock.Any(), int64(7), int64(12)).Return(tt.err)
+				client.delete = func(ctx context.Context, req *pb.DeleteVacancyRequest) (*emptypb.Empty, error) {
+					checkEmployerMetadata(t, ctx)
+					if req.GetVacancyId() != 7 {
+						t.Errorf("id = %d, want 7", req.GetVacancyId())
+					}
+					return &emptypb.Empty{}, tt.err
+				}
 			}
 			rec := httptest.NewRecorder()
 			h.Delete(rec, req)
 			if rec.Code != tt.status {
 				t.Fatalf("want %d, got %d: %s", tt.status, rec.Code, rec.Body.String())
-			}
-		})
-	}
-}
-
-func TestMoreVacancyHandler_ListEmployerApplicants(t *testing.T) {
-	tests := []struct {
-		name     string
-		withUser bool
-		withRole bool
-		role     models.Role
-		err      error
-		status   int
-		call     bool
-	}{
-		{name: "no user", status: http.StatusUnauthorized},
-		{name: "no role", withUser: true, status: http.StatusUnauthorized},
-		{name: "success", withUser: true, withRole: true, role: models.RoleEmployer, status: http.StatusOK, call: true},
-		{name: "forbidden", withUser: true, withRole: true, role: models.RoleSeeker, err: apperrors.ErrForbidden, status: http.StatusForbidden, call: true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			uc := vacancy.NewMockVacancyUsecase(ctrl)
-			h := vacancy.NewHandler(uc)
-			req := httptest.NewRequest(http.MethodGet, "/api/employer/applications", nil)
-			if tt.withUser {
-				ctx := auth.WithUserID(req.Context(), 12)
-				if tt.withRole {
-					ctx = auth.WithRole(ctx, tt.role)
-				}
-				req = req.WithContext(ctx)
-			}
-			if tt.call {
-				uc.EXPECT().ListEmployerApplicants(gomock.Any(), int64(12), tt.role, pagination.Params{Limit: 13}).
-					Return([]models.Applicant{{ApplicationID: 4, Seeker: models.ApplicantSeeker{FirstName: "Ivan"}}}, int64(1), tt.err)
-			}
-			rec := httptest.NewRecorder()
-			h.ListEmployerApplicants(rec, req)
-			if rec.Code != tt.status {
-				t.Fatalf("want %d, got %d: %s", tt.status, rec.Code, rec.Body.String())
-			}
-			if tt.status == http.StatusOK && !bytes.Contains(rec.Body.Bytes(), []byte(`"application_id":4`)) {
-				t.Errorf("application missing from response: %s", rec.Body.String())
 			}
 		})
 	}
