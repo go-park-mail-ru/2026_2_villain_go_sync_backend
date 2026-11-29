@@ -25,6 +25,10 @@ func NewVerifier(publicKey *rsa.PublicKey) (*Verifier, error) {
 		return nil, errors.New("public key is required")
 	}
 
+	if publicKey.N == nil || publicKey.N.Sign() <= 0 || publicKey.E < 3 || publicKey.E%2 == 0 || publicKey.E > 1<<31-1 {
+		return nil, errors.New("invalid RSA public key")
+	}
+
 	return &Verifier{
 		publicKey: publicKey,
 	}, nil
@@ -43,13 +47,14 @@ func (v *Verifier) Verify(tokenString string) (*Claims, error) {
 			return v.publicKey, nil
 		},
 		jwtlib.WithValidMethods([]string{"RS256"}),
+		jwtlib.WithExpirationRequired(),
 	)
 
 	if err != nil {
 		return nil, fmt.Errorf("invalid token: %w", err)
 	}
 
-	if !token.Valid {
+	if !token.Valid || claims.UserID <= 0 || !claims.Role.IsValid() {
 		return nil, errors.New("invalid token")
 	}
 

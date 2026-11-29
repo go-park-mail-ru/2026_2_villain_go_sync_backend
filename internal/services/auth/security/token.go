@@ -87,6 +87,10 @@ func (m *TokenManager) Generate(
 		return "", err
 	}
 
+	if userID <= 0 || !role.IsValid() {
+		return "", ErrInvalidToken
+	}
+
 	now := time.Now()
 
 	claims := Claims{
@@ -124,6 +128,7 @@ func (m *TokenManager) Parse(
 			return &m.privateKey.PublicKey, nil
 		},
 		jwtlib.WithValidMethods([]string{"RS256"}),
+		jwtlib.WithExpirationRequired(),
 	)
 
 	if err != nil {
@@ -133,7 +138,7 @@ func (m *TokenManager) Parse(
 		return nil, fmt.Errorf("%w: %v", ErrInvalidToken, err)
 	}
 
-	if !token.Valid || claims.TokenType != expected {
+	if !token.Valid || claims.TokenType != expected || claims.UserID <= 0 || !claims.Role.IsValid() {
 		return nil, ErrInvalidToken
 	}
 
