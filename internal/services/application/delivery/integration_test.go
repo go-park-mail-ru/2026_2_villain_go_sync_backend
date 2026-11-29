@@ -113,34 +113,42 @@ func TestApplicationRPCs(t *testing.T) {
 		t.Fatalf("wrong seeker page: %v", mine)
 	}
 
-	_, err = client.ListEmployerApplicants(seeker, &pb.ListEmployerApplicantsRequest{})
+	_, err = client.ListEmployerApplicants(seeker, &pb.ListEmployerApplicantsRequest{Query: "Go"})
 	check(err, codes.PermissionDenied)
-	_, err = client.ListVacancyApplicants(seeker, &pb.ListVacancyApplicantsRequest{VacancyId: 7})
+	_, err = client.ListVacancyApplicants(seeker, &pb.ListVacancyApplicantsRequest{VacancyId: 7, Query: "Go"})
 	check(err, codes.PermissionDenied)
 	_, err = client.ListVacancyApplicants(employer, &pb.ListVacancyApplicantsRequest{})
 	check(err, codes.InvalidArgument)
-	repo.EXPECT().ListVacancyApplicants(gomock.Any(), int64(21), int64(7), pagination.Params{Limit: 13}).
+	repo.EXPECT().ListVacancyApplicants(gomock.Any(), int64(21), int64(7), "Go", pagination.Params{Limit: 13}).
 		Return(nil, int64(0), apperrors.ErrForbidden)
-	_, err = client.ListVacancyApplicants(other, &pb.ListVacancyApplicantsRequest{VacancyId: 7})
+	_, err = client.ListVacancyApplicants(other, &pb.ListVacancyApplicantsRequest{VacancyId: 7, Query: "Go"})
 	check(err, codes.PermissionDenied)
 	app := models.Applicant{ApplicationID: 2, CreatedAt: now, Seeker: models.ApplicantSeeker{SeekerID: 10, FirstName: "Anna"}}
 	app.SetAvatarURL("avatars/private/key")
-	repo.EXPECT().ListEmployerApplicants(gomock.Any(), int64(20), pagination.Params{Limit: 2}).
+	repo.EXPECT().ListEmployerApplicants(gomock.Any(), int64(20), "Go", pagination.Params{Limit: 2}).
 		Return([]models.Applicant{app, {ApplicationID: 1, CreatedAt: now}}, int64(2), nil)
-	page, err := client.ListEmployerApplicants(employer, &pb.ListEmployerApplicantsRequest{Limit: proto.Int32(1)})
+	page, err := client.ListEmployerApplicants(employer, &pb.ListEmployerApplicantsRequest{Limit: proto.Int32(1), Query: "Go"})
 	check(err, codes.OK)
 	if len(page.GetItems()) != 1 || page.GetItems()[0].GetAvatarUrl() != "/api/seekers/10/avatar" ||
 		page.GetItems()[0].GetResume().ResumeId != nil || page.GetPagination().GetNextCursor() == "" {
 		t.Fatalf("wrong applicant page: %v", page)
 	}
-	repo.EXPECT().ListVacancyApplicants(gomock.Any(), int64(20), int64(7),
+	repo.EXPECT().ListVacancyApplicants(gomock.Any(), int64(20), int64(7), "Go",
 		pagination.Params{Limit: 2, Cursor: &pagination.Cursor{CreatedAt: now, ID: 2}}).
 		Return([]models.Applicant{{ApplicationID: 1}}, int64(2), nil)
 	page, err = client.ListVacancyApplicants(employer, &pb.ListVacancyApplicantsRequest{
-		VacancyId: 7, Limit: proto.Int32(1), Cursor: page.GetPagination().NextCursor,
+		VacancyId: 7, Limit: proto.Int32(1), Cursor: page.GetPagination().NextCursor, Query: "Go",
 	})
 	check(err, codes.OK)
-	if len(page.GetItems()) != 1 || page.GetItems()[0].GetApplicationId() != 1 || page.GetPagination().NextCursor != nil {
+	if len(page.GetItems()) != 1 || page.GetItems()[0].GetApplicationId() != 1 || page.GetPagination().NextCursor != nil || page.GetPagination().GetTotal() != 2 {
 		t.Fatalf("wrong last page: %v", page)
+	}
+	repo.EXPECT().ListEmployerApplicants(gomock.Any(), int64(20), "No matches", pagination.Params{Limit: 13}).
+		Return(nil, int64(0), nil)
+	empty, err := client.ListEmployerApplicants(employer, &pb.ListEmployerApplicantsRequest{Query: "No matches"})
+	check(err, codes.OK)
+	if len(empty.GetItems()) != 0 || empty.GetPagination() == nil || empty.GetPagination().GetTotal() != 0 ||
+		empty.GetPagination().NextCursor != nil {
+		t.Fatalf("wrong empty search page: %v", empty)
 	}
 }

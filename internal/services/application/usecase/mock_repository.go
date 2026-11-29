@@ -90,9 +90,9 @@ func (mr *MockApplicationRepositoryMockRecorder) ListBySeeker(ctx, seekerID, par
 }
 
 // ListEmployerApplicants mocks base method.
-func (m *MockApplicationRepository) ListEmployerApplicants(ctx context.Context, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
+func (m *MockApplicationRepository) ListEmployerApplicants(ctx context.Context, employerID int64, query string, params pagination.Params) ([]models.Applicant, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListEmployerApplicants", ctx, employerID, params)
+	ret := m.ctrl.Call(m, "ListEmployerApplicants", ctx, employerID, query, params)
 	ret0, _ := ret[0].([]models.Applicant)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -100,15 +100,15 @@ func (m *MockApplicationRepository) ListEmployerApplicants(ctx context.Context, 
 }
 
 // ListEmployerApplicants indicates an expected call of ListEmployerApplicants.
-func (mr *MockApplicationRepositoryMockRecorder) ListEmployerApplicants(ctx, employerID, params any) *gomock.Call {
+func (mr *MockApplicationRepositoryMockRecorder) ListEmployerApplicants(ctx, employerID, query, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEmployerApplicants", reflect.TypeOf((*MockApplicationRepository)(nil).ListEmployerApplicants), ctx, employerID, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEmployerApplicants", reflect.TypeOf((*MockApplicationRepository)(nil).ListEmployerApplicants), ctx, employerID, query, params)
 }
 
 // ListVacancyApplicants mocks base method.
-func (m *MockApplicationRepository) ListVacancyApplicants(ctx context.Context, employerID, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error) {
+func (m *MockApplicationRepository) ListVacancyApplicants(ctx context.Context, employerID, vacancyID int64, query string, params pagination.Params) ([]models.Applicant, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListVacancyApplicants", ctx, employerID, vacancyID, params)
+	ret := m.ctrl.Call(m, "ListVacancyApplicants", ctx, employerID, vacancyID, query, params)
 	ret0, _ := ret[0].([]models.Applicant)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -116,9 +116,9 @@ func (m *MockApplicationRepository) ListVacancyApplicants(ctx context.Context, e
 }
 
 // ListVacancyApplicants indicates an expected call of ListVacancyApplicants.
-func (mr *MockApplicationRepositoryMockRecorder) ListVacancyApplicants(ctx, employerID, vacancyID, params any) *gomock.Call {
+func (mr *MockApplicationRepositoryMockRecorder) ListVacancyApplicants(ctx, employerID, vacancyID, query, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancyApplicants", reflect.TypeOf((*MockApplicationRepository)(nil).ListVacancyApplicants), ctx, employerID, vacancyID, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancyApplicants", reflect.TypeOf((*MockApplicationRepository)(nil).ListVacancyApplicants), ctx, employerID, vacancyID, query, params)
 }
 
 // UpdateStatus mocks base method.

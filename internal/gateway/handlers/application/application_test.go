@@ -62,15 +62,15 @@ func (f fakeClient) ListSeekerApplications(ctx context.Context, req *pb.ListSeek
 
 func (f fakeClient) ListEmployerApplicants(ctx context.Context, req *pb.ListEmployerApplicantsRequest, _ ...grpc.CallOption) (*pb.ListApplicantsResponse, error) {
 	f.check(ctx, "employer")
-	if req.GetLimit() != 12 {
-		f.t.Errorf("wrong applicant limit: %v", req)
+	if req.GetLimit() != 12 || req.GetQuery() != "Anna Example" {
+		f.t.Errorf("wrong employer applicants request: %v", req)
 	}
 	return applicantFixture(12), nil
 }
 
 func (f fakeClient) ListVacancyApplicants(ctx context.Context, req *pb.ListVacancyApplicantsRequest, _ ...grpc.CallOption) (*pb.ListApplicantsResponse, error) {
 	f.check(ctx, "employer")
-	if req.GetVacancyId() != 7 || req.GetLimit() != 2 {
+	if req.GetVacancyId() != 7 || req.GetLimit() != 2 || req.GetQuery() != "Go" {
 		f.t.Errorf("wrong vacancy request: %v", req)
 	}
 	return applicantFixture(2), nil
@@ -104,9 +104,9 @@ func TestApplicationHTTPContract(t *testing.T) {
 		{"removed status", "PATCH", "/api/employer/applications/1/status", "1", `{"status":"accepted"}`, models.RoleEmployer, h.UpdateStatus, 400, []string{`"error":`}},
 		{"mine", "GET", "/api/seeker/applications", "", "", models.RoleSeeker, h.ListMine, 200, []string{`"items":[]`, `"next_cursor":null`}},
 		{"empty cursor", "GET", "/api/seeker/applications?cursor=", "", "", models.RoleSeeker, h.ListMine, 400, []string{`"error":`}},
-		{"all applicants", "GET", "/api/employer/applications", "", "", models.RoleEmployer, h.ListEmployerApplicants, 200,
+		{"all applicants", "GET", "/api/employer/applications?query=Anna+Example", "", "", models.RoleEmployer, h.ListEmployerApplicants, 200,
 			[]string{`"application_id":1`, `"first_name":"Anna"`, `"avatar_url":"/api/seekers/10/avatar"`, `"resume_id":null`, `"resume_title":"Snapshot"`}},
-		{"vacancy applicants", "GET", "/api/vacancies/7/applicants?limit=2", "7", "", models.RoleEmployer, h.ListVacancyApplicants, 200,
+		{"vacancy applicants", "GET", "/api/vacancies/7/applicants?limit=2&query=Go", "7", "", models.RoleEmployer, h.ListVacancyApplicants, 200,
 			[]string{`"limit":2`, `"status":"created"`, `"status_changed_at":null`}},
 		{"missing identity", "GET", "/api/employer/applications", "", "", "", h.ListEmployerApplicants, 401, []string{`"error":"unauthorized"`}},
 	} {

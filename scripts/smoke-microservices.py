@@ -124,7 +124,7 @@ def run(base):
     outsider.request("PATCH", f"/api/vacancies/{vacancy_id}", 403, {"title": "Unauthorized"})
     seeker.request("POST", "/api/vacancies", 403, vacancy)
 
-    cv = {"title": "Smoke Snapshot", "target_position": "Go", "skills": [{"name": "Go"}]}
+    cv = {"title": "Smoke Snapshot", "target_position": "Snapshot Developer", "skills": [{"name": "Go"}]}
     first_resume = seeker.request("POST", "/api/resumes", 201, cv)
     second_resume = seeker.request("POST", "/api/resumes", 201, cv | {"title": "Smoke Second CV"})
     resume_id = first_resume["id"]
@@ -138,20 +138,35 @@ def run(base):
     seeker.request("POST", f"/api/vacancies/{vacancy_id}/applications", 409, {"resume_id": second_resume_id})
     seeker.request("POST", f'/api/vacancies/{second["id"]}/applications', 201, {"resume_id": second_resume_id})
     assert employer.get(f"/api/resumes/{resume_id}")["id"] == resume_id
-    seeker.request("PUT", f"/api/resumes/{resume_id}", payload=cv | {"title": "Smoke Source Changed", "salary_from": None, "skills": []})
+    seeker.request("PUT", f"/api/resumes/{resume_id}", payload=cv | {"title": "Smoke Source Changed", "target_position": "Source Only Role", "salary_from": None, "skills": []})
     assert seeker.get(f"/api/resumes/{resume_id}")["title"] == "Smoke Source Changed"
 
-    assert outsider.get("/api/employer/applications")["items"] == []
-    outsider.get(f"/api/vacancies/{vacancy_id}/applicants", 403)
-    candidates = employer.get(f"/api/vacancies/{vacancy_id}/applicants")["items"]
+    employer_applications = "/api/employer/applications"
+    vacancy_applicants = f"/api/vacancies/{vacancy_id}/applicants"
+    assert outsider.get(employer_applications + "?query=smoke")["pagination"]["total"] == 0
+    outsider.get(vacancy_applicants + "?query=smoke", 403)
+    seeker.get(employer_applications + "?query=smoke", 403)
+    for query in ("mOkE", "eEkEr", "mOkE sEe", "vAcAnCy eDi", "sNaPsHoT", "dEvElOp"):
+        response = employer.get(vacancy_applicants + "?" + urllib.parse.urlencode({"query": query}))
+        assert response["pagination"]["total"] == 1
+        assert [item["application_id"] for item in response["items"]] == [application_id]
+    for query in ("Source Only Role", "Smoke Source Changed", "%"):
+        response = employer.get(vacancy_applicants + "?" + urllib.parse.urlencode({"query": query}))
+        assert response["pagination"]["total"] == 0 and response["items"] == []
+    unfiltered = employer.get(vacancy_applicants)
+    assert employer.get(vacancy_applicants + "?query=") == unfiltered
+    candidates = unfiltered["items"]
     assert candidates[0]["resume_title"] == "Smoke Snapshot"
     assert candidates[0]["avatar_url"] == f"/api/seekers/{seeker_id}/avatar"
-    first_page = employer.get("/api/employer/applications?limit=1")
+    filtered = employer.get(employer_applications + "?limit=1&query=sNaPsHoT")
+    assert filtered["pagination"]["total"] == 1 and filtered["pagination"]["next_cursor"] is None
+    assert [item["application_id"] for item in filtered["items"]] == [application_id]
+    first_page = employer.get(employer_applications + "?limit=1&query=dEvElOp")
     cursor = first_page["pagination"]["next_cursor"]
     assert first_page["pagination"]["total"] == 2 and cursor
-    next_page = employer.get("/api/employer/applications?limit=1&" + urllib.parse.urlencode({"cursor": cursor}))
+    next_page = employer.get(employer_applications + "?limit=1&query=dEvElOp&" + urllib.parse.urlencode({"cursor": cursor}))
     assert first_page["items"][0]["application_id"] != next_page["items"][0]["application_id"]
-    assert next_page["pagination"]["next_cursor"] is None
+    assert next_page["pagination"]["total"] == 2 and next_page["pagination"]["next_cursor"] is None
     assert seeker.get("/api/seeker/applications?limit=1")["pagination"]["total"] == 2
 
     status_path = f"/api/employer/applications/{application_id}/status"

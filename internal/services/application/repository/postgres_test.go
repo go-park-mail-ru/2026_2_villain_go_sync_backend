@@ -108,7 +108,7 @@ func TestVacancyApplicantsUsesOneReadSnapshot(t *testing.T) {
 			pool.ExpectRollback()
 			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 		}
-		items, total, err := application.NewPostgresRepository(pool).ListVacancyApplicants(t.Context(), 20, 7,
+		items, total, err := application.NewPostgresRepository(pool).ListVacancyApplicants(t.Context(), 20, 7, "  ",
 			pagination.Params{Limit: 4, Cursor: &pagination.Cursor{CreatedAt: now, ID: 9}})
 		if owned {
 			if err != nil || total != 2 || items == nil || len(items) != 0 {
@@ -120,6 +120,69 @@ func TestVacancyApplicantsUsesOneReadSnapshot(t *testing.T) {
 		if err := pool.ExpectationsWereMet(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestApplicantSearchFiltersCountAndPage(t *testing.T) {
+	const search = `.*sp.first_name.*sp.last_name.*concat_ws.*vh.title.*snapshot.title.*snapshot.target_position`
+	for _, tc := range []struct {
+		name   string
+		scope  string
+		seek   string
+		total  int64
+		cursor *pagination.Cursor
+		owned  bool
+	}{
+		{name: "employer without matches", scope: `v.employer_id`, seek: "%_"},
+		{name: "vacancy after cursor", scope: `a.vacancy_id`, seek: "MoKe SeE", total: 2,
+			cursor: &pagination.Cursor{CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), ID: 11}, owned: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pool, err := pgxmock.NewPool()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer pool.Close()
+			pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+			id := int64(20)
+			if tc.owned {
+				id = 7
+				pool.ExpectQuery(`SELECT EXISTS.*vacancy_id = \$1 AND employer_id = \$2`).
+					WithArgs(id, int64(20)).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+			}
+			filter := `WHERE ` + tc.scope + ` = \$1 AND \(` + search
+			pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filter).
+				WithArgs(id, tc.seek).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(tc.total))
+			order := `ORDER BY a.created_at DESC, a.application_id DESC`
+			rows := pgxmock.NewRows([]string{"application_id"})
+			if tc.cursor == nil {
+				pool.ExpectQuery(`JOIN application_resume_snapshot.*`+filter+`.*`+order+` LIMIT \$3$`).
+					WithArgs(id, tc.seek, 2).WillReturnRows(rows)
+			} else {
+				pool.ExpectQuery(`JOIN application_resume_snapshot.*`+filter+
+					`.*AND \(a.created_at, a.application_id\) < \(\$3, \$4\) `+order+` LIMIT \$5$`).
+					WithArgs(id, tc.seek, tc.cursor.CreatedAt, tc.cursor.ID, 2).WillReturnRows(rows)
+			}
+			pool.ExpectCommit()
+			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+
+			repo := application.NewPostgresRepository(pool)
+			params := pagination.Params{Limit: 2, Cursor: tc.cursor}
+			query := " " + tc.seek + " "
+			var items []models.Applicant
+			var total int64
+			if tc.owned {
+				items, total, err = repo.ListVacancyApplicants(t.Context(), 20, id, query, params)
+			} else {
+				items, total, err = repo.ListEmployerApplicants(t.Context(), id, query, params)
+			}
+			if err != nil || items == nil || len(items) != 0 || total != tc.total {
+				t.Fatalf("page = %v, total = %d, error = %v, want empty page with total %d", items, total, err, tc.total)
+			}
+			if err := pool.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 

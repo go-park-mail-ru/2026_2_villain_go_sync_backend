@@ -25,7 +25,6 @@ const (
 	SeekerService_UploadSeekerAvatar_FullMethodName  = "/seeker.v1.SeekerService/UploadSeekerAvatar"
 	SeekerService_GetSeekerAvatar_FullMethodName     = "/seeker.v1.SeekerService/GetSeekerAvatar"
 	SeekerService_DeleteSeekerAvatar_FullMethodName  = "/seeker.v1.SeekerService/DeleteSeekerAvatar"
-	SeekerService_ListSeekers_FullMethodName         = "/seeker.v1.SeekerService/ListSeekers"
 )
 
 // SeekerServiceClient is the client API for SeekerService service.
@@ -37,7 +36,6 @@ type SeekerServiceClient interface {
 	UploadSeekerAvatar(ctx context.Context, in *UploadSeekerAvatarRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetSeekerAvatar(ctx context.Context, in *GetSeekerAvatarRequest, opts ...grpc.CallOption) (*GetSeekerAvatarResponse, error)
 	DeleteSeekerAvatar(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	ListSeekers(ctx context.Context, in *ListSeekersRequest, opts ...grpc.CallOption) (*ListSeekersResponse, error)
 }
 
 type seekerServiceClient struct {
@@ -98,16 +96,6 @@ func (c *seekerServiceClient) DeleteSeekerAvatar(ctx context.Context, in *emptyp
 	return out, nil
 }
 
-func (c *seekerServiceClient) ListSeekers(ctx context.Context, in *ListSeekersRequest, opts ...grpc.CallOption) (*ListSeekersResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListSeekersResponse)
-	err := c.cc.Invoke(ctx, SeekerService_ListSeekers_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // SeekerServiceServer is the server API for SeekerService service.
 // All implementations must embed UnimplementedSeekerServiceServer
 // for forward compatibility.
@@ -117,7 +105,6 @@ type SeekerServiceServer interface {
 	UploadSeekerAvatar(context.Context, *UploadSeekerAvatarRequest) (*emptypb.Empty, error)
 	GetSeekerAvatar(context.Context, *GetSeekerAvatarRequest) (*GetSeekerAvatarResponse, error)
 	DeleteSeekerAvatar(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
-	ListSeekers(context.Context, *ListSeekersRequest) (*ListSeekersResponse, error)
 	mustEmbedUnimplementedSeekerServiceServer()
 }
 
@@ -142,9 +129,6 @@ func (UnimplementedSeekerServiceServer) GetSeekerAvatar(context.Context, *GetSee
 }
 func (UnimplementedSeekerServiceServer) DeleteSeekerAvatar(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteSeekerAvatar not implemented")
-}
-func (UnimplementedSeekerServiceServer) ListSeekers(context.Context, *ListSeekersRequest) (*ListSeekersResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListSeekers not implemented")
 }
 func (UnimplementedSeekerServiceServer) mustEmbedUnimplementedSeekerServiceServer() {}
 func (UnimplementedSeekerServiceServer) testEmbeddedByValue()                       {}
@@ -257,24 +241,6 @@ func _SeekerService_DeleteSeekerAvatar_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SeekerService_ListSeekers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListSeekersRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SeekerServiceServer).ListSeekers(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SeekerService_ListSeekers_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SeekerServiceServer).ListSeekers(ctx, req.(*ListSeekersRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // SeekerService_ServiceDesc is the grpc.ServiceDesc for SeekerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -301,10 +267,6 @@ var SeekerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteSeekerAvatar",
 			Handler:    _SeekerService_DeleteSeekerAvatar_Handler,
-		},
-		{
-			MethodName: "ListSeekers",
-			Handler:    _SeekerService_ListSeekers_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

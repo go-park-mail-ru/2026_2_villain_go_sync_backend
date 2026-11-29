@@ -134,6 +134,7 @@ func TestGatewayRoutes(t *testing.T) {
 		{"DELETE", "/api/resumes/7", seekerpb.ResumeService_DeleteResume_FullMethodName, "seeker", "", "", 204},
 		{"GET", "/api/resumes/7", seekerpb.ResumeService_GetResume_FullMethodName, "seeker", "", `"skills":[]`, 200},
 		{"GET", "/api/resumes?seeker_id=42", seekerpb.ResumeService_ListResumes_FullMethodName, "seeker", "", `"data":[]`, 200},
+		{"GET", "/api/seekers", "", "employer", "", "404 page not found", 404},
 		{"GET", "/api/seekers/42", seekerpb.SeekerService_GetSeekerProfile_FullMethodName, "", "", `"user_id":42`, 200},
 		{"GET", "/api/seekers/42/avatar", seekerpb.SeekerService_GetSeekerAvatar_FullMethodName, "", "", "image", 200},
 		{"POST", "/api/profile/seeker", seekerpb.SeekerService_UpdateSeekerProfile_FullMethodName, "seeker", seekerBody, `"user_id":42`, 200},

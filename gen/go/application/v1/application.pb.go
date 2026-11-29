@@ -924,6 +924,7 @@ type ListEmployerApplicantsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -972,11 +973,19 @@ func (x *ListEmployerApplicantsRequest) GetCursor() string {
 	return ""
 }
 
+func (x *ListEmployerApplicantsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
 type ListVacancyApplicantsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId     int64                  `protobuf:"varint,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
 	Limit         *int32                 `protobuf:"varint,2,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,3,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1028,6 +1037,13 @@ func (x *ListVacancyApplicantsRequest) GetLimit() int32 {
 func (x *ListVacancyApplicantsRequest) GetCursor() string {
 	if x != nil && x.Cursor != nil {
 		return *x.Cursor
+	}
+	return ""
+}
+
+func (x *ListVacancyApplicantsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
 	}
 	return ""
 }
@@ -1316,17 +1332,19 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12$\n" +
 	"\vnext_cursor\x18\x03 \x01(\tH\x00R\n" +
 	"nextCursor\x88\x01\x01B\x0e\n" +
-	"\f_next_cursor\"l\n" +
+	"\f_next_cursor\"\x82\x01\n" +
 	"\x1dListEmployerApplicantsRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01B\b\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05queryB\b\n" +
 	"\x06_limitB\t\n" +
-	"\a_cursor\"\x8a\x01\n" +
+	"\a_cursor\"\xa0\x01\n" +
 	"\x1cListVacancyApplicantsRequest\x12\x1d\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\x12\x19\n" +
 	"\x05limit\x18\x02 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
-	"\x06cursor\x18\x03 \x01(\tH\x01R\x06cursor\x88\x01\x01B\b\n" +
+	"\x06cursor\x18\x03 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x14\n" +
+	"\x05query\x18\x04 \x01(\tR\x05queryB\b\n" +
 	"\x06_limitB\t\n" +
 	"\a_cursor\"\x85\x01\n" +
 	"\x16ListApplicantsResponse\x12/\n" +

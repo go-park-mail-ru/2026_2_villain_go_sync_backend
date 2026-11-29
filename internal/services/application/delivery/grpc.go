@@ -25,8 +25,8 @@ const (
 )
 
 type ApplicationUsecase interface {
-	ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, params pagination.Params) ([]models.Applicant, int64, error)
-	ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error)
+	ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, query string, params pagination.Params) ([]models.Applicant, int64, error)
+	ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, query string, params pagination.Params) ([]models.Applicant, int64, error)
 	Create(ctx context.Context, input applicationdto.CreateApplicationInput) (models.Application, error)
 	UpdateStatus(ctx context.Context, role models.Role, input applicationdto.UpdateStatusInput) (models.ApplicationStatusUpdate, error)
 	ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params) ([]models.SeekerApplication, int64, error)
@@ -186,7 +186,7 @@ func (s *Server) ListEmployerApplicants(ctx context.Context, req *applicationv1.
 	if err != nil {
 		return nil, err
 	}
-	items, total, err := s.usecase.ListEmployerApplicants(ctx, id, role, params.WithLookahead())
+	items, total, err := s.usecase.ListEmployerApplicants(ctx, id, role, req.GetQuery(), params.WithLookahead())
 	return applicantPage(items, total, params, err)
 }
 
@@ -202,7 +202,7 @@ func (s *Server) ListVacancyApplicants(ctx context.Context, req *applicationv1.L
 	if err != nil {
 		return nil, err
 	}
-	items, total, err := s.usecase.ListVacancyApplicants(ctx, id, role, req.VacancyId, params.WithLookahead())
+	items, total, err := s.usecase.ListVacancyApplicants(ctx, id, role, req.VacancyId, req.GetQuery(), params.WithLookahead())
 	return applicantPage(items, total, params, err)
 }
 

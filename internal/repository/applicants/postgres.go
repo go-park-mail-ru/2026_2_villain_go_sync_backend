@@ -3,6 +3,7 @@ package applicants
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
@@ -37,8 +38,15 @@ const (
 		       ORDER BY application_id, changed_at DESC, status_history_id DESC
 		  ) AS latest_status ON latest_status.application_id = a.application_id
 	`
-	applicantsOrder              = ` ORDER BY a.created_at DESC, a.application_id DESC`
-	applicantsAfter              = ` AND (a.created_at, a.application_id) < ($2, $3)`
+	applicantsOrder  = ` ORDER BY a.created_at DESC, a.application_id DESC`
+	applicantsSearch = ` AND (
+		   strpos(lower(COALESCE(sp.first_name, '')), lower($2)) > 0
+		OR strpos(lower(COALESCE(sp.last_name, '')), lower($2)) > 0
+		OR strpos(lower(concat_ws(' ', sp.first_name, sp.last_name)), lower($2)) > 0
+		OR strpos(lower(vh.title), lower($2)) > 0
+		OR strpos(lower(snapshot.title), lower($2)) > 0
+		OR strpos(lower(COALESCE(snapshot.target_position, '')), lower($2)) > 0
+	)`
 	vacancyApplicantsFilter      = ` WHERE a.vacancy_id = $1`
 	employerApplicantsFilter     = ` WHERE v.employer_id = $1`
 	vacancyApplicantsQuery       = applicantsSelectQuery + vacancyApplicantsFilter
@@ -65,15 +73,15 @@ func IsOwner(ctx context.Context, pool OwnerReader, vacancyID, employerID int64)
 }
 
 func ListByVacancy(ctx context.Context, pool Pool, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, params, nil)
+	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, "", params, nil)
 }
 
-func ListByEmployer(ctx context.Context, pool Pool, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, params, nil)
+func ListByEmployer(ctx context.Context, pool Pool, employerID int64, search string, params pagination.Params) ([]models.Applicant, int64, error) {
+	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, nil)
 }
 
-func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, params, func(tx pgx.Tx) error {
+func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, search string, params pagination.Params) ([]models.Applicant, int64, error) {
+	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, search, params, func(tx pgx.Tx) error {
 		owned, err := IsOwner(ctx, tx, vacancyID, employerID)
 		if err != nil {
 			return err
@@ -85,14 +93,20 @@ func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int6
 	})
 }
 
-func list(ctx context.Context, pool Pool, query, countQuery string, id int64, params pagination.Params, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
-	args := []any{id, params.Limit}
-	if params.Cursor == nil {
-		query += applicantsOrder + " LIMIT $2"
-	} else {
-		query += applicantsAfter + applicantsOrder + " LIMIT $4"
-		args = []any{id, params.Cursor.CreatedAt, params.Cursor.ID, params.Limit}
+func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
+	countArgs := []any{id}
+	if search = strings.TrimSpace(search); search != "" {
+		query += applicantsSearch
+		countQuery += applicantsSearch
+		countArgs = append(countArgs, search)
 	}
+	args := countArgs
+	if params.Cursor != nil {
+		query += fmt.Sprintf(" AND (a.created_at, a.application_id) < ($%d, $%d)", len(args)+1, len(args)+2)
+		args = append(args, params.Cursor.CreatedAt, params.Cursor.ID)
+	}
+	args = append(args, params.Limit)
+	query += applicantsOrder + fmt.Sprintf(" LIMIT $%d", len(args))
 
 	var items []models.Applicant
 	var total int64
@@ -102,7 +116,7 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, pa
 				return err
 			}
 		}
-		if err := tx.QueryRow(ctx, countQuery, id).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
 			return fmt.Errorf("count applicants: %w", err)
 		}
 		var err error

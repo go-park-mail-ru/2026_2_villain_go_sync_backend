@@ -19,7 +19,6 @@ service SeekerService {
 
   rpc DeleteSeekerAvatar(google.protobuf.Empty) returns (google.protobuf.Empty);
 
-  rpc ListSeekers(ListSeekersRequest) returns (ListSeekersResponse);
 }
 
 service ResumeService {
@@ -40,26 +39,6 @@ message GetSeekerProfileRequest {
 
 message GetSeekerProfileResponse {
   SeekerProfile profile = 1;
-}
-
-message ListSeekersRequest {
-  string query = 1;
-  int32 limit = 2;
-  optional string cursor = 3;
-}
-
-message ListSeekersResponse {
-  repeated SeekerSearchItem items = 1;
-  int64 total = 2;
-  optional string next_cursor = 3;
-}
-
-message SeekerSearchItem {
-  int64 user_id = 1;
-  string first_name = 2;
-  string last_name = 3;
-  optional string preferred_position = 4;
-  optional string avatar_url = 5;
 }
 
 message UpdateSeekerProfileRequest {

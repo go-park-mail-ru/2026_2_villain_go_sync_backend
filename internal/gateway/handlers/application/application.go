@@ -180,22 +180,22 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListEmployerApplicants(w http.ResponseWriter, r *http.Request) {
-	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string) (*applicationv1.ListApplicantsResponse, error) {
-		return h.applications.ListEmployerApplicants(ctx, &applicationv1.ListEmployerApplicantsRequest{Limit: limit, Cursor: cursor})
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, query string) (*applicationv1.ListApplicantsResponse, error) {
+		return h.applications.ListEmployerApplicants(ctx, &applicationv1.ListEmployerApplicantsRequest{Limit: limit, Cursor: cursor, Query: query})
 	})
 }
 
 func (h *Handler) ListVacancyApplicants(w http.ResponseWriter, r *http.Request) {
-	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string) (*applicationv1.ListApplicantsResponse, error) {
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, query string) (*applicationv1.ListApplicantsResponse, error) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
 			return nil, status.Error(codes.InvalidArgument, "invalid vacancy id")
 		}
-		return h.applications.ListVacancyApplicants(ctx, &applicationv1.ListVacancyApplicantsRequest{VacancyId: id, Limit: limit, Cursor: cursor})
+		return h.applications.ListVacancyApplicants(ctx, &applicationv1.ListVacancyApplicantsRequest{VacancyId: id, Limit: limit, Cursor: cursor, Query: query})
 	})
 }
 
-func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list func(context.Context, *int32, *string) (*applicationv1.ListApplicantsResponse, error)) {
+func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list func(context.Context, *int32, *string, string) (*applicationv1.ListApplicantsResponse, error)) {
 	ctx, ok := auth.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
@@ -205,7 +205,7 @@ func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list fu
 	if !ok {
 		return
 	}
-	response, err := list(ctx, limit, cursor)
+	response, err := list(ctx, limit, cursor, r.URL.Query().Get("query"))
 	if err != nil {
 		writeGRPCError(w, err, "failed to list applicants")
 		return
