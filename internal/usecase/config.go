@@ -1,13 +1,13 @@
 package usecase
 
 import (
-	tokenauth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/auth"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
+	application "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/usecase"
+	tokenauth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
+	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/usecase/profile"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/usecase/resume"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/application"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/auth"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/profile"
 )
 
 type Config struct {

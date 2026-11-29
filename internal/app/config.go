@@ -1,10 +1,10 @@
 package app
 
 import (
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/auth"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/s3"
+	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/s3"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

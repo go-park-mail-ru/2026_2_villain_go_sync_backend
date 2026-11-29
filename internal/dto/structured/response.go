@@ -1,6 +1,6 @@
 package structured
 
-import "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+import "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 
 type ExperienceItemResponse struct {
 	CompanyName   *string `json:"company_name"`

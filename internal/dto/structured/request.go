@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/hsared/models"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 
 type ExperienceItem struct {

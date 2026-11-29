@@ -2,10 +2,10 @@ package delivery
 
 import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/application"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/auth"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/profile"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/resume"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/vacancy"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/auth"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase"
 )
 

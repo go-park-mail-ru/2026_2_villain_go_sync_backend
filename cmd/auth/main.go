@@ -8,11 +8,11 @@ import (
 	"net"
 	"time"
 
-	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/api/gen/auth/v1"
+	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
 
+	database "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
+	tokenauth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/config"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/database"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/tokenauth"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/delivery"
 	repository "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"

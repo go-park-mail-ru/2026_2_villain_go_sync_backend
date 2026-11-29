@@ -1,6 +1,8 @@
 package security
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"errors"
 	"testing"
 	"time"
@@ -8,13 +10,29 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+func generateTestKey(t *testing.T) *rsa.PrivateKey {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate RSA key: %v", err)
+	}
+	return key
+}
+
+func newTestTokenManager(t *testing.T, key *rsa.PrivateKey, accessTTL, refreshTTL time.Duration) *TokenManager {
+	t.Helper()
+
+	manager, err := NewTokenManager(key, accessTTL, refreshTTL)
+	if err != nil {
+		t.Fatalf("NewTokenManager() returned an error: %v", err)
+	}
+	return manager
+}
+
 func TestTokenManager_GenerateAndParse_Access(t *testing.T) {
 	accessTTL := 15 * time.Minute
-	manager := NewTokenManager(
-		[]byte("test-secret"),
-		accessTTL,
-		168*time.Hour,
-	)
+	manager := newTestTokenManager(t, generateTestKey(t), accessTTL, 168*time.Hour)
 
 	token, err := manager.Generate(42, "seeker", TokenTypeAccess)
 	if err != nil {
@@ -55,11 +73,7 @@ func TestTokenManager_GenerateAndParse_Access(t *testing.T) {
 
 func TestTokenManager_GenerateAndParse_Refresh(t *testing.T) {
 	refreshTTL := 168 * time.Hour
-	manager := NewTokenManager(
-		[]byte("test-secret"),
-		15*time.Minute,
-		refreshTTL,
-	)
+	manager := newTestTokenManager(t, generateTestKey(t), 15*time.Minute, refreshTTL)
 
 	token, err := manager.Generate(42, "seeker", TokenTypeRefresh)
 	if err != nil {
@@ -112,11 +126,7 @@ func TestTokenManager_Parse_WrongType(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			manager := NewTokenManager(
-				[]byte("test-secret"),
-				15*time.Minute,
-				168*time.Hour,
-			)
+			manager := newTestTokenManager(t, generateTestKey(t), 15*time.Minute, 168*time.Hour)
 
 			token, err := manager.Generate(42, "seeker", tt.generated)
 			if err != nil {
@@ -135,16 +145,8 @@ func TestTokenManager_Parse_WrongType(t *testing.T) {
 }
 
 func TestTokenManager_Parse_InvalidToken(t *testing.T) {
-	manager := NewTokenManager(
-		[]byte("test-secret"),
-		15*time.Minute,
-		168*time.Hour,
-	)
-	otherManager := NewTokenManager(
-		[]byte("other-secret"),
-		15*time.Minute,
-		168*time.Hour,
-	)
+	manager := newTestTokenManager(t, generateTestKey(t), 15*time.Minute, 168*time.Hour)
+	otherManager := newTestTokenManager(t, generateTestKey(t), 15*time.Minute, 168*time.Hour)
 
 	foreignToken, err := otherManager.Generate(42, "seeker", TokenTypeAccess)
 	if err != nil {
@@ -174,11 +176,11 @@ func TestTokenManager_Parse_InvalidToken(t *testing.T) {
 }
 
 func TestTokenManager_Parse_ExpiredToken(t *testing.T) {
-	secret := []byte("test-secret")
-	manager := NewTokenManager(secret, 15*time.Minute, 168*time.Hour)
+	key := generateTestKey(t)
+	manager := newTestTokenManager(t, key, 15*time.Minute, 168*time.Hour)
 	now := time.Now()
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, Claims{
 		UserID:    42,
 		Role:      "seeker",
 		TokenType: TokenTypeAccess,
@@ -189,7 +191,7 @@ func TestTokenManager_Parse_ExpiredToken(t *testing.T) {
 		},
 	})
 
-	tokenString, err := token.SignedString(secret)
+	tokenString, err := token.SignedString(key)
 	if err != nil {
 		t.Fatalf("SignedString() returned an error: %v", err)
 	}
@@ -204,11 +206,7 @@ func TestTokenManager_Parse_ExpiredToken(t *testing.T) {
 }
 
 func TestTokenManager_Generate_UnknownType(t *testing.T) {
-	manager := NewTokenManager(
-		[]byte("test-secret"),
-		15*time.Minute,
-		168*time.Hour,
-	)
+	manager := newTestTokenManager(t, generateTestKey(t), 15*time.Minute, 168*time.Hour)
 
 	token, err := manager.Generate(42, "seeker", TokenType("unknown"))
 	if err == nil {
@@ -254,7 +252,7 @@ func TestTokenManager_DefaultTTL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			manager := NewTokenManager([]byte("test-secret"), tt.ttl, tt.ttl)
+			manager := newTestTokenManager(t, generateTestKey(t), tt.ttl, tt.ttl)
 
 			token, err := manager.Generate(42, "seeker", tt.typ)
 			if err != nil {

@@ -8,12 +8,12 @@ import (
 	"strconv"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/auth"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/httputil"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
+	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 
 //go:generate mockgen -source=handler.go -destination=mock_handler.go -package=application

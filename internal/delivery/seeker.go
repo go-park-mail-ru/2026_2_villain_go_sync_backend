@@ -9,9 +9,9 @@ import (
 	"strconv"
 
 	profiledto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/profile"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 

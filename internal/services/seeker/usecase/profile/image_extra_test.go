@@ -19,8 +19,8 @@ func TestProfileImageUsecase_Get(t *testing.T) {
 	errRepo := errors.New("database unavailable")
 	errStorage := errors.New("storage unavailable")
 	tests := []struct {
-		name       string
-		employer   bool
+		name string
+
 		key        *string
 		repoErr    error
 		storageErr error
@@ -30,10 +30,6 @@ func TestProfileImageUsecase_Get(t *testing.T) {
 		{name: "seeker missing image", wantErr: apperrors.ErrNotFound},
 		{name: "seeker repo error", repoErr: errRepo, wantErr: errRepo},
 		{name: "seeker storage error", key: imageKey("avatars/12/a.jpg"), storageErr: errStorage, wantErr: errStorage},
-		{name: "employer success", employer: true, key: imageKey("logos/12/a.jpg")},
-		{name: "employer missing image", employer: true, wantErr: apperrors.ErrNotFound},
-		{name: "employer repo error", employer: true, repoErr: errRepo, wantErr: errRepo},
-		{name: "employer storage error", employer: true, key: imageKey("logos/12/a.jpg"), storageErr: errStorage, wantErr: errStorage},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -93,8 +89,8 @@ func TestProfileImageUsecase_Delete(t *testing.T) {
 	errUpdate := errors.New("update error")
 	errDelete := errors.New("storage delete error")
 	tests := []struct {
-		name       string
-		employer   bool
+		name string
+
 		forbidden  bool
 		oldKey     *string
 		repoErr    error
@@ -108,12 +104,6 @@ func TestProfileImageUsecase_Delete(t *testing.T) {
 		{name: "seeker repo error", repoErr: errRepo, wantErr: errRepo},
 		{name: "seeker update error", oldKey: imageKey("avatars/12/old.jpg"), updateErr: errUpdate, wantErr: errUpdate},
 		{name: "seeker delete failure ignored", oldKey: imageKey("avatars/12/old.jpg"), storageErr: errDelete},
-		{name: "employer success", employer: true, oldKey: imageKey("logos/12/old.jpg")},
-		{name: "employer forbidden", employer: true, forbidden: true, wantErr: apperrors.ErrForbidden},
-		{name: "employer no image", employer: true, wantErr: apperrors.ErrNotFound},
-		{name: "employer repo error", employer: true, repoErr: errRepo, wantErr: errRepo},
-		{name: "employer update error", employer: true, oldKey: imageKey("logos/12/old.jpg"), updateErr: errUpdate, wantErr: errUpdate},
-		{name: "employer delete failure ignored", employer: true, oldKey: imageKey("logos/12/old.jpg"), storageErr: errDelete},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,15 +112,8 @@ func TestProfileImageUsecase_Delete(t *testing.T) {
 			storage := profile.NewMockImageStorage(ctrl)
 			uc := profile.NewProfileUsecase(repo, storage)
 			role := models.RoleSeeker
-			if tt.employer {
-				role = models.RoleEmployer
-			}
 			if tt.forbidden {
-				if tt.employer {
-					role = models.RoleSeeker
-				} else {
-					role = models.RoleEmployer
-				}
+				role = models.RoleEmployer
 			} else {
 				repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
 					Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)
@@ -160,8 +143,8 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 	errUpdate := errors.New("update error")
 	errDelete := errors.New("cleanup error")
 	tests := []struct {
-		name      string
-		employer  bool
+		name string
+
 		forbidden bool
 		oldKey    *string
 		repoErr   error
@@ -178,14 +161,6 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 		{name: "seeker update error cleans new image", updateErr: errUpdate, wantErr: errUpdate},
 		{name: "seeker cleanup failure", updateErr: errUpdate, deleteErr: errDelete, wantErr: errUpdate},
 		{name: "seeker old image delete failure ignored", oldKey: imageKey("avatars/12/old.png"), deleteErr: errDelete},
-		{name: "employer new image", employer: true},
-		{name: "employer replace image", employer: true, oldKey: imageKey("logos/12/old.png")},
-		{name: "employer forbidden", employer: true, forbidden: true, wantErr: apperrors.ErrForbidden},
-		{name: "employer repo error", employer: true, repoErr: errRepo, wantErr: errRepo},
-		{name: "employer upload error", employer: true, uploadErr: errUpload, wantErr: errUpload},
-		{name: "employer update error cleans new image", employer: true, updateErr: errUpdate, wantErr: errUpdate},
-		{name: "employer cleanup failure", employer: true, updateErr: errUpdate, deleteErr: errDelete, wantErr: errUpdate},
-		{name: "employer old image delete failure ignored", employer: true, oldKey: imageKey("logos/12/old.png"), deleteErr: errDelete},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -195,16 +170,8 @@ func TestProfileImageUsecase_Upload(t *testing.T) {
 			uc := profile.NewProfileUsecase(repo, storage)
 			role := models.RoleSeeker
 			prefix := "avatars/12/"
-			if tt.employer {
-				role = models.RoleEmployer
-				prefix = "logos/12/"
-			}
 			if tt.forbidden {
-				if tt.employer {
-					role = models.RoleSeeker
-				} else {
-					role = models.RoleEmployer
-				}
+				role = models.RoleEmployer
 			} else {
 				repo.EXPECT().GetSeekerByID(gomock.Any(), 12).
 					Return(models.SeekerProfile{PersonalInfo: models.SeekerPersonalInfo{AvatarKey: tt.oldKey}}, tt.repoErr)

@@ -15,7 +15,7 @@ import (
 
 	application "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	pagination "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	models "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+	models "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	gomock "go.uber.org/mock/gomock"
 )
 

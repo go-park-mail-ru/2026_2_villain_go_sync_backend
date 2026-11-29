@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/delivery/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	vacancydto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/vacancy"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"go.uber.org/mock/gomock"

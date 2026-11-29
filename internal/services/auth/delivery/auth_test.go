@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	authUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
-	authUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/auth"
 )
 
 func findCookie(cookies []*http.Cookie, name string) *http.Cookie {

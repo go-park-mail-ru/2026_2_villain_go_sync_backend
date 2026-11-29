@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/structured"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 )
 
 type UpdateEmployerRequest struct {

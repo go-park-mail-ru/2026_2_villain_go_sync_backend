@@ -2,6 +2,8 @@ package auth_test
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
 	"errors"
 	"testing"
 	"time"
@@ -13,12 +15,19 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
-func newTestTokens() *auth.TokenManager {
-	return auth.NewTokenManager(
-		[]byte("test-secret"),
-		15*time.Minute,
-		168*time.Hour,
-	)
+func newTestTokens(t *testing.T) *auth.TokenManager {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate RSA key: %v", err)
+	}
+
+	manager, err := auth.NewTokenManager(key, 15*time.Minute, 168*time.Hour)
+	if err != nil {
+		t.Fatalf("NewTokenManager() returned an error: %v", err)
+	}
+	return manager
 }
 
 func TestAuthUsecase_Register_Success(t *testing.T) {
@@ -26,7 +35,7 @@ func TestAuthUsecase_Register_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	tm := newTestTokens()
+	tm := newTestTokens(t)
 	uc := authUsecase.NewAuthUsecase(mockRepo, tm)
 
 	mockRepo.EXPECT().
@@ -48,7 +57,7 @@ func TestAuthUsecase_Register_EmailTaken(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens())
+	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens(t))
 
 	repoErr := errors.New("email already taken")
 	mockRepo.EXPECT().
@@ -67,7 +76,7 @@ func TestAuthUsecase_Login_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	tm := newTestTokens()
+	tm := newTestTokens(t)
 	uc := authUsecase.NewAuthUsecase(mockRepo, tm)
 
 	hash, _ := password.Hash("Password123")
@@ -91,7 +100,7 @@ func TestAuthUsecase_Login_UserNotFound(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens())
+	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens(t))
 
 	mockRepo.EXPECT().
 		GetByEmail(gomock.Any(), "test@example.com").
@@ -109,7 +118,7 @@ func TestAuthUsecase_Login_WrongPassword(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens())
+	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens(t))
 
 	hash, _ := password.Hash("CorrectPassword123")
 
@@ -129,7 +138,7 @@ func TestAuthUsecase_Refresh_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	tm := newTestTokens()
+	tm := newTestTokens(t)
 	uc := authUsecase.NewAuthUsecase(mockRepo, tm)
 
 	validRefresh, _ := tm.Generate(1, models.RoleSeeker, auth.TokenTypeRefresh)
@@ -149,7 +158,7 @@ func TestAuthUsecase_Refresh_InvalidToken(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := authUsecase.NewMockUserRepository(ctrl)
-	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens())
+	uc := authUsecase.NewAuthUsecase(mockRepo, newTestTokens(t))
 
 	_, err := uc.Refresh(context.Background(), "garbage-token")
 
