@@ -2,10 +2,7 @@ package grpcdelivery
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"strconv"
 	"strings"
 	"time"
 
@@ -14,12 +11,10 @@ import (
 	applicationdto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
-
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -30,6 +25,8 @@ const (
 )
 
 type ApplicationUsecase interface {
+	ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, params pagination.Params) ([]models.Applicant, int64, error)
+	ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error)
 	Create(ctx context.Context, input applicationdto.CreateApplicationInput) (models.Application, error)
 	UpdateStatus(ctx context.Context, role models.Role, input applicationdto.UpdateStatusInput) (models.ApplicationStatusUpdate, error)
 	ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params) ([]models.SeekerApplication, int64, error)
@@ -56,9 +53,13 @@ func (s *Server) CreateApplication(
 		return nil, grpcstatus.Error(codes.InvalidArgument, "request is required")
 	}
 
-	seekerID, _, err := identityFromContext(ctx, false)
+	seekerID, role, err := identityFromContext(ctx)
 	if err != nil {
 		return nil, err
+	}
+
+	if !role.IsSeeker() {
+		return nil, toGRPCError(apperrors.ErrForbidden)
 	}
 
 	resumeID := int(req.GetResumeId())
@@ -89,7 +90,7 @@ func (s *Server) UpdateApplicationStatus(
 		return nil, grpcstatus.Error(codes.InvalidArgument, "request is required")
 	}
 
-	employerID, role, err := identityFromContext(ctx, true)
+	employerID, role, err := identityFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +137,7 @@ func (s *Server) ListSeekerApplications(
 		return nil, grpcstatus.Error(codes.InvalidArgument, "request is required")
 	}
 
-	seekerID, role, err := identityFromContext(ctx, true)
+	seekerID, role, err := identityFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -149,80 +150,105 @@ func (s *Server) ListSeekerApplications(
 		limit = maxPageSize
 	}
 
-	var cursor *pagination.Cursor
-	if req.GetCursor() != "" {
-		cursor, err = decodeCursor(req.GetCursor())
-		if err != nil {
-			return nil, grpcstatus.Error(codes.InvalidArgument, "cursor is invalid")
-		}
+	params, err := pagination.NewParams(&limit, req.Cursor)
+	if err != nil {
+		return nil, grpcstatus.Error(codes.InvalidArgument, err.Error())
 	}
-
-	applications, total, err := s.usecase.ListBySeeker(ctx, seekerID, role, pagination.Params{
-		Limit:  limit + 1,
-		Cursor: cursor,
+	applications, total, err := s.usecase.ListBySeeker(ctx, seekerID, role, params.WithLookahead())
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	page, err := pagination.NewPage(applications, params.Limit, total, func(app models.SeekerApplication) pagination.Cursor {
+		return pagination.Cursor{CreatedAt: app.CreatedAt, ID: app.ID}
 	})
 	if err != nil {
 		return nil, toGRPCError(err)
 	}
-
-	hasMore := len(applications) > limit
-	if hasMore {
-		applications = applications[:limit]
-	}
-
 	response := &applicationv1.ListSeekerApplicationsResponse{
-		Applications: make([]*applicationv1.SeekerApplication, 0, len(applications)),
-		Pagination: &applicationv1.Pagination{
-			Limit: int32(limit),
-			Total: total,
-		},
+		Applications: make([]*applicationv1.SeekerApplication, 0, len(page.Items)),
+		Pagination:   protoPagination(page.Pagination),
 	}
-
-	for _, app := range applications {
+	for _, app := range page.Items {
 		response.Applications = append(response.Applications, toProtoSeekerApplication(app))
 	}
-
-	if hasMore && len(applications) > 0 {
-		last := applications[len(applications)-1]
-		nextCursor, err := encodeCursor(pagination.Cursor{
-			CreatedAt: last.CreatedAt,
-			ID:        last.ID,
-		})
-		if err != nil {
-			return nil, grpcstatus.Error(codes.Internal, "failed to encode pagination cursor")
-		}
-		response.Pagination.NextCursor = &nextCursor
-	}
-
 	return response, nil
 }
 
-func identityFromContext(ctx context.Context, requireRole bool) (int64, models.Role, error) {
-	md, ok := metadata.FromIncomingContext(ctx)
+func (s *Server) ListEmployerApplicants(ctx context.Context, req *applicationv1.ListEmployerApplicantsRequest) (*applicationv1.ListApplicantsResponse, error) {
+	id, role, err := identityFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req == nil {
+		req = &applicationv1.ListEmployerApplicantsRequest{}
+	}
+	params, err := applicantParams(req.Limit, req.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	items, total, err := s.usecase.ListEmployerApplicants(ctx, id, role, params.WithLookahead())
+	return applicantPage(items, total, params, err)
+}
+
+func (s *Server) ListVacancyApplicants(ctx context.Context, req *applicationv1.ListVacancyApplicantsRequest) (*applicationv1.ListApplicantsResponse, error) {
+	id, role, err := identityFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetVacancyId() <= 0 {
+		return nil, grpcstatus.Error(codes.InvalidArgument, "invalid vacancy id")
+	}
+	params, err := applicantParams(req.Limit, req.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	items, total, err := s.usecase.ListVacancyApplicants(ctx, id, role, req.VacancyId, params.WithLookahead())
+	return applicantPage(items, total, params, err)
+}
+
+func applicantParams(limit *int32, cursor *string) (pagination.Params, error) {
+	var value *int
+	if limit != nil {
+		n := int(*limit)
+		value = &n
+	}
+	params, err := pagination.NewParams(value, cursor)
+	if err != nil {
+		return pagination.Params{}, grpcstatus.Error(codes.InvalidArgument, err.Error())
+	}
+	return params, nil
+}
+
+func applicantPage(items []models.Applicant, total int64, params pagination.Params, err error) (*applicationv1.ListApplicantsResponse, error) {
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	page, err := pagination.NewPage(items, params.Limit, total, func(app models.Applicant) pagination.Cursor {
+		return pagination.Cursor{CreatedAt: app.CreatedAt, ID: app.ApplicationID}
+	})
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	response := &applicationv1.ListApplicantsResponse{
+		Items:      make([]*applicationv1.Applicant, 0, len(page.Items)),
+		Pagination: protoPagination(page.Pagination),
+	}
+	for _, item := range page.Items {
+		response.Items = append(response.Items, toProtoApplicant(item))
+	}
+	return response, nil
+}
+
+func protoPagination(page pagination.Metadata) *applicationv1.Pagination {
+	return &applicationv1.Pagination{Limit: int32(page.Limit), Total: page.Total, NextCursor: page.NextCursor}
+}
+
+func identityFromContext(ctx context.Context) (int64, models.Role, error) {
+	id, role, ok := rpcidentity.FromIncomingContext(ctx)
 	if !ok {
-		return 0, "", grpcstatus.Error(codes.Unauthenticated, "user identity is missing")
+		return 0, "", grpcstatus.Error(codes.Unauthenticated, "invalid user identity")
 	}
-
-	userIDValues := md.Get(rpcidentity.UserIDKey)
-	if len(userIDValues) == 0 {
-		return 0, "", grpcstatus.Error(codes.Unauthenticated, "user identity is missing")
-	}
-
-	userID, err := strconv.ParseInt(strings.TrimSpace(userIDValues[0]), 10, 64)
-	if err != nil || userID <= 0 {
-		return 0, "", grpcstatus.Error(codes.Unauthenticated, "user identity is invalid")
-	}
-
-	var role models.Role
-	if requireRole {
-		roleValues := md.Get(rpcidentity.RoleKey)
-		if len(roleValues) == 0 || strings.TrimSpace(roleValues[0]) == "" {
-			return 0, "", grpcstatus.Error(codes.Unauthenticated, "user role is missing")
-		}
-		role = models.Role(strings.TrimSpace(roleValues[0]))
-	}
-
-	return userID, role, nil
+	return id, role, nil
 }
 
 func parseProtoStatus[T ~string](_ T, value applicationv1.ApplicationStatusValue) (T, error) {
@@ -245,31 +271,6 @@ func parseProtoReason[T ~string](_ *T, value applicationv1.RejectionReasonCode) 
 	name := strings.TrimPrefix(value.String(), "REJECTION_REASON_")
 	converted := T(strings.ToLower(name))
 	return &converted, nil
-}
-
-func decodeCursor(raw string) (*pagination.Cursor, error) {
-	decoded, err := base64.RawURLEncoding.DecodeString(raw)
-	if err != nil {
-		return nil, err
-	}
-
-	var cursor pagination.Cursor
-	if err := json.Unmarshal(decoded, &cursor); err != nil {
-		return nil, err
-	}
-	if cursor.ID <= 0 || cursor.CreatedAt.IsZero() {
-		return nil, errors.New("cursor fields are invalid")
-	}
-
-	return &cursor, nil
-}
-
-func encodeCursor(cursor pagination.Cursor) (string, error) {
-	data, err := json.Marshal(cursor)
-	if err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(data), nil
 }
 
 func toProtoApplication(app models.Application) *applicationv1.Application {
@@ -308,6 +309,27 @@ func toProtoSeekerApplication(app models.SeekerApplication) *applicationv1.Seeke
 			app.Status.StatusComment,
 			app.Status.StatusChangedAt,
 		),
+	}
+}
+
+func toProtoApplicant(app models.Applicant) *applicationv1.Applicant {
+	current := &applicationv1.ApplicationStatus{
+		Value:         toProtoStatusValue(string(app.Status.Value)),
+		ReasonCode:    toProtoReasonCode(stringPointer(app.Status.ReasonCode)),
+		StatusComment: app.Status.StatusComment,
+	}
+	if app.Status.StatusChangedAt != nil {
+		current.StatusChangedAt = timestamppb.New(*app.Status.StatusChangedAt)
+	}
+	return &applicationv1.Applicant{
+		ApplicationId: app.ApplicationID, CoverLetter: app.CoverLetter,
+		AppliedAt: timestamppb.New(app.AppliedAt), CreatedAt: timestamppb.New(app.CreatedAt), UpdatedAt: timestamppb.New(app.UpdatedAt),
+		SeekerId: app.Seeker.SeekerID, FirstName: app.Seeker.FirstName, LastName: app.Seeker.LastName, AvatarUrl: app.Seeker.AvatarURL,
+		Vacancy: &applicationv1.ApplicationVacancyInfo{
+			VacancyId: app.Vacancy.VacancyID, VacancyTitle: app.Vacancy.VacancyTitle, VacancyVersion: int32(app.Vacancy.VacancyVersion),
+		},
+		Resume: &applicationv1.ApplicationResumeInfo{ResumeId: app.Resume.ResumeID, ResumeTitle: app.Resume.ResumeTitle},
+		Status: current, StatusHistoryId: app.Status.StatusHistoryID, StatusChangedBy: app.Status.StatusChangedBy,
 	}
 }
 
@@ -365,16 +387,18 @@ func toGRPCError(err error) error {
 	switch {
 	case errors.Is(err, apperrors.ErrInvalidInput):
 		return grpcstatus.Error(codes.InvalidArgument, err.Error())
-	case errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrNotOwner):
 		return grpcstatus.Error(codes.NotFound, err.Error())
 	case errors.Is(err, apperrors.ErrConflict):
 		return grpcstatus.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, apperrors.ErrForbidden), errors.Is(err, apperrors.ErrNotOwner):
+	case errors.Is(err, apperrors.ErrForbidden):
 		return grpcstatus.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, context.Canceled):
 		return grpcstatus.Error(codes.Canceled, "request was canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return grpcstatus.Error(codes.DeadlineExceeded, "request deadline exceeded")
+	case grpcstatus.Code(err) == codes.Unavailable:
+		return grpcstatus.Error(codes.Unavailable, "dependency unavailable")
 	default:
 		return grpcstatus.Error(codes.Internal, "internal server error")
 	}

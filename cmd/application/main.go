@@ -1,0 +1,81 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os/signal"
+	"syscall"
+	"time"
+
+	seekerpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
+	vacancypb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/clients"
+	grpcdelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/delivery"
+	apprepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/repository"
+	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/usecase"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context) error {
+	cfg, err := config.LoadApplication()
+	if err != nil {
+		return fmt.Errorf("load application config: %w", err)
+	}
+	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
+	pool, err := postgres.NewPostgresPool(startup, cfg.DSN())
+	cancel()
+	if err != nil {
+		return fmt.Errorf("connect db: %w", err)
+	}
+	defer pool.Close()
+
+	seeker, err := grpc.NewClient(cfg.SeekerGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("configure seeker client: %w", err)
+	}
+	defer seeker.Close()
+	vacancy, err := grpc.NewClient(cfg.VacancyGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("configure vacancy client: %w", err)
+	}
+	defer vacancy.Close()
+
+	repo := apprepo.NewPostgresRepository(postgres.NewLoggingPool(pool))
+	application := usecase.NewApplicationUsecase(repo,
+		clients.Resumes{Client: seekerpb.NewResumeServiceClient(seeker)},
+		clients.Vacancies{Client: vacancypb.NewVacancyServiceClient(vacancy)},
+		repo,
+	)
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPCPort))
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	defer listener.Close()
+	server := grpc.NewServer()
+	grpcdelivery.Register(server, application)
+	stop := context.AfterFunc(ctx, func() {
+		force := time.AfterFunc(5*time.Second, server.Stop)
+		defer force.Stop()
+		server.GracefulStop()
+	})
+	defer stop()
+	log.Printf("Application gRPC service listening on %s", listener.Addr())
+	if err := server.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+		return fmt.Errorf("serve gRPC: %w", err)
+	}
+	return nil
+}

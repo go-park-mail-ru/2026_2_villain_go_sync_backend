@@ -96,32 +96,46 @@ type CompanyDetails struct {
 }
 
 func (r CareerDetails) Model(seekerProfile bool) (models.CareerDetails, error) {
-	if len(r.ExperienceItems) > 10 || len(r.EducationItems) > 10 || len(r.Projects) > 5 {
-		return models.CareerDetails{}, fmt.Errorf("at most 10 experience items, 10 education items and 5 projects are allowed")
-	}
-	for i, item := range r.ExperienceItems {
-		if seekerProfile && (strings.TrimSpace(item.CompanyName.String()) == "" || strings.TrimSpace(item.PositionTitle.String()) == "") {
-			return models.CareerDetails{}, fmt.Errorf("experience_items[%d] requires company_name and position_title", i)
-		}
-		if err := validateDates(item.StartedOn, item.EndedOn, item.IsCurrent); err != nil {
-			return models.CareerDetails{}, fmt.Errorf("experience_items[%d]: %w", i, err)
-		}
-	}
-	for i, item := range r.Projects {
-		if strings.TrimSpace(item.Title.String()) == "" && strings.TrimSpace(item.URL.String()) == "" && strings.TrimSpace(item.Description.String()) == "" {
-			return models.CareerDetails{}, fmt.Errorf("projects[%d] must have a title, url or description", i)
-		}
-	}
-	skills, err := namedItems(r.Skills)
-	if err != nil {
-		return models.CareerDetails{}, fmt.Errorf("skills: %w", err)
-	}
-	return models.CareerDetails{
+	details := models.CareerDetails{
 		ExperienceItems: convert(r.ExperienceItems, ExperienceItem.model),
 		EducationItems:  convert(r.EducationItems, EducationItem.model),
-		Skills:          skills,
+		Skills:          convert(r.Skills, NamedItem.model),
 		Projects:        convert(r.Projects, ProjectItem.model),
-	}, nil
+	}
+	if err := ValidateCareerDetails(details, seekerProfile); err != nil {
+		return models.CareerDetails{}, err
+	}
+	return details, nil
+}
+
+func ValidateCareerDetails(details models.CareerDetails, seekerProfile bool) error {
+	if len(details.ExperienceItems) > 10 || len(details.EducationItems) > 10 || len(details.Projects) > 5 {
+		return fmt.Errorf("at most 10 experience items, 10 education items and 5 projects are allowed")
+	}
+	for i, item := range details.ExperienceItems {
+		if seekerProfile && (trimmed(item.CompanyName) == "" || trimmed(item.PositionTitle) == "") {
+			return fmt.Errorf("experience_items[%d] requires company_name and position_title", i)
+		}
+		if err := validateDates(item.StartedOn, item.EndedOn, item.IsCurrent); err != nil {
+			return fmt.Errorf("experience_items[%d]: %w", i, err)
+		}
+	}
+	for i, item := range details.Projects {
+		if trimmed(item.Title) == "" && trimmed(item.URL) == "" && trimmed(item.Description) == "" {
+			return fmt.Errorf("projects[%d] must have a title, url or description", i)
+		}
+	}
+	if err := validateNamedItems(details.Skills); err != nil {
+		return fmt.Errorf("skills: %w", err)
+	}
+	return nil
+}
+
+func trimmed(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*value)
 }
 
 func (r CompanyDetails) Model() (models.CompanyDetails, error) {
@@ -154,14 +168,6 @@ func convert[T, U any](items []T, model func(T) U) []U {
 		result[i] = model(item)
 	}
 	return result
-}
-
-func namedItems(items []NamedItem) ([]models.NamedItem, error) {
-	result := convert(items, NamedItem.model)
-	if err := validateNamedItems(result); err != nil {
-		return nil, err
-	}
-	return result, nil
 }
 
 func validateNamedItems(items []models.NamedItem) error {

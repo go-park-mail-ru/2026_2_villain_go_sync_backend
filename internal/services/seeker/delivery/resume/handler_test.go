@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestResumeRPCsAreUnimplemented(t *testing.T) {
+func TestResumeRPCsRequireIdentity(t *testing.T) {
 	h := NewHandler(resume.NewResumeUsecase(nil))
 	ctx := t.Context()
 	_, createErr := h.CreateResume(ctx, &seekerv1.CreateResumeRequest{})
@@ -18,8 +18,8 @@ func TestResumeRPCsAreUnimplemented(t *testing.T) {
 	_, getErr := h.GetResume(ctx, &seekerv1.GetResumeRequest{})
 	_, listErr := h.ListResumes(ctx, &seekerv1.ListResumesRequest{})
 	for _, err := range []error{createErr, updateErr, deleteErr, getErr, listErr} {
-		if status.Code(err) != codes.Unimplemented {
-			t.Fatalf("got %v, want Unimplemented", err)
+		if status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("got %v, want Unauthenticated", err)
 		}
 	}
 }

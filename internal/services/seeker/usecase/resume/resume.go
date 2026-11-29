@@ -15,6 +15,7 @@ type ResumeRepository interface {
 	GetByID(ctx context.Context, id int) (models.Resume, error)
 	GetOwnerID(ctx context.Context, id int) (int, error)
 	ListBySeekerID(ctx context.Context, seekerID int) ([]models.Resume, error)
+	ListApplicantResumes(ctx context.Context, seekerID, employerID int) ([]models.Resume, error)
 	Update(ctx context.Context, input dto.UpdateInput, seekerID int) (models.Resume, error)
 	Delete(ctx context.Context, id int, seekerID int) error
 	HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error)
@@ -65,6 +66,17 @@ func (u *ResumeUsecase) GetByID(ctx context.Context, resumeID int, userID int, r
 
 func (u *ResumeUsecase) ListBySeekerID(ctx context.Context, seekerID int) ([]models.Resume, error) {
 	return u.resumes.ListBySeekerID(ctx, seekerID)
+}
+
+func (u *ResumeUsecase) ListAccessible(ctx context.Context, seekerID, userID int, role models.Role) ([]models.Resume, error) {
+	switch {
+	case role.IsSeeker() && userID == seekerID:
+		return u.ListBySeekerID(ctx, seekerID)
+	case role.IsEmployer():
+		return u.resumes.ListApplicantResumes(ctx, seekerID, userID)
+	default:
+		return nil, apperrors.ErrForbidden
+	}
 }
 
 func (u *ResumeUsecase) Update(ctx context.Context, userID int, role models.Role, input dto.UpdateInput) (models.Resume, error) {

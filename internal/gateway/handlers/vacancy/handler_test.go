@@ -137,19 +137,3 @@ func TestListVacancies_Error(t *testing.T) {
 		t.Errorf("expected 500, got %d", rec.Code)
 	}
 }
-
-func TestApplicantRoutesAwaitApplicationService(t *testing.T) {
-	h := vacancy.NewHandler(&fakeVacancyClient{})
-	for path, handle := range map[string]http.HandlerFunc{
-		"/api/vacancies/1/applicants": h.ListApplicants,
-		"/api/employer/applications":  h.ListEmployerApplicants,
-	} {
-		t.Run(path, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			handle(rec, httptest.NewRequest(http.MethodGet, path, nil))
-			if rec.Code != http.StatusNotImplemented {
-				t.Errorf("status = %d, want 501", rec.Code)
-			}
-		})
-	}
-}

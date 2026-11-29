@@ -2,7 +2,6 @@ package seeker
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,10 +11,11 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/seekerrpc"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -46,7 +46,7 @@ func (h *Handler) GetSeekerByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeProtoOK(w, http.StatusOK, resp.GetProfile())
+	httputil.WriteOK(w, http.StatusOK, seekerResponse(resp.GetProfile()))
 }
 
 func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
@@ -66,9 +66,7 @@ func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	career, err := careerInputToProto(func() (any, error) {
-		return req.CareerDetails.Model(true)
-	})
+	career, err := req.CareerDetails.Model(true)
 	if err != nil {
 		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -85,7 +83,7 @@ func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
 		PreferredPosition: sanitizer.Ptr(req.PreferredPosition),
 		PreferredCities:   sanitizer.Ptr(req.PreferredCities),
 		WorkFormat:        sanitizer.Ptr(req.WorkFormat),
-		Career:            career,
+		Career:            seekerrpc.CareerInputToProto(career),
 	})
 	if err != nil {
 		writeGRPCError(w, err, "failed to update seeker profile")
@@ -96,7 +94,7 @@ func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeProtoOK(w, http.StatusOK, resp.GetProfile())
+	httputil.WriteOK(w, http.StatusOK, seekerResponse(resp.GetProfile()))
 }
 
 func (h *Handler) GetSeekerAvatar(w http.ResponseWriter, r *http.Request) {
@@ -108,7 +106,7 @@ func (h *Handler) GetSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := h.seeker.GetSeekerAvatar(r.Context(), &seekerv1.GetSeekerAvatarRequest{
 		SeekerId: seekerID,
-	})
+	}, grpc.MaxCallRecvMsgSize(profileimage.MaxRPCMessageSize))
 	if err != nil {
 		writeGRPCError(w, err, "failed to get seeker avatar")
 		return
@@ -157,7 +155,7 @@ func (h *Handler) UploadSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 	_, err = h.seeker.UploadSeekerAvatar(ctx, &seekerv1.UploadSeekerAvatarRequest{
 		Content:     content,
 		ContentType: contentType,
-	})
+	}, grpc.MaxCallSendMsgSize(profileimage.MaxRPCMessageSize))
 	if err != nil {
 		writeGRPCError(w, err, "failed to upload seeker avatar")
 		return
@@ -182,46 +180,13 @@ func (h *Handler) DeleteSeekerAvatar(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func careerInputToProto(build func() (any, error)) (*seekerv1.CareerInput, error) {
-	if build == nil {
-		return nil, nil
-	}
-
-	careerModel, err := build()
-	if err != nil {
-		return nil, err
-	}
-
-	data, err := json.Marshal(careerModel)
-	if err != nil {
-		return nil, fmt.Errorf("marshal career details: %w", err)
-	}
-
-	career := new(seekerv1.CareerInput)
-	if err := protojson.Unmarshal(data, career); err != nil {
-		return nil, fmt.Errorf("convert career details to protobuf: %w", err)
-	}
-	return career, nil
-}
-
-func writeProtoOK(w http.ResponseWriter, httpStatus int, message proto.Message) {
-	data, err := protojson.Marshal(message)
-	if err != nil {
-		slog.Error("failed to marshal protobuf response", "error", err)
-		httputil.WriteError(w, http.StatusInternalServerError, "failed to encode response")
-		return
-	}
-
-	httputil.WriteOK(w, httpStatus, json.RawMessage(data))
-}
-
 func writeGRPCError(w http.ResponseWriter, err error, fallback string) {
 	code := grpcstatus.Code(err)
 	message := fallback
 
 	switch code {
 	case codes.InvalidArgument:
-		httputil.WriteError(w, http.StatusUnprocessableEntity, message)
+		httputil.WriteError(w, http.StatusUnprocessableEntity, grpcstatus.Convert(err).Message())
 	case codes.Unauthenticated:
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 	case codes.PermissionDenied:

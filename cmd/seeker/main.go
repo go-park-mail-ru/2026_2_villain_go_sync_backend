@@ -1,0 +1,92 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
+	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository"
+	profiledelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/profile"
+	resumedelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/resume"
+	profilerepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/repository/profile"
+	resumerepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/repository/resume"
+	profileusecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/usecase/profile"
+	resumeusecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/usecase/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/s3"
+	"google.golang.org/grpc"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context) error {
+	cfg, err := config.LoadSeeker()
+	if err != nil {
+		return fmt.Errorf("load seeker config: %w", err)
+	}
+	s3cfg, err := config.LoadS3()
+	if err != nil {
+		return fmt.Errorf("load s3 config: %w", err)
+	}
+
+	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	pool, err := repository.NewPostgresPool(startup, cfg.DSN())
+	if err != nil {
+		return fmt.Errorf("connect db: %w", err)
+	}
+	defer pool.Close()
+	sdkConfig, err := awsconfig.LoadDefaultConfig(startup,
+		awsconfig.WithRegion(s3cfg.Region),
+		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(s3cfg.AccessKey, s3cfg.SecretKey, "")),
+	)
+	if err != nil {
+		return fmt.Errorf("configure s3: %w", err)
+	}
+	client := awss3.NewFromConfig(sdkConfig, func(o *awss3.Options) {
+		o.BaseEndpoint = aws.String(s3cfg.Endpoint)
+		o.UsePathStyle = true
+	})
+	storage := s3.NewLoggingAdapter(s3.NewAdapter(client, s3cfg.Bucket))
+	loggingPool := repository.NewLoggingPool(pool)
+	profiles := profileusecase.NewProfileUsecase(profilerepo.NewPostgresRepository(loggingPool), storage)
+	resumes := resumeusecase.NewResumeUsecase(resumerepo.NewPostgresRepository(loggingPool))
+
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPCPort))
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	defer listener.Close()
+
+	server := grpc.NewServer(grpc.MaxRecvMsgSize(profileimage.MaxRPCMessageSize))
+	pb.RegisterSeekerServiceServer(server, profiledelivery.NewHandler(profiles))
+	pb.RegisterResumeServiceServer(server, resumedelivery.NewHandler(resumes))
+	stop := context.AfterFunc(ctx, func() {
+		force := time.AfterFunc(5*time.Second, server.Stop)
+		defer force.Stop()
+		server.GracefulStop()
+	})
+	defer stop()
+	log.Printf("Seeker and Resume gRPC services listening on %s", listener.Addr())
+	if err := server.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+		return fmt.Errorf("serve gRPC: %w", err)
+	}
+	return nil
+}

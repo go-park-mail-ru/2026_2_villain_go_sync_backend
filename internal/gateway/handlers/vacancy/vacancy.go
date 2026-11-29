@@ -488,11 +488,3 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteOK(w, http.StatusOK, categories)
 }
-
-func (h *Handler) ListApplicants(w http.ResponseWriter, r *http.Request) {
-	httputil.WriteError(w, http.StatusNotImplemented, "applicant listing is not available through VacancyService")
-}
-
-func (h *Handler) ListEmployerApplicants(w http.ResponseWriter, r *http.Request) {
-	httputil.WriteError(w, http.StatusNotImplemented, "applicant listing is not available through VacancyService")
-}

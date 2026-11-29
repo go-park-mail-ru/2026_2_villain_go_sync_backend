@@ -16,6 +16,12 @@ service ApplicationService {
 
   rpc ListSeekerApplications(ListSeekerApplicationsRequest)
       returns (ListSeekerApplicationsResponse);
+
+  rpc ListEmployerApplicants(ListEmployerApplicantsRequest)
+      returns (ListApplicantsResponse);
+
+  rpc ListVacancyApplicants(ListVacancyApplicantsRequest)
+      returns (ListApplicantsResponse);
 }
 
 enum ApplicationStatusValue {
@@ -116,4 +122,38 @@ message Pagination {
   int32 limit = 1;
   int64 total = 2;
   optional string next_cursor = 3;
+}
+
+
+message ListEmployerApplicantsRequest {
+  optional int32 limit = 1;
+  optional string cursor = 2;
+}
+
+message ListVacancyApplicantsRequest {
+  int64 vacancy_id = 1;
+  optional int32 limit = 2;
+  optional string cursor = 3;
+}
+
+message ListApplicantsResponse {
+  repeated Applicant items = 1;
+  Pagination pagination = 2;
+}
+
+message Applicant {
+  int64 application_id = 1;
+  optional string cover_letter = 2;
+  google.protobuf.Timestamp applied_at = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+  int64 seeker_id = 6;
+  string first_name = 7;
+  string last_name = 8;
+  optional string avatar_url = 9;
+  ApplicationVacancyInfo vacancy = 10;
+  ApplicationResumeInfo resume = 11;
+  ApplicationStatus status = 12;
+  optional int64 status_history_id = 13;
+  optional int64 status_changed_by = 14;
 }

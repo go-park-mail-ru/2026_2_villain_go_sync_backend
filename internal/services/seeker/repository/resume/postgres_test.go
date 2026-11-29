@@ -235,3 +235,24 @@ func TestPostgresRepository_HasApplicantResume(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPostgresRepository_ListApplicantResumes(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	pool.ExpectQuery(`WHERE r.seeker_id = \$1 AND r.deleted_at IS NULL AND EXISTS \( SELECT 1 FROM application a JOIN vacancy v ON a.vacancy_id = v.vacancy_id WHERE a.resume_id = r.resume_id AND v.employer_id = \$2 \) ORDER BY r.created_at DESC`).
+		WithArgs(10, 20).WillReturnRows(pgxmock.NewRows([]string{"resume_id"}))
+	pool.ExpectCommit()
+	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+	items, err := resume.NewPostgresRepository(pool).ListApplicantResumes(t.Context(), 10, 20)
+	if err != nil || items == nil || len(items) != 0 {
+		t.Fatalf("list = %v, %v, want empty list", items, err)
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}

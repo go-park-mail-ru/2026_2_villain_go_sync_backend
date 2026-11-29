@@ -57,6 +57,16 @@ const (
 		 ORDER BY r.created_at DESC
 	`
 
+	listApplicantResumesQuery = resumeSelectQuery + `
+		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
+		   AND EXISTS (
+		       SELECT 1 FROM application a
+		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
+		       WHERE a.resume_id = r.resume_id AND v.employer_id = $2
+		   )
+		 ORDER BY r.created_at DESC
+	`
+
 	updateQuery = `
 		WITH updated_resume AS (
 		    UPDATE resume
@@ -180,9 +190,17 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume
 }
 
 func (r *PostgresRepository) ListBySeekerID(ctx context.Context, seekerID int) ([]models.Resume, error) {
+	return r.list(ctx, listBySeekerIDQuery, seekerID)
+}
+
+func (r *PostgresRepository) ListApplicantResumes(ctx context.Context, seekerID, employerID int) ([]models.Resume, error) {
+	return r.list(ctx, listApplicantResumesQuery, seekerID, employerID)
+}
+
+func (r *PostgresRepository) list(ctx context.Context, query string, args ...any) ([]models.Resume, error) {
 	resumes := make([]models.Resume, 0)
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, listBySeekerIDQuery, seekerID)
+		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return fmt.Errorf("select resumes: %w", err)
 		}

@@ -1,9 +1,7 @@
 package seeker
 
 import (
-	"errors"
-	"strings"
-
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/profile"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/structured"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 )
@@ -23,11 +21,5 @@ type UpdateSeekerRequest struct {
 }
 
 func (r UpdateSeekerRequest) IsValid() error {
-	if strings.TrimSpace(r.FirstName.String()) == "" {
-		return errors.New("first_name is required")
-	}
-	if strings.TrimSpace(r.LastName.String()) == "" {
-		return errors.New("last_name is required")
-	}
-	return nil
+	return profile.ValidateSeekerName(r.FirstName.String(), r.LastName.String())
 }

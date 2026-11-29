@@ -8,42 +8,21 @@ import (
 	"strconv"
 
 	applicationv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-//go:generate mockgen -source=handler.go -destination=mock_handler.go -package=application
-
-type ApplicationServiceClient interface {
-	CreateApplication(
-		ctx context.Context,
-		in *applicationv1.CreateApplicationRequest,
-		opts ...grpc.CallOption,
-	) (*applicationv1.CreateApplicationResponse, error)
-
-	UpdateApplicationStatus(
-		ctx context.Context,
-		in *applicationv1.UpdateApplicationStatusRequest,
-		opts ...grpc.CallOption,
-	) (*applicationv1.UpdateApplicationStatusResponse, error)
-
-	ListSeekerApplications(
-		ctx context.Context,
-		in *applicationv1.ListSeekerApplicationsRequest,
-		opts ...grpc.CallOption,
-	) (*applicationv1.ListSeekerApplicationsResponse, error)
-}
-
 type Handler struct {
-	applications ApplicationServiceClient
+	applications applicationv1.ApplicationServiceClient
 }
 
-func NewHandler(applications ApplicationServiceClient) *Handler {
+func NewHandler(applications applicationv1.ApplicationServiceClient) *Handler {
 	return &Handler{applications: applications}
 }
 
@@ -86,7 +65,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteOK(w, http.StatusCreated, response.GetApplication())
+	if response.GetApplication() == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	httputil.WriteOK(w, http.StatusCreated, applicationResponse(response.GetApplication()))
 }
 
 type UpdateStatusRequest struct {
@@ -155,7 +138,13 @@ func (h *Handler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteOK(w, http.StatusOK, response)
+	if response == nil || response.GetStatus() == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	httputil.WriteOK(w, http.StatusOK, dto.ApplicationStatusUpdateResponse{
+		ApplicationID: response.GetApplicationId(), ApplicationStatusResponse: statusResponse(response.GetStatus()),
+	})
 }
 
 func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
@@ -165,34 +154,87 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limit := 20
-	if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {
-		parsed, err := strconv.Atoi(rawLimit)
-		if err != nil || parsed <= 0 || parsed > 100 {
-			httputil.WriteError(w, http.StatusBadRequest, "invalid limit")
-			return
-		}
-		limit = parsed
+	limit, cursor, ok := readPage(w, r)
+	if !ok {
+		return
 	}
-
-	var cursor *string
-	if rawCursor := r.URL.Query().Get("cursor"); rawCursor != "" {
-		cursor = &rawCursor
-	}
-
-	response, err := h.applications.ListSeekerApplications(
-		ctx,
-		&applicationv1.ListSeekerApplicationsRequest{
-			Limit:  int32(limit),
-			Cursor: cursor,
-		},
-	)
+	response, err := h.applications.ListSeekerApplications(ctx, &applicationv1.ListSeekerApplicationsRequest{
+		Limit: *limit, Cursor: cursor,
+	})
 	if err != nil {
 		writeGRPCError(w, err, "failed to list applications")
 		return
 	}
+	if response.GetPagination() == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
 
-	httputil.WriteOK(w, http.StatusOK, response)
+	items := make([]dto.SeekerApplicationResponse, 0, len(response.GetApplications()))
+	for _, application := range response.GetApplications() {
+		items = append(items, seekerApplicationResponse(application))
+	}
+	httputil.WriteOK(w, http.StatusOK, pagination.Response[dto.SeekerApplicationResponse]{
+		Items: items, Pagination: paginationResponse(response.GetPagination()),
+	})
+}
+
+func (h *Handler) ListEmployerApplicants(w http.ResponseWriter, r *http.Request) {
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string) (*applicationv1.ListApplicantsResponse, error) {
+		return h.applications.ListEmployerApplicants(ctx, &applicationv1.ListEmployerApplicantsRequest{Limit: limit, Cursor: cursor})
+	})
+}
+
+func (h *Handler) ListVacancyApplicants(w http.ResponseWriter, r *http.Request) {
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string) (*applicationv1.ListApplicantsResponse, error) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || id <= 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid vacancy id")
+		}
+		return h.applications.ListVacancyApplicants(ctx, &applicationv1.ListVacancyApplicantsRequest{VacancyId: id, Limit: limit, Cursor: cursor})
+	})
+}
+
+func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list func(context.Context, *int32, *string) (*applicationv1.ListApplicantsResponse, error)) {
+	ctx, ok := auth.OutgoingIdentityContext(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	limit, cursor, ok := readPage(w, r)
+	if !ok {
+		return
+	}
+	response, err := list(ctx, limit, cursor)
+	if err != nil {
+		writeGRPCError(w, err, "failed to list applicants")
+		return
+	}
+	if response.GetPagination() == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	items := make([]dto.ApplicantResponse, 0, len(response.GetItems()))
+	for _, item := range response.GetItems() {
+		items = append(items, applicantResponse(item))
+	}
+	httputil.WriteOK(w, http.StatusOK, pagination.Response[dto.ApplicantResponse]{
+		Items: items, Pagination: paginationResponse(response.GetPagination()),
+	})
+}
+
+func readPage(w http.ResponseWriter, r *http.Request) (*int32, *string, bool) {
+	params, ok := httputil.ReadPagination(w, r)
+	if !ok {
+		return nil, nil, false
+	}
+	limit := int32(params.Limit)
+	var cursor *string
+	if params.Cursor != nil {
+		value := r.URL.Query().Get("cursor")
+		cursor = &value
+	}
+	return &limit, cursor, true
 }
 
 func parseApplicationStatus(value string) (applicationv1.ApplicationStatusValue, bool) {
@@ -236,20 +278,20 @@ func parseRejectionReason(value string) (applicationv1.RejectionReasonCode, bool
 func writeGRPCError(w http.ResponseWriter, err error, message string) {
 	switch status.Code(err) {
 	case codes.InvalidArgument:
-		httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		httputil.WriteError(w, http.StatusBadRequest, status.Convert(err).Message())
 	case codes.Unauthenticated:
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 	case codes.PermissionDenied:
 		httputil.WriteError(w, http.StatusForbidden, "forbidden")
 	case codes.NotFound:
-		httputil.WriteError(w, http.StatusNotFound, err.Error())
+		httputil.WriteError(w, http.StatusNotFound, message)
 	case codes.AlreadyExists:
-		httputil.WriteError(w, http.StatusConflict, err.Error())
+		httputil.WriteError(w, http.StatusConflict, message)
 	case codes.ResourceExhausted:
 		httputil.WriteError(w, http.StatusTooManyRequests, err.Error())
 	case codes.Unavailable:
 		httputil.WriteError(w, http.StatusServiceUnavailable, message)
 	default:
-		httputil.WriteError(w, http.StatusInternalServerError, message)
+		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 	}
 }

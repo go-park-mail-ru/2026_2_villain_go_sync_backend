@@ -27,3 +27,13 @@ func (r UpdateEmployerRequest) IsValid() error {
 	}
 	return nil
 }
+
+func ValidateSeekerName(firstName, lastName string) error {
+	if strings.TrimSpace(firstName) == "" {
+		return errors.New("first_name is required")
+	}
+	if strings.TrimSpace(lastName) == "" {
+		return errors.New("last_name is required")
+	}
+	return nil
+}

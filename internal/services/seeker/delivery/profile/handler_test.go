@@ -13,6 +13,8 @@ import (
 	seekerv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/seekerrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -23,6 +25,7 @@ import (
 )
 
 type profileStub struct {
+	ProfileUsecase
 	profile func(context.Context, int) (models.SeekerProfile, error)
 	avatar  func(context.Context, int) (io.ReadCloser, string, error)
 }
@@ -112,11 +115,11 @@ func TestGetSeekerProfile(t *testing.T) {
 }
 
 func TestCareerMapperKeepsSlicePresence(t *testing.T) {
-	absent := toProtoCareer(models.CareerDetails{})
+	absent := seekerrpc.CareerToProto(models.CareerDetails{})
 	if absent.ExperienceItems != nil || absent.EducationItems != nil || absent.Skills != nil || absent.Projects != nil {
 		t.Fatalf("mapper populated absent slices: %+v", absent)
 	}
-	empty := toProtoCareer(models.CareerDetails{
+	empty := seekerrpc.CareerToProto(models.CareerDetails{
 		ExperienceItems: []models.ExperienceItem{},
 		EducationItems:  []models.EducationItem{},
 		Skills:          []models.NamedItem{},
@@ -183,7 +186,7 @@ type failedReader struct{ err error }
 func (r failedReader) Read([]byte) (int, error) { return 0, r.err }
 
 func TestGetSeekerAvatar(t *testing.T) {
-	fullLogo := bytes.Repeat([]byte{7}, maxAvatarSize+1)
+	fullLogo := bytes.Repeat([]byte{7}, profileimage.MaxSize+1)
 	for _, tc := range []struct {
 		name     string
 		content  []byte
@@ -192,7 +195,7 @@ func TestGetSeekerAvatar(t *testing.T) {
 		code     codes.Code
 	}{
 		{name: "success", content: []byte("avatar"), code: codes.OK},
-		{name: "at size limit", content: fullLogo[:maxAvatarSize], code: codes.OK},
+		{name: "at size limit", content: fullLogo[:profileimage.MaxSize], code: codes.OK},
 		{name: "too large", content: fullLogo, code: codes.ResourceExhausted},
 		{name: "read error", readErr: io.ErrUnexpectedEOF, code: codes.Internal},
 		{name: "read canceled", readErr: context.Canceled, code: codes.Canceled},
@@ -225,7 +228,7 @@ func TestGetSeekerAvatar(t *testing.T) {
 }
 
 func TestGetSeekerAvatarGRPCReceiveLimit(t *testing.T) {
-	avatar := bytes.Repeat([]byte{7}, maxAvatarSize)
+	avatar := bytes.Repeat([]byte{7}, profileimage.MaxSize)
 	h := NewHandler(profileStub{avatar: func(context.Context, int) (io.ReadCloser, string, error) {
 		return io.NopCloser(bytes.NewReader(avatar)), "image/png", nil
 	}})
