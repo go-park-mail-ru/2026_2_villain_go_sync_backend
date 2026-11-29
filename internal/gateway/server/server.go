@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/middleware"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 )
 
 type Handlers struct {
@@ -95,10 +96,13 @@ func New(h Handlers, protect Protect) http.Handler {
 	mux.Handle("GET /api/seeker/applications", protect(h.ListMyApplications))
 	mux.Handle("GET /api/vacancies/{id}/applicants", protect(h.ListVacancyApplicants))
 
+	observer := metrics.NewHTTPMetrics()
+	mux.Handle("GET /metrics", observer.Handler())
+
 	var handler http.Handler = mux
 	handler = middleware.CSRF(handler)
 	handler = middleware.CORS(handler)
-	handler = middleware.AccessLog(handler)
+	handler = middleware.AccessLog(mux, handler, observer)
 	handler = middleware.RequestID(handler)
 
 	return handler
