@@ -61,3 +61,11 @@ type EmployerLocation struct {
 	MainCity      *string
 	OfficeAddress *string
 }
+
+type SeekerSearchItem struct {
+	UserID            int64
+	FirstName         string
+	LastName          string
+	PreferredPosition *string
+	AvatarKey         *string
+}

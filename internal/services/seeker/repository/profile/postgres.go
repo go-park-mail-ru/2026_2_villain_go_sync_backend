@@ -119,3 +119,64 @@ func (r *PostgresRepository) UpdateSeekerAvatarKey(ctx context.Context, userID i
 	}
 	return nil
 }
+
+func (r *PostgresRepository) ListSeekers(
+	ctx context.Context,
+	query string,
+	afterID int64,
+	limit int,
+) ([]models.SeekerSearchItem, int64, error) {
+	const filter = `
+		WHERE (
+			$1 = ''
+			OR strpos(lower(COALESCE(first_name, '')), lower($1)) > 0
+			OR strpos(lower(COALESCE(last_name, '')), lower($1)) > 0
+			OR strpos(lower(COALESCE(preferred_position, '')), lower($1)) > 0
+			OR strpos(lower(concat_ws(' ', first_name, last_name)), lower($1)) > 0
+		)`
+
+	var items []models.SeekerSearchItem
+	var total int64
+
+	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	}, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM seeker_profile `+filter,
+			query,
+		).Scan(&total); err != nil {
+			return err
+		}
+
+		rows, err := tx.Query(ctx, `
+			SELECT user_id, COALESCE(first_name, ''),
+			       COALESCE(last_name, ''),
+			       preferred_position, avatar_key
+			FROM seeker_profile `+filter+`
+			AND user_id > $2
+			ORDER BY user_id ASC
+			LIMIT $3`,
+			query, afterID, limit,
+		)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var item models.SeekerSearchItem
+			if err := rows.Scan(
+				&item.UserID, &item.FirstName,
+				&item.LastName, &item.PreferredPosition,
+				&item.AvatarKey,
+			); err != nil {
+				return err
+			}
+			items = append(items, item)
+		}
+		return rows.Err()
+	})
+
+	return items, total, err
+}

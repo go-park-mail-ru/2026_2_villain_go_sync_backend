@@ -3,6 +3,7 @@ package vacancy
 import (
 	"context"
 	"errors"
+	"strings"
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
@@ -20,7 +21,7 @@ type VacancyUsecase interface {
 	Update(ctx context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
 	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error)
-	ListVacancies(ctx context.Context, params pagination.Params) ([]models.Vacancy, int64, error)
+	ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error)
 	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
@@ -57,7 +58,11 @@ func (h *Handler) ListVacancies(ctx context.Context, req *vacancyv1.ListVacancie
 	if err != nil {
 		return nil, err
 	}
-	vacancies, total, err := h.usecase.ListVacancies(ctx, params.WithLookahead())
+	vacancies, total, err := h.usecase.ListVacancies(
+		ctx,
+		params.WithLookahead(),
+		strings.TrimSpace(req.GetQuery()),
+	)
 	if err != nil {
 		return nil, vacancyRPCError(err)
 	}

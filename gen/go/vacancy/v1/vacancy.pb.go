@@ -710,6 +710,7 @@ type ListVacanciesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query         *string                `protobuf:"bytes,3,opt,name=query,proto3,oneof" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -754,6 +755,13 @@ func (x *ListVacanciesRequest) GetLimit() int32 {
 func (x *ListVacanciesRequest) GetCursor() string {
 	if x != nil && x.Cursor != nil {
 		return *x.Cursor
+	}
+	return ""
+}
+
+func (x *ListVacanciesRequest) GetQuery() string {
+	if x != nil && x.Query != nil {
+		return *x.Query
 	}
 	return ""
 }
@@ -2545,12 +2553,14 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x15UpdateVacancyResponse\x12-\n" +
 	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"C\n" +
 	"\x12GetVacancyResponse\x12-\n" +
-	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"c\n" +
+	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"\x88\x01\n" +
 	"\x14ListVacanciesRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01B\b\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x19\n" +
+	"\x05query\x18\x03 \x01(\tH\x02R\x05query\x88\x01\x01B\b\n" +
 	"\x06_limitB\t\n" +
-	"\a_cursor\"z\n" +
+	"\a_cursorB\b\n" +
+	"\x06_query\"z\n" +
 	"\x15ListVacanciesResponse\x12)\n" +
 	"\x05items\x18\x01 \x03(\v2\x13.vacancy.v1.VacancyR\x05items\x126\n" +
 	"\n" +

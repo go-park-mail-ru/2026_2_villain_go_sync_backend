@@ -263,39 +263,71 @@ func (r *PostgresRepository) Create(ctx context.Context, vacancy models.Vacancy,
 	return vacancy, nil
 }
 
-func (r *PostgresRepository) ListVacancies(ctx context.Context, params pagination.Params) ([]models.Vacancy, int64, error) {
-	const firstPageQuery = vacancySelectQuery + `
-		ORDER BY v.created_at ASC, v.vacancy_id ASC
-		LIMIT $1`
-	const nextPageQuery = vacancySelectQuery + `
-		AND (v.created_at, v.vacancy_id) > ($1, $2)
-		ORDER BY v.created_at ASC, v.vacancy_id ASC
-		LIMIT $3`
+func (r *PostgresRepository) ListVacancies(
+	ctx context.Context,
+	params pagination.Params,
+	search string,
+) ([]models.Vacancy, int64, error) {
+	search = strings.TrimSpace(search)
 
-	query := firstPageQuery
-	args := []any{params.Limit}
+	const filter = `
+		AND ($1 = ''
+			OR vh.title ILIKE '%' || $1 || '%'
+			OR ep.company_name ILIKE '%' || $1 || '%')`
+
+	const countQuery = `
+		SELECT COUNT(*)
+		FROM vacancy v
+		JOIN employer_profile ep ON ep.user_id = v.employer_id
+		JOIN vacancy_history vh ON vh.vacancy_id = v.vacancy_id
+		WHERE vh.version = (
+			SELECT MAX(version)
+			FROM vacancy_history
+			WHERE vacancy_id = v.vacancy_id
+		)` + filter
+
+	const firstPageQuery = vacancySelectQuery + filter + `
+		ORDER BY v.created_at ASC, v.vacancy_id ASC
+		LIMIT $2`
+
+	const nextPageQuery = vacancySelectQuery + filter + `
+		AND (v.created_at, v.vacancy_id) > ($2, $3)
+		ORDER BY v.created_at ASC, v.vacancy_id ASC
+		LIMIT $4`
+
+	sqlQuery := firstPageQuery
+	args := []any{search, params.Limit}
+
 	if params.Cursor != nil {
-		query = nextPageQuery
-		args = []any{params.Cursor.CreatedAt, params.Cursor.ID, params.Limit}
+		sqlQuery = nextPageQuery
+		args = []any{
+			search,
+			params.Cursor.CreatedAt,
+			params.Cursor.ID,
+			params.Limit,
+		}
 	}
 
 	var vacancies []models.Vacancy
 	var total int64
+
 	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{
 		IsoLevel:   pgx.RepeatableRead,
 		AccessMode: pgx.ReadOnly,
 	}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, vacancyCountQuery).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, countQuery, search).Scan(&total); err != nil {
 			return err
 		}
 
-		rows, err := tx.Query(ctx, query, args...)
+		rows, err := tx.Query(ctx, sqlQuery, args...)
 		if err != nil {
 			return err
 		}
+
 		vacancies, err = scanVacancies(rows)
 		return err
 	})
+
 	if err != nil {
 		return nil, 0, err
 	}

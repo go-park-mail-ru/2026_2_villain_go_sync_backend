@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"strconv"
+	"strings"
 
 	seekerv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/profile"
@@ -23,6 +25,7 @@ type ProfileUsecase interface {
 	DeleteSeekerAvatar(context.Context, int, models.Role) error
 	GetSeekerByID(ctx context.Context, seekerID int) (models.SeekerProfile, error)
 	GetSeekerAvatar(ctx context.Context, userID int) (io.ReadCloser, string, error)
+	ListSeekers(ctx context.Context, query string, afterID int64, limit int) ([]models.SeekerSearchItem, int64, error)
 }
 
 type Handler struct {
@@ -141,4 +144,76 @@ func seekerIdentity(ctx context.Context) (int, models.Role, error) {
 		return 0, "", status.Error(codes.PermissionDenied, "forbidden")
 	}
 	return id, role, nil
+}
+
+func (h *Handler) ListSeekers(ctx context.Context, req *seekerv1.ListSeekersRequest) (*seekerv1.ListSeekersResponse, error) {
+	if req == nil {
+		req = &seekerv1.ListSeekersRequest{}
+	}
+	_, role, err := rpcutil.Identity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !role.IsEmployer() {
+		return nil, status.Error(codes.PermissionDenied, "forbidden")
+	}
+
+	limit := int(req.GetLimit())
+	if limit == 0 {
+		limit = 12
+	}
+	if limit < 1 || limit > 100 {
+		return nil, status.Error(codes.InvalidArgument, "limit must be between 1 and 100")
+	}
+
+	var afterID int64
+	if cursor := req.GetCursor(); cursor != "" {
+		id, err := strconv.ParseInt(cursor, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid cursor")
+		}
+		afterID = id
+	}
+
+	query := strings.TrimSpace(req.GetQuery())
+
+	// запрашиваем на одну запись больше, чтобы определить,
+	// существует ли следующая страница
+	items, total, err := h.usecase.ListSeekers(ctx, query, afterID, limit+1)
+	if err != nil {
+		return nil, rpcutil.Error(err, "failed to list seekers")
+	}
+
+	var nextCursor *string
+	if len(items) > limit {
+		items = items[:limit]
+		cursor := strconv.FormatInt(items[len(items)-1].UserID, 10)
+		nextCursor = &cursor
+	}
+
+	result := make([]*seekerv1.SeekerSearchItem, 0, len(items))
+
+	for _, item := range items {
+		var avatarURL *string
+
+		if item.AvatarKey != nil && *item.AvatarKey != "" {
+			url := "/api/seekers/" +
+				strconv.FormatInt(item.UserID, 10) + "/avatar"
+			avatarURL = &url
+		}
+
+		result = append(result, &seekerv1.SeekerSearchItem{
+			UserId:            item.UserID,
+			FirstName:         item.FirstName,
+			LastName:          item.LastName,
+			PreferredPosition: item.PreferredPosition,
+			AvatarUrl:         avatarURL,
+		})
+	}
+
+	return &seekerv1.ListSeekersResponse{
+		Items:      result,
+		Total:      total,
+		NextCursor: nextCursor,
+	}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	seekerv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
 	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
@@ -204,4 +205,84 @@ func writeGRPCError(w http.ResponseWriter, err error, fallback string) {
 	default:
 		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 	}
+}
+
+func (h *Handler) ListSeekers(w http.ResponseWriter, r *http.Request) {
+	role, ok := authctx.RoleFromContext(r.Context())
+	if !ok || !role.IsEmployer() {
+		httputil.WriteError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+
+	ctx, ok := authctx.OutgoingIdentityContext(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	queryParams := r.URL.Query()
+
+	limit := 12
+	if queryParams.Has("limit") {
+		value, err := strconv.Atoi(queryParams.Get("limit"))
+		if err != nil || !pagination.ValidLimit(value) {
+			httputil.WriteError(w, http.StatusBadRequest, "invalid limit")
+			return
+		}
+		limit = value
+	}
+
+	var cursor *string
+	if values, exists := queryParams["cursor"]; exists {
+		if len(values) != 1 {
+			httputil.WriteError(w, http.StatusBadRequest, "invalid cursor")
+			return
+		}
+		cursor = &values[0]
+	}
+
+	resp, err := h.seeker.ListSeekers(ctx, &seekerv1.ListSeekersRequest{
+		Query:  queryParams.Get("query"),
+		Limit:  int32(limit),
+		Cursor: cursor,
+	})
+	if err != nil {
+		writeGRPCError(w, err, "failed to list seekers")
+		return
+	}
+	if resp == nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "empty seeker response")
+		return
+	}
+
+	type seekerItem struct {
+		UserID            int64   `json:"user_id"`
+		FirstName         string  `json:"first_name"`
+		LastName          string  `json:"last_name"`
+		PreferredPosition *string `json:"preferred_position"`
+		AvatarURL         *string `json:"avatar_url"`
+	}
+
+	items := make([]seekerItem, 0, len(resp.GetItems()))
+	for _, item := range resp.GetItems() {
+		items = append(items, seekerItem{
+			UserID:            item.GetUserId(),
+			FirstName:         item.GetFirstName(),
+			LastName:          item.GetLastName(),
+			PreferredPosition: item.PreferredPosition,
+			AvatarURL:         item.AvatarUrl,
+		})
+	}
+
+	httputil.WriteOK(w, http.StatusOK, struct {
+		Items      []seekerItem        `json:"items"`
+		Pagination pagination.Metadata `json:"pagination"`
+	}{
+		Items: items,
+		Pagination: pagination.Metadata{
+			Limit:      limit,
+			Total:      resp.GetTotal(),
+			NextCursor: resp.NextCursor,
+		},
+	})
 }

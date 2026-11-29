@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
@@ -95,9 +96,15 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 	}
 	limit, cursor := vacancyListRequest(r, params.Limit)
 
+	var query *string
+	if q := strings.TrimSpace(r.URL.Query().Get("query")); q != "" {
+		query = &q
+	}
+
 	resp, err := h.vacancy.ListVacancies(r.Context(), &vacancyv1.ListVacanciesRequest{
 		Limit:  limit,
 		Cursor: cursor,
+		Query:  query,
 	})
 	if err != nil {
 		writeVacancyGRPCError(w, err, "failed to list vacancies")

@@ -96,6 +96,7 @@ func buildGateway(cfg *config.GatewayConfig, opts ...grpc.DialOption) (*gateway,
 		UpdateSeeker:       http.HandlerFunc(seekerHTTP.UpdateSeeker),
 		UploadSeekerAvatar: http.HandlerFunc(seekerHTTP.UploadSeekerAvatar),
 		DeleteSeekerAvatar: http.HandlerFunc(seekerHTTP.DeleteSeekerAvatar),
+		ListSeekers:        http.HandlerFunc(seekerHTTP.ListSeekers),
 
 		GetEmployer:        http.HandlerFunc(companyHTTP.GetPublicEmployer),
 		GetEmployerLogo:    http.HandlerFunc(companyHTTP.GetEmployerLogo),

@@ -16,6 +16,7 @@ type ProfileRepository interface {
 	GetSeekerByID(ctx context.Context, userID int) (models.SeekerProfile, error)
 	UpsertSeeker(ctx context.Context, profile models.SeekerProfile) (models.SeekerProfile, error)
 	UpdateSeekerAvatarKey(ctx context.Context, userID int, key *string) error
+	ListSeekers(ctx context.Context, query string, afterID int64, limit int) ([]models.SeekerSearchItem, int64, error)
 }
 
 type ImageStorage interface {
@@ -106,4 +107,8 @@ func (u *ProfileUsecase) DeleteSeekerAvatar(ctx context.Context, userID int, rol
 		p.PersonalInfo.AvatarKey,
 		u.profiles.UpdateSeekerAvatarKey,
 	)
+}
+
+func (u *ProfileUsecase) ListSeekers(ctx context.Context, query string, afterID int64, limit int) ([]models.SeekerSearchItem, int64, error) {
+	return u.profiles.ListSeekers(ctx, query, afterID, limit)
 }
