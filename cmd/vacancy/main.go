@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/runtimeconfigclient"
 	user "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/repository"
 	companydelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/delivery/company"
 	vacancydelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/delivery/vacancy"
@@ -60,9 +62,15 @@ func run(ctx context.Context) error {
 	defer pool.Close()
 	loggingPool := postgres.NewLoggingPool(pool)
 
+	settings, stopSettings, err := runtimeconfigclient.Start(ctx, os.Getenv("ONLINECONF_URL"))
+	if err != nil {
+		return fmt.Errorf("configure OnlineConf: %w", err)
+	}
+	defer stopSettings()
+
 	vacancyRepo := vacancy.NewPostgresRepository(loggingPool)
 	userRepo := user.NewPostgresRepository(loggingPool)
-	usecase := vacancyusecase.NewVacancyUsecase(vacancyRepo, userRepo)
+	usecase := vacancyusecase.NewVacancyUsecase(vacancyRepo, userRepo, settings)
 	vacancyHandler := vacancydelivery.NewHandler(usecase)
 
 	sdkConfig, err := awsconfig.LoadDefaultConfig(startup,

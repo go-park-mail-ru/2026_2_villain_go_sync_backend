@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"math"
 	"net/http"
 	"strconv"
@@ -75,6 +76,10 @@ func writeVacancyGRPCError(w http.ResponseWriter, err error, fallback string) {
 	case codes.Unauthenticated:
 		httpStatus, message = http.StatusUnauthorized, "unauthorized"
 	case codes.PermissionDenied:
+		if status.Convert(err).Message() == apperrors.ErrFeatureDisabled.Error() {
+			httputil.WriteError(w, http.StatusForbidden, apperrors.ErrFeatureDisabled.Error())
+			return
+		}
 		httpStatus, message = http.StatusForbidden, fallback
 	case codes.NotFound:
 		httpStatus, message = http.StatusNotFound, fallback
@@ -340,8 +345,9 @@ func (h *Handler) ListCategories(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		categories = append(categories, models.Category{
-			ID:   category.Id,
-			Name: category.Name,
+			ID:           category.Id,
+			Name:         category.Name,
+			VacancyCount: category.VacancyCount,
 		})
 	}
 	httputil.WriteOK(w, http.StatusOK, categories)

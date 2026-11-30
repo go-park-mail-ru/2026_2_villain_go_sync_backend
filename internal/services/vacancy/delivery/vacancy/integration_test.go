@@ -13,6 +13,7 @@ import (
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/runtimeconfig"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -30,7 +31,7 @@ func TestVacancyRPCOverGRPC(t *testing.T) {
 	users := usecase.NewMockUserRepository(ctrl)
 	listener := bufconn.Listen(1 << 20)
 	server := grpc.NewServer()
-	pb.RegisterVacancyServiceServer(server, NewHandler(usecase.NewVacancyUsecase(repo, users)))
+	pb.RegisterVacancyServiceServer(server, NewHandler(usecase.NewVacancyUsecase(repo, users, runtimeconfig.New(nil))))
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(server.Stop)
 

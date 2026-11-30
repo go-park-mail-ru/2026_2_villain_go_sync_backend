@@ -20,12 +20,14 @@ type GatewayConfig struct {
 	ApplicationGRPCAddr string
 	GRPCTimeout         time.Duration
 	JWTPublicKey        *rsa.PublicKey
+	OnlineConfURL       string
 }
 
 func LoadGateway() (*GatewayConfig, error) {
 	cfg := &GatewayConfig{
-		HTTPPort:    os.Getenv("HTTP_PORT"),
-		GRPCTimeout: 10 * time.Second,
+		HTTPPort:      os.Getenv("HTTP_PORT"),
+		GRPCTimeout:   10 * time.Second,
+		OnlineConfURL: os.Getenv("ONLINECONF_URL"),
 	}
 	if cfg.HTTPPort == "" {
 		cfg.HTTPPort = "8080"

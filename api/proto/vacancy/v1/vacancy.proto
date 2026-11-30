@@ -119,6 +119,8 @@ message ListVacanciesRequest {
   optional double salary_to = 10;
   string currency = 11;
   repeated string cities = 12;
+  repeated string category_names = 13;
+  int64 employer_id = 14;
 }
 
 message ListVacanciesResponse {
@@ -153,6 +155,7 @@ message ListCategoriesResponse {
 message Category {
   int64 id = 1;
   string name = 2;
+  int64 vacancy_count = 3;
 }
 
 message Vacancy {

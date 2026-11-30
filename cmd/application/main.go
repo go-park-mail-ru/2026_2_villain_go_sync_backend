@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/runtimeconfigclient"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/clients"
 	grpcdelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/delivery"
 	apprepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/repository"
@@ -58,11 +60,17 @@ func run(ctx context.Context) error {
 	}
 	defer vacancy.Close()
 
+	settings, stopSettings, err := runtimeconfigclient.Start(ctx, os.Getenv("ONLINECONF_URL"))
+	if err != nil {
+		return fmt.Errorf("configure OnlineConf: %w", err)
+	}
+	defer stopSettings()
+
 	repo := apprepo.NewPostgresRepository(postgres.NewLoggingPool(pool))
 	application := usecase.NewApplicationUsecase(repo,
 		clients.Resumes{Client: seekerpb.NewResumeServiceClient(seeker)},
 		clients.Vacancies{Client: vacancypb.NewVacancyServiceClient(vacancy)},
-		repo,
+		repo, settings,
 	)
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPCPort))
 	if err != nil {

@@ -121,6 +121,24 @@ func TestListVacancies_InvalidPagination(t *testing.T) {
 	}
 }
 
+func TestListVacancies_Filters(t *testing.T) {
+	client := &fakeVacancyClient{list: func(_ context.Context, req *pb.ListVacanciesRequest) (*pb.ListVacanciesResponse, error) {
+		if req.GetQuery() != "Go" || !slices.Equal(req.GetCategoryNames(), []string{"ИТ"}) ||
+			req.GetEmployerId() != 7 || req.GetSalaryFrom() != 100000 || req.GetSalaryTo() != 150000 {
+			t.Fatalf("unexpected legacy filter mapping: %v", req)
+		}
+		return &pb.ListVacanciesResponse{Pagination: &pb.Pagination{Limit: 6}}, nil
+	}}
+	url := "/api/vacancies?limit=6&query=+Go+&category=ИТ&city=Казань&employer_id=7" +
+		"&work_format=remote&work_format=hybrid&employment_type=full&work_schedule=5_2&experience_level=1_3&from=100000&to=150000"
+	req := httptest.NewRequest(http.MethodGet, url, nil)
+	rec := httptest.NewRecorder()
+	vacancy.NewHandler(client).ListVacancies(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestListVacancies_Error(t *testing.T) {
 	client := &fakeVacancyClient{list: func(_ context.Context, req *pb.ListVacanciesRequest) (*pb.ListVacanciesResponse, error) {
 		if req.GetLimit() != 12 {

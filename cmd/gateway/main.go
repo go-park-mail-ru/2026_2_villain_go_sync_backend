@@ -27,7 +27,7 @@ func run(ctx context.Context) (err error) {
 	if err != nil {
 		return fmt.Errorf("load gateway config: %w", err)
 	}
-	handler, err := buildGateway(cfg)
+	handler, err := buildGateway(ctx, cfg)
 	if err != nil {
 		return err
 	}

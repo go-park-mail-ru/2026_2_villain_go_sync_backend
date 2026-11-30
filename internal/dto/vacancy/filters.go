@@ -9,6 +9,8 @@ import (
 )
 
 type CatalogFilters struct {
+	CategoryNames   []string
+	EmployerID      int64
 	CategoryIDs     []int64
 	WorkFormats     []string
 	EmploymentTypes []string
@@ -21,6 +23,9 @@ type CatalogFilters struct {
 }
 
 func (f CatalogFilters) Validate() error {
+	if f.EmployerID < 0 {
+		return apperrors.ValidationError("invalid employer_id")
+	}
 	for _, id := range f.CategoryIDs {
 		if id <= 0 {
 			return apperrors.ValidationError("invalid category_id")

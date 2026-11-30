@@ -419,6 +419,8 @@ func toGRPCError(err error) error {
 		return grpcstatus.Error(codes.NotFound, err.Error())
 	case errors.Is(err, apperrors.ErrConflict):
 		return grpcstatus.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, apperrors.ErrFeatureDisabled):
+		return grpcstatus.Error(codes.PermissionDenied, apperrors.ErrFeatureDisabled.Error())
 	case errors.Is(err, apperrors.ErrForbidden):
 		return grpcstatus.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, context.Canceled):

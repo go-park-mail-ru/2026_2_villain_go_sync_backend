@@ -10,6 +10,7 @@ import (
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/runtimeconfig"
 	"go.uber.org/mock/gomock"
 )
 
@@ -33,7 +34,7 @@ func TestVacancyListExtra(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			vr := vacancy.NewMockVacancyRepository(ctrl)
 			ur := vacancy.NewMockUserRepository(ctrl)
-			uc := vacancy.NewVacancyUsecase(vr, ur)
+			uc := vacancy.NewVacancyUsecase(vr, ur, runtimeconfig.New(nil))
 
 			expected := []models.Vacancy{{ID: 8, Title: "Go"}}
 
@@ -170,7 +171,7 @@ func TestVacancyUpdateExtra(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			vr := vacancy.NewMockVacancyRepository(ctrl)
 			ur := vacancy.NewMockUserRepository(ctrl)
-			uc := vacancy.NewVacancyUsecase(vr, ur)
+			uc := vacancy.NewVacancyUsecase(vr, ur, runtimeconfig.New(nil))
 
 			ur.EXPECT().GetRoleByID(
 				gomock.Any(), int64(10),
@@ -247,7 +248,7 @@ func TestVacancyListEmployerApplicantsExtra(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			vr := vacancy.NewMockVacancyRepository(ctrl)
 			ur := vacancy.NewMockUserRepository(ctrl)
-			uc := vacancy.NewVacancyUsecase(vr, ur)
+			uc := vacancy.NewVacancyUsecase(vr, ur, runtimeconfig.New(nil))
 
 			want := []models.Applicant{
 				{ApplicationID: 3, Seeker: models.ApplicantSeeker{FirstName: "Ivan"}},

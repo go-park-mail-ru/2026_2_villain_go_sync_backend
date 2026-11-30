@@ -12,6 +12,10 @@ x-s3-env: &s3-env
   S3_ACCESS_KEY: ${S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY}
 
+x-onlineconf-client: &onlineconf-client
+  ONLINECONF_URL: ${ONLINECONF_URL:-}
+  ONLINECONF_SNAPSHOT_SECRET: ${ONLINECONF_SNAPSHOT_SECRET:-}
+
 x-health: &health
   interval: 5s
   timeout: 3s
@@ -99,7 +103,7 @@ services:
       args: { SERVICE: vacancy }
     networks: [rpc, data]
     environment:
-      <<: [*db-env, *s3-env]
+      <<: [*db-env, *s3-env, *onlineconf-client]
       VACANCY_GRPC_PORT: "2903"
     depends_on:
       migrate:
@@ -133,7 +137,7 @@ services:
       args: { SERVICE: application }
     networks: [rpc, data]
     environment:
-      <<: *db-env
+      <<: [*db-env, *onlineconf-client]
       APPLICATION_GRPC_PORT: "2008"
       GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
       USER_GRPC_ADDR: seeker:2007
@@ -160,6 +164,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
+      <<: *onlineconf-client
       HTTP_PORT: "8080"
       GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
@@ -180,6 +185,63 @@ services:
     healthcheck:
       <<: *health
       test: [CMD, healthcheck, "http://127.0.0.1:8080/api/health"]
+
+  onlineconf-init:
+    profiles: [onlineconf]
+    image: postgres:17-alpine
+    networks: [data]
+    environment:
+      ONLINECONF_ADMIN_DATABASE_URL: ${ONLINECONF_ADMIN_DATABASE_URL:-}
+    volumes:
+      - ./db/onlineconf/init.sql:/onlineconf/init.sql:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${ONLINECONF_ADMIN_DATABASE_URL:?set ONLINECONF_ADMIN_DATABASE_URL}"
+        psql -X --no-password -v ON_ERROR_STOP=1 --dbname="$$ONLINECONF_ADMIN_DATABASE_URL" -f /onlineconf/init.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  onlineconf-migrate:
+    profiles: [onlineconf]
+    build:
+      context: .
+      target: migrations
+    networks: [data]
+    environment:
+      ONLINECONF_MIGRATE_DATABASE_URL: ${ONLINECONF_MIGRATE_DATABASE_URL:-}
+    volumes:
+      - ./db/onlineconf/migrations:/onlineconf/migrations:ro
+    command:
+      - |
+        : "$${ONLINECONF_MIGRATE_DATABASE_URL:?set ONLINECONF_MIGRATE_DATABASE_URL}"
+        test "$$(psql -X --no-password --dbname="$$ONLINECONF_MIGRATE_DATABASE_URL" -Atc "SELECT current_database() = 'onlineconf' AND current_user = 'onlineconf_migrator' AND current_schema() = 'public'")" = t
+        migrate -path /onlineconf/migrations -database "$$ONLINECONF_MIGRATE_DATABASE_URL" up
+    depends_on:
+      onlineconf-init:
+        condition: service_completed_successfully
+
+  onlineconf:
+    profiles: [onlineconf]
+    build:
+      context: .
+      args: { SERVICE: onlineconf }
+    networks: [rpc, data]
+    environment:
+      ONLINECONF_ADDR: ":8081"
+      ONLINECONF_DATABASE_URL: ${ONLINECONF_DATABASE_URL:-}
+      ONLINECONF_PRODUCT_READER_DATABASE_URL: ${ONLINECONF_PRODUCT_READER_DATABASE_URL:-}
+      ONLINECONF_SNAPSHOT_SECRET: ${ONLINECONF_SNAPSHOT_SECRET:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      onlineconf-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "http://127.0.0.1:8081/health"]
 
   prometheus:
     image: prom/prometheus:v3.16.0

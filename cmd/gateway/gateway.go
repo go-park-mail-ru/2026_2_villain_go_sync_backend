@@ -16,6 +16,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/auth"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/company"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/runtimeconfig"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/seeker"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/handlers/vacancy"
 	health "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/health"
@@ -23,6 +24,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/server"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/requestid"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/runtimeconfigclient"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
@@ -30,10 +32,11 @@ import (
 
 type gateway struct {
 	http.Handler
-	connections []*grpc.ClientConn
+	connections  []*grpc.ClientConn
+	stopSettings func()
 }
 
-func buildGateway(cfg *config.GatewayConfig, opts ...grpc.DialOption) (*gateway, error) {
+func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.DialOption) (*gateway, error) {
 	verifier, err := security.NewVerifier(cfg.JWTPublicKey)
 	if err != nil {
 		return nil, fmt.Errorf("configure access token verifier: %w", err)
@@ -69,13 +72,21 @@ func buildGateway(cfg *config.GatewayConfig, opts ...grpc.DialOption) (*gateway,
 	resumeHTTP := resume.NewHandler(seekerv1.NewResumeServiceClient(seekerConn))
 	applicationHTTP := application.NewHandler(applicationv1.NewApplicationServiceClient(applicationConn))
 
+	settings, stopSettings, err := runtimeconfigclient.Start(ctx, cfg.OnlineConfURL)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("configure OnlineConf: %w", err), result.Close())
+	}
+	result.stopSettings = stopSettings
+	configHTTP := runtimeconfig.NewHandler(settings)
 	result.Handler = server.New(server.Handlers{
-		Health:   http.HandlerFunc(health.Health),
-		Register: http.HandlerFunc(authHTTP.Register),
-		Login:    http.HandlerFunc(authHTTP.Login),
-		Refresh:  http.HandlerFunc(authHTTP.Refresh),
-		Logout:   http.HandlerFunc(authHTTP.Logout),
-		Me:       http.HandlerFunc(authHTTP.Me),
+		Health:          http.HandlerFunc(health.Health),
+		RuntimeConfig:   http.HandlerFunc(configHTTP.Get),
+		OnlineConfAdmin: onlineConfAdmin(cfg.OnlineConfURL),
+		Register:        http.HandlerFunc(authHTTP.Register),
+		Login:           http.HandlerFunc(authHTTP.Login),
+		Refresh:         http.HandlerFunc(authHTTP.Refresh),
+		Logout:          http.HandlerFunc(authHTTP.Logout),
+		Me:              http.HandlerFunc(authHTTP.Me),
 
 		ListVacancies:         http.HandlerFunc(vacancyHTTP.ListVacancies),
 		GetVacancy:            http.HandlerFunc(vacancyHTTP.GetByID),
@@ -115,6 +126,9 @@ func buildGateway(cfg *config.GatewayConfig, opts ...grpc.DialOption) (*gateway,
 }
 
 func (g *gateway) Close() error {
+	if g.stopSettings != nil {
+		g.stopSettings()
+	}
 	var err error
 	for _, conn := range g.connections {
 		err = errors.Join(err, conn.Close())

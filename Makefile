@@ -1,4 +1,4 @@
-SERVICES := auth vacancy seeker application gateway healthcheck
+SERVICES := auth vacancy seeker application gateway onlineconf healthcheck
 SERVICE_COMMANDS := $(addprefix ./cmd/,$(SERVICES))
 
 COMPOSE_ENV_FILE ?= /dev/null
@@ -70,3 +70,28 @@ proto:
  		--go-grpc_out=$(PROTO_OUT) \
  		--go-grpc_opt=paths=source_relative \
  		$(PROTO_FILES)
+.PHONY: onlineconf-db-init onlineconf-migrate-up onlineconf-migrate-down onlineconf-migrate-version onlineconf-admin-bootstrap
+
+ONLINECONF_MIGRATE_BIN ?= $(MIGRATE)
+export ONLINECONF_ADMIN_DATABASE_URL ONLINECONF_MIGRATE_DATABASE_URL ONLINECONF_PRODUCT_DATABASE_URL
+export ONLINECONF_MIGRATE_BIN ONLINECONF_OWNER_USER_ID
+
+onlineconf-db-init:
+	@bash db/onlineconf/manage.sh init
+
+onlineconf-migrate-up:
+	@bash db/onlineconf/manage.sh up
+
+onlineconf-migrate-down:
+	@bash db/onlineconf/manage.sh down
+
+onlineconf-migrate-version:
+	@bash db/onlineconf/manage.sh version
+
+onlineconf-admin-bootstrap:
+	@bash db/onlineconf/manage.sh bootstrap
+
+.PHONY: onlineconf-run
+
+onlineconf-run:
+	go run ./cmd/onlineconf

@@ -11,9 +11,13 @@ type Filter struct {
 	Args []any
 }
 
-func (f *Filter) Add(predicate string, value any) {
-	f.Args = append(f.Args, value)
-	f.SQL += " AND " + fmt.Sprintf(predicate, len(f.Args))
+func (f *Filter) Add(predicate string, values ...any) {
+	positions := make([]any, len(values))
+	for i := range values {
+		positions[i] = len(f.Args) + i + 1
+	}
+	f.SQL += " AND " + fmt.Sprintf(predicate, positions...)
+	f.Args = append(f.Args, values...)
 }
 
 func (f Filter) Page(params pagination.Params, timestamp, id string, defaultDescending bool) (string, []any) {

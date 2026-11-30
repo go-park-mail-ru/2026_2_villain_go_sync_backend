@@ -67,7 +67,7 @@
                       "spec": {
                         "editorMode": "code",
                         "expr": "sum by (job, method, route) (\r\n  rate(http_server_requests_total{route!=\"GET /metrics\"}[5m])\r\n)",
-                        "legendFormat": "{{job}} {{route}}",
+                        "legendFormat": "{{job}} {{method}} {{route}}",
                         "range": true
                       }
                     },
@@ -183,7 +183,7 @@
                         "editorMode": "code",
                         "expr": "sum by (job, method, route, status) (\r\n  rate(http_server_requests_total{\r\n    status=~\"4..|5..\",\r\n    route!=\"GET /metrics\"\r\n  }[5m])\r\n)",
                         "interval": "",
-                        "legendFormat": "{{job}} {{route}} — {{status}}",
+                        "legendFormat": "{{job}} {{method}} {{route}} — {{status}}",
                         "range": true
                       }
                     },
@@ -299,7 +299,7 @@
                       "spec": {
                         "editorMode": "code",
                         "expr": "histogram_quantile(\r\n  0.95,\r\n  sum by (job, method, route) (\r\n    rate(http_server_request_duration_seconds{\r\n      route!=\"GET /metrics\"\r\n    }[5m])\r\n  )\r\n)",
-                        "legendFormat": "{{job}} {{route}}",
+                        "legendFormat": "{{job}} {{method}} {{route}}",
                         "range": true
                       }
                     },

@@ -8,7 +8,9 @@ import (
 )
 
 type Handlers struct {
-	Health http.Handler
+	Health          http.Handler
+	RuntimeConfig   http.Handler
+	OnlineConfAdmin http.Handler
 
 	Register http.Handler
 	Login    http.Handler
@@ -55,6 +57,15 @@ func New(h Handlers, protect Protect) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /api/health", h.Health)
+	runtimeConfig := protect(h.RuntimeConfig)
+	mux.HandleFunc("GET /api/runtime-config", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Add("Vary", "Cookie")
+		runtimeConfig.ServeHTTP(w, r)
+	})
+	if h.OnlineConfAdmin != nil {
+		mux.Handle("/api/onlineconf/admin/", h.OnlineConfAdmin)
+	}
 
 	mux.Handle("POST /api/register", h.Register)
 	mux.Handle("POST /api/login", h.Login)

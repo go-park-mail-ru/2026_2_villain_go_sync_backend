@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -302,6 +303,10 @@ func writeGRPCError(w http.ResponseWriter, err error, message string) {
 	case codes.Unauthenticated:
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 	case codes.PermissionDenied:
+		if status.Convert(err).Message() == apperrors.ErrFeatureDisabled.Error() {
+			httputil.WriteError(w, http.StatusForbidden, apperrors.ErrFeatureDisabled.Error())
+			return
+		}
 		httputil.WriteError(w, http.StatusForbidden, message)
 	case codes.NotFound:
 		httputil.WriteError(w, http.StatusNotFound, message)

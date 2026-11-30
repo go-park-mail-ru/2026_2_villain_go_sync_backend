@@ -273,3 +273,23 @@ func TestTokenManager_DefaultTTL(t *testing.T) {
 		})
 	}
 }
+
+func TestTokenManagerRejectsMissingExpiration(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager, err := NewTokenManager(key, time.Minute, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []TokenType{TokenTypeAccess, TokenTypeRefresh} {
+		token, err := jwt.NewWithClaims(jwt.SigningMethodRS256, Claims{UserID: 42, Role: "seeker", TokenType: kind}).SignedString(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := manager.Parse(token, kind); err == nil {
+			t.Errorf("%s token without exp was accepted", kind)
+		}
+	}
+}

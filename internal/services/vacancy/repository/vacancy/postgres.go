@@ -266,9 +266,20 @@ func (r *PostgresRepository) ListVacancies(
 		AND ($1 = ''
 			OR strpos(lower(vh.title), lower($1)) > 0
 			OR strpos(lower(ep.company_name), lower($1)) > 0)`, Args: []any{strings.TrimSpace(search)}}
-	if len(filters.CategoryIDs) > 0 {
+	if len(filters.CategoryNames) > 0 {
+		filter.Add(`EXISTS (SELECT 1 FROM vacancy_category vc JOIN category c USING (category_id)
+			WHERE vc.vacancy_id = v.vacancy_id AND (
+			    vc.category_id = ANY($%d::bigint[]) OR EXISTS (
+			        SELECT 1 FROM unnest($%d::text[]) AS names(name)
+			        WHERE lower(names.name) = lower(c.name)
+			    )
+			))`, filters.CategoryIDs, filters.CategoryNames)
+	} else if len(filters.CategoryIDs) > 0 {
 		filter.Add(`EXISTS (SELECT 1 FROM vacancy_category vc
 			WHERE vc.vacancy_id = v.vacancy_id AND vc.category_id = ANY($%d::bigint[]))`, filters.CategoryIDs)
+	}
+	if filters.EmployerID > 0 {
+		filter.Add("v.employer_id = $%d", filters.EmployerID)
 	}
 	for _, group := range []struct {
 		column string

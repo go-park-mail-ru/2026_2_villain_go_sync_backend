@@ -296,7 +296,7 @@ func testGateway(t *testing.T, cfg *config.GatewayConfig, interceptor grpc.Unary
 		go func() { _ = s.Serve(listener) }()
 		t.Cleanup(s.Stop)
 	}
-	gw, err := buildGateway(cfg, grpc.WithContextDialer(func(ctx context.Context, address string) (net.Conn, error) {
+	gw, err := buildGateway(t.Context(), cfg, grpc.WithContextDialer(func(ctx context.Context, address string) (net.Conn, error) {
 		listener := listeners[address]
 		if listener == nil {
 			return nil, errors.New("backend offline")
@@ -392,7 +392,7 @@ func TestGatewayUnavailableAndTimeout(t *testing.T) {
 
 func TestGatewayRejectsInvalidAccessTokensLocally(t *testing.T) {
 	manager, cfg := testConfig(t)
-	_, err := buildGateway(&config.GatewayConfig{GRPCTimeout: time.Second})
+	_, err := buildGateway(t.Context(), &config.GatewayConfig{GRPCTimeout: time.Second})
 	if err == nil {
 		t.Fatal("missing public key accepted")
 	}

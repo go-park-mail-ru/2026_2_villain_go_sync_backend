@@ -62,6 +62,7 @@ func (h *Handler) ListVacancies(ctx context.Context, req *vacancyv1.ListVacancie
 		CategoryIDs: req.CategoryIds, WorkFormats: req.WorkFormats, EmploymentTypes: req.EmploymentTypes,
 		WorkSchedules: req.WorkSchedules, Experience: req.ExperienceLevels, SalaryFrom: req.SalaryFrom,
 		SalaryTo: req.SalaryTo, Currency: models.Currency(req.Currency), Cities: req.Cities,
+		CategoryNames: req.CategoryNames, EmployerID: req.EmployerId,
 	}
 	if err := filters.Validate(); err != nil {
 		return nil, vacancyRPCError(err)
@@ -151,8 +152,9 @@ func (h *Handler) ListCategories(ctx context.Context, req *emptypb.Empty) (*vaca
 	protoCategories := make([]*vacancyv1.Category, 0, len(categories))
 	for _, category := range categories {
 		protoCategories = append(protoCategories, &vacancyv1.Category{
-			Id:   category.ID,
-			Name: category.Name,
+			Id:           category.ID,
+			Name:         category.Name,
+			VacancyCount: category.VacancyCount,
 		})
 	}
 	return &vacancyv1.ListCategoriesResponse{Categories: protoCategories}, nil
@@ -164,6 +166,8 @@ func vacancyRPCError(err error) error {
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, apperrors.ErrNotFound):
 		return status.Error(codes.NotFound, "vacancy not found")
+	case errors.Is(err, apperrors.ErrFeatureDisabled):
+		return status.Error(codes.PermissionDenied, apperrors.ErrFeatureDisabled.Error())
 	case errors.Is(err, apperrors.ErrForbidden):
 		return status.Error(codes.PermissionDenied, "access denied")
 	case errors.Is(err, apperrors.ErrConflict):

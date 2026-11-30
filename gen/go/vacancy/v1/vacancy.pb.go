@@ -720,6 +720,8 @@ type ListVacanciesRequest struct {
 	SalaryTo         *float64               `protobuf:"fixed64,10,opt,name=salary_to,json=salaryTo,proto3,oneof" json:"salary_to,omitempty"`
 	Currency         string                 `protobuf:"bytes,11,opt,name=currency,proto3" json:"currency,omitempty"`
 	Cities           []string               `protobuf:"bytes,12,rep,name=cities,proto3" json:"cities,omitempty"`
+	CategoryNames    []string               `protobuf:"bytes,13,rep,name=category_names,json=categoryNames,proto3" json:"category_names,omitempty"`
+	EmployerId       int64                  `protobuf:"varint,14,opt,name=employer_id,json=employerId,proto3" json:"employer_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -836,6 +838,20 @@ func (x *ListVacanciesRequest) GetCities() []string {
 		return x.Cities
 	}
 	return nil
+}
+
+func (x *ListVacanciesRequest) GetCategoryNames() []string {
+	if x != nil {
+		return x.CategoryNames
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetEmployerId() int64 {
+	if x != nil {
+		return x.EmployerId
+	}
+	return 0
 }
 
 type ListVacanciesResponse struct {
@@ -1134,6 +1150,7 @@ type Category struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	VacancyCount  int64                  `protobuf:"varint,3,opt,name=vacancy_count,json=vacancyCount,proto3" json:"vacancy_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1180,6 +1197,13 @@ func (x *Category) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *Category) GetVacancyCount() int64 {
+	if x != nil {
+		return x.VacancyCount
+	}
+	return 0
 }
 
 type Vacancy struct {
@@ -2657,7 +2681,7 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x15UpdateVacancyResponse\x12-\n" +
 	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"C\n" +
 	"\x12GetVacancyResponse\x12-\n" +
-	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"\xe7\x03\n" +
+	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"\xaf\x04\n" +
 	"\x14ListVacanciesRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x19\n" +
@@ -2672,7 +2696,10 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\tsalary_to\x18\n" +
 	" \x01(\x01H\x04R\bsalaryTo\x88\x01\x01\x12\x1a\n" +
 	"\bcurrency\x18\v \x01(\tR\bcurrency\x12\x16\n" +
-	"\x06cities\x18\f \x03(\tR\x06citiesB\b\n" +
+	"\x06cities\x18\f \x03(\tR\x06cities\x12%\n" +
+	"\x0ecategory_names\x18\r \x03(\tR\rcategoryNames\x12\x1f\n" +
+	"\vemployer_id\x18\x0e \x01(\x03R\n" +
+	"employerIdB\b\n" +
 	"\x06_limitB\t\n" +
 	"\a_cursorB\b\n" +
 	"\x06_queryB\x0e\n" +
@@ -2708,10 +2735,11 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x16ListCategoriesResponse\x124\n" +
 	"\n" +
 	"categories\x18\x01 \x03(\v2\x14.vacancy.v1.CategoryR\n" +
-	"categories\".\n" +
+	"categories\"S\n" +
 	"\bCategory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x84\f\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
+	"\rvacancy_count\x18\x03 \x01(\x03R\fvacancyCount\"\x84\f\n" +
 	"\aVacancy\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x14\n" +

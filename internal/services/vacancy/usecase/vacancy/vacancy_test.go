@@ -11,6 +11,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	vacancyUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/usecase/runtimeconfig"
 	"go.uber.org/mock/gomock"
 )
 
@@ -20,7 +21,7 @@ func setupUsecase(t *testing.T) (*vacancyUsecase.VacancyUsecase, *vacancy.MockVa
 	mockVacancyRepo := vacancy.NewMockVacancyRepository(ctrl)
 	mockUserRepo := vacancy.NewMockUserRepository(ctrl)
 
-	uc := vacancyUsecase.NewVacancyUsecase(mockVacancyRepo, mockUserRepo)
+	uc := vacancyUsecase.NewVacancyUsecase(mockVacancyRepo, mockUserRepo, runtimeconfig.New(nil))
 	return uc, mockVacancyRepo, mockUserRepo
 }
 

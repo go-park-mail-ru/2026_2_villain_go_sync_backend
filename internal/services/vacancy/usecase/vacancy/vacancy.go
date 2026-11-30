@@ -33,12 +33,14 @@ type UserRepository interface {
 type VacancyUsecase struct {
 	vacancies VacancyRepository
 	users     UserRepository
+	settings  RuntimeSettings
 }
 
-func NewVacancyUsecase(vacancies VacancyRepository, users UserRepository) *VacancyUsecase {
+func NewVacancyUsecase(vacancies VacancyRepository, users UserRepository, settings RuntimeSettings) *VacancyUsecase {
 	return &VacancyUsecase{
 		vacancies: vacancies,
 		users:     users,
+		settings:  settings,
 	}
 }
 
@@ -70,6 +72,11 @@ func (u *VacancyUsecase) Create(ctx context.Context, input dto.CreateVacancyInpu
 		return models.Vacancy{}, err
 	}
 
+	enabled, maxCategories := u.settings.VacancyRules(input.EmployerID)
+	if !enabled {
+		return models.Vacancy{}, apperrors.ErrFeatureDisabled
+	}
+
 	if err := validateVacancyText(input.Title, input.Description); err != nil {
 		return models.Vacancy{}, err
 	}
@@ -90,7 +97,7 @@ func (u *VacancyUsecase) Create(ctx context.Context, input dto.CreateVacancyInpu
 		return models.Vacancy{}, fmt.Errorf("%w: invalid currency", apperrors.ErrInvalidInput)
 	}
 
-	if err := validateCategories(input.CategoryIDs); err != nil {
+	if err := validateCategories(input.CategoryIDs, maxCategories); err != nil {
 		return models.Vacancy{}, err
 	}
 
@@ -239,7 +246,7 @@ func (u *VacancyUsecase) Update(ctx context.Context, input dto.UpdateVacancyInpu
 	}
 
 	if input.CategoryIDs != nil {
-		if err := validateCategories(*input.CategoryIDs); err != nil {
+		if err := validateCategories(*input.CategoryIDs, u.settings.VacancyMaxCategories()); err != nil {
 			return models.Vacancy{}, err
 		}
 	}

@@ -37,14 +37,18 @@ type ApplicationUsecase struct {
 	resumes      ResumeRepository
 	vacancies    VacancyRepository
 	users        UserRepository
+	settings     RuntimeSettings
 }
 
-func NewApplicationUsecase(applications ApplicationRepository, resumes ResumeRepository, vacancies VacancyRepository, users UserRepository) *ApplicationUsecase {
+func NewApplicationUsecase(applications ApplicationRepository, resumes ResumeRepository, vacancies VacancyRepository,
+	users UserRepository, settings RuntimeSettings,
+) *ApplicationUsecase {
 	return &ApplicationUsecase{
 		applications: applications,
 		resumes:      resumes,
 		vacancies:    vacancies,
 		users:        users,
+		settings:     settings,
 	}
 }
 
@@ -66,6 +70,10 @@ func (u *ApplicationUsecase) Create(
 
 	if input.VacancyID <= 0 || input.ResumeID <= 0 {
 		return models.Application{}, apperrors.ErrInvalidInput
+	}
+
+	if !u.settings.ApplicationsEnabled(input.SeekerID) {
+		return models.Application{}, apperrors.ErrFeatureDisabled
 	}
 
 	resume, err := u.resumes.GetByID(ctx, input.ResumeID)
