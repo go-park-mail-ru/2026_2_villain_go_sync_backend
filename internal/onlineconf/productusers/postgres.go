@@ -68,14 +68,19 @@ func Open(ctx context.Context, dsn string) (*Reader, error) {
 	return &Reader{pool: pool}, nil
 }
 
-func (r *Reader) Exists(ctx context.Context, userID int64) (bool, error) {
+func (r *Reader) AllExist(ctx context.Context, userIDs []int64) (bool, error) {
 	var exists bool
-	err := r.pool.QueryRow(ctx, "SELECT EXISTS (SELECT FROM public.app_user WHERE user_id = $1)", userID).Scan(&exists)
+	err := r.pool.QueryRow(ctx, `
+		SELECT NOT EXISTS (
+			SELECT FROM unnest($1::bigint[]) AS requested(user_id)
+			LEFT JOIN public.app_user AS u USING (user_id)
+			WHERE u.user_id IS NULL
+		)`, userIDs).Scan(&exists)
 	return exists, err
 }
 
 func (r *Reader) Ping(ctx context.Context) error {
-	_, err := r.Exists(ctx, 0)
+	_, err := r.AllExist(ctx, []int64{0})
 	return err
 }
 

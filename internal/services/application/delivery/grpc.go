@@ -11,6 +11,7 @@ import (
 	applicationdto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
 
 	"google.golang.org/grpc"
@@ -420,7 +421,7 @@ func toGRPCError(err error) error {
 	case errors.Is(err, apperrors.ErrConflict):
 		return grpcstatus.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, apperrors.ErrFeatureDisabled):
-		return grpcstatus.Error(codes.PermissionDenied, apperrors.ErrFeatureDisabled.Error())
+		return rpcerrors.FeatureDisabled()
 	case errors.Is(err, apperrors.ErrForbidden):
 		return grpcstatus.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, context.Canceled):

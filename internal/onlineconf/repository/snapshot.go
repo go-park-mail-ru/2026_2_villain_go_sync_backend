@@ -17,11 +17,9 @@ type SnapshotRepository struct {
 // The HTTP layer separately checks the exact envelope size.
 const snapshotBudgetQuery = `
  SELECT
-   COALESCE((SELECT sum(256 + 6 * (octet_length(k.name)::bigint + octet_length(s.name)
-     + COALESCE(octet_length(k.description), 0)) + 6 * octet_length(c.value::text)::bigint)
+   COALESCE((SELECT sum(256 + 6 * (octet_length(k.name)::bigint + octet_length(s.name)) + 6 * octet_length(c.value::text)::bigint)
      FROM public.config c JOIN public.config_key k USING (key_id) JOIN public.scope s USING (scope_id)), 0)
- + COALESCE((SELECT sum(256 + 6 * (octet_length(k.name)::bigint + octet_length(s.name)
-     + COALESCE(octet_length(k.description), 0)))
+ + COALESCE((SELECT sum(256 + 6 * (octet_length(k.name)::bigint + octet_length(s.name)))
      FROM public.feature_flag f JOIN public.config_key k USING (key_id) JOIN public.scope s USING (scope_id)), 0)
  + (SELECT count(*) * 256 FROM public.feature_flag_override)`
 
@@ -36,26 +34,31 @@ func (r SnapshotRepository) Get(ctx context.Context) (models.Snapshot, error) {
 			return apperrors.ErrDependencyUnavailable
 		}
 		var err error
-		snapshot.Configs, err = snapshotRows(ctx, tx, "SELECT "+keyColumns+", c.value"+keyFrom+
-			" JOIN public.config c ON c.key_id = k.key_id ORDER BY k.key_id", func(row rowScanner) (models.Config, error) {
-			var c models.Config
-			err := row.Scan(append(keyFields(&c.ConfigKey), &c.Value)...)
-			return c, err
+		snapshot.Configs, err = snapshotRows(ctx, tx, "SELECT s.name, k.name, c.value"+keyFrom+
+			" JOIN public.config c ON c.key_id = k.key_id ORDER BY k.key_id", func(row rowScanner) (models.SnapshotConfig, error) {
+			var config models.SnapshotConfig
+			err := row.Scan(&config.ScopeName, &config.Name, &config.Value)
+			return config, err
 		})
 		if err != nil {
 			return err
 		}
-		snapshot.Flags, err = snapshotRows(ctx, tx, "SELECT "+keyColumns+", f.enabled, f.rollout_percentage"+keyFrom+
-			" JOIN public.feature_flag f ON f.key_id = k.key_id ORDER BY k.key_id", func(row rowScanner) (models.FeatureFlag, error) {
-			var f models.FeatureFlag
-			err := row.Scan(append(keyFields(&f.ConfigKey), &f.Enabled, &f.RolloutPercentage)...)
-			return f, err
+		snapshot.Flags, err = snapshotRows(ctx, tx, "SELECT k.key_id, s.name, k.name, f.enabled, f.rollout_percentage"+keyFrom+
+			" JOIN public.feature_flag f ON f.key_id = k.key_id ORDER BY k.key_id", func(row rowScanner) (models.SnapshotFlag, error) {
+			var flag models.SnapshotFlag
+			err := row.Scan(&flag.ID, &flag.ScopeName, &flag.Name, &flag.Enabled, &flag.RolloutPercentage)
+			return flag, err
 		})
 		if err != nil {
 			return err
 		}
-		snapshot.Overrides, err = snapshotRows(ctx, tx, "SELECT "+overrideColumns+
-			" FROM public.feature_flag_override ORDER BY key_id, user_id", scanOverride)
+		snapshot.Overrides, err = snapshotRows(ctx, tx, `
+			SELECT key_id, user_id, enabled FROM public.feature_flag_override ORDER BY key_id, user_id
+		`, func(row rowScanner) (models.SnapshotOverride, error) {
+			var override models.SnapshotOverride
+			err := row.Scan(&override.KeyID, &override.UserID, &override.Enabled)
+			return override, err
+		})
 		return err
 	})
 	if err != nil {

@@ -15,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/metrics"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/requestid"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/pkg/onlineconf"
 )
 
@@ -89,7 +90,7 @@ func New(u Services, tokens *security.Verifier, snapshotSecret string, health fu
 			httputil.WriteAppErrorContext(r.Context(), w, err, adminErrorPolicy)
 			return
 		}
-		httputil.WriteLimitedOK(r.Context(), w, http.StatusOK, snapshotView(snapshot), onlineconf.MaxSnapshotBytes)
+		httputil.WriteLimitedOK(r.Context(), w, http.StatusOK, snapshot, onlineconf.MaxSnapshotBytes)
 	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
@@ -104,12 +105,14 @@ func New(u Services, tokens *security.Verifier, snapshotSecret string, health fu
 	})
 	observer := metrics.NewHTTPMetrics()
 	mux.Handle("GET /metrics", observer.Handler())
-	return middleware.RequestID(middleware.AccessLog(mux, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return middleware.RequestIDWithTrustedSource(middleware.AccessLog(mux, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
 		mux.ServeHTTP(w, r.WithContext(ctx))
-	}), observer))
+	}), observer), func(r *http.Request) string {
+		return requestid.FromProxy(r, snapshotSecret)
+	})
 }
 
 func editID(r *http.Request) (int64, error) {

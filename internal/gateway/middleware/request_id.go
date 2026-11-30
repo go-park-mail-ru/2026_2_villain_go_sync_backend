@@ -9,18 +9,27 @@ import (
 )
 
 func RequestID(next http.Handler) http.Handler {
+	return RequestIDWithTrustedSource(next, nil)
+}
+
+func RequestIDWithTrustedSource(next http.Handler, trusted func(*http.Request) string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		b := make([]byte, 16)
-		_, err := rand.Read(b)
-		if err != nil {
-			http.Error(w, "internal server error", http.StatusInternalServerError)
-			return
+		var id string
+		if trusted != nil {
+			id = trusted(r)
 		}
-		id := hex.EncodeToString(b)
+		if id == "" {
+			var b [16]byte
+			if _, err := rand.Read(b[:]); err != nil {
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+				return
+			}
+			id = hex.EncodeToString(b[:])
+		}
 
 		ctx := requestid.WithID(r.Context(), id)
 
-		w.Header().Set("X-Request-ID", id)
+		w.Header().Set(requestid.Header, id)
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

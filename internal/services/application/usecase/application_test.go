@@ -163,3 +163,17 @@ func TestUpdateStatusChecksOwnershipBeforeStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestEmployerApplicantListPropagatesRepositoryError(t *testing.T) {
+	repo := uc.NewMockApplicationRepository(gomock.NewController(t))
+	usecase := uc.NewApplicationUsecase(repo, nil, nil, nil, runtimeconfig.New(nil))
+	params := pagination.Params{Limit: 12}
+	filters := dto.ApplicantFilters{}
+	dbErr := errors.New("database unavailable")
+	repo.EXPECT().ListEmployerApplicants(gomock.Any(), int64(10), "", params, filters).Return(nil, int64(0), dbErr)
+
+	items, total, err := usecase.ListEmployerApplicants(t.Context(), 10, models.RoleEmployer, "", params, filters)
+	if !errors.Is(err, dbErr) || items != nil || total != 0 {
+		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+}

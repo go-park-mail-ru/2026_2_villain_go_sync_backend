@@ -1,6 +1,7 @@
 package httputil
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -93,7 +94,7 @@ func TestWriteAppErrorContract(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			WriteAppError(rec, tc.err, message)
+			WriteAppErrorContext(context.Background(), rec, tc.err, ErrorPolicy{InvalidInputStatus: http.StatusBadRequest, Message: message, NotFoundMessage: message, ForbiddenMessage: message, ConflictMessage: message})
 			if rec.Code != tc.status {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.status)
 			}

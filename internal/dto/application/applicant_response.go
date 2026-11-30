@@ -1,10 +1,6 @@
 package application
 
-import (
-	"time"
-
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
-)
+import "time"
 
 type ApplicantResponse struct {
 	ApplicationID   int64                       `json:"application_id"`
@@ -28,41 +24,4 @@ type ApplicantResponse struct {
 	StatusChangedAt *time.Time                  `json:"status_changed_at"`
 	StatusChangedBy *int64                      `json:"status_changed_by"`
 	ReasonCode      *string                     `json:"reason_code"`
-}
-
-func NewApplicantResponse(a models.Applicant) ApplicantResponse {
-	return ApplicantResponse{
-		ApplicationID:   a.ApplicationID,
-		CoverLetter:     a.CoverLetter,
-		AppliedAt:       a.AppliedAt,
-		CreatedAt:       a.CreatedAt,
-		UpdatedAt:       a.UpdatedAt,
-		SeekerID:        a.Seeker.SeekerID,
-		FirstName:       a.Seeker.FirstName,
-		LastName:        a.Seeker.LastName,
-		AvatarURL:       a.Seeker.AvatarURL,
-		VacancyID:       a.Vacancy.VacancyID,
-		VacancyTitle:    a.Vacancy.VacancyTitle,
-		VacancyVersion:  a.Vacancy.VacancyVersion,
-		ResumeID:        a.Resume.ResumeID,
-		ResumeTitle:     a.Resume.ResumeTitle,
-		Status:          string(a.Status.Value),
-		StatusHistoryID: a.Status.StatusHistoryID,
-		StatusHistory:   newStatusHistoryResponse(a.StatusHistory),
-		StatusComment:   a.Status.StatusComment,
-		StatusChangedAt: a.Status.StatusChangedAt,
-		StatusChangedBy: a.Status.StatusChangedBy,
-		ReasonCode:      (*string)(a.Status.ReasonCode),
-	}
-}
-
-func NewApplicantListResponse(applicants []models.Applicant) []ApplicantResponse {
-	if applicants == nil {
-		return nil
-	}
-	items := make([]ApplicantResponse, len(applicants))
-	for i, applicant := range applicants {
-		items[i] = NewApplicantResponse(applicant)
-	}
-	return items
 }

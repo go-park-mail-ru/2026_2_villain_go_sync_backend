@@ -57,15 +57,11 @@ const (
 	countEmployerApplicantsQuery = `SELECT COUNT(*)` + applicantsFrom + employerApplicantsFilter
 )
 
-type OwnerReader interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
-
 type Pool interface {
 	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
-func IsOwner(ctx context.Context, pool OwnerReader, vacancyID, employerID int64) (bool, error) {
+func isOwner(ctx context.Context, pool pgx.Tx, vacancyID, employerID int64) (bool, error) {
 	var exists bool
 	err := pool.QueryRow(ctx, vacancyOwnerQuery, vacancyID, employerID).Scan(&exists)
 	if err != nil {
@@ -74,21 +70,13 @@ func IsOwner(ctx context.Context, pool OwnerReader, vacancyID, employerID int64)
 	return exists, nil
 }
 
-func ListByVacancy(ctx context.Context, pool Pool, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, "", params, dto.ApplicantFilters{}, false, nil)
-}
-
-func ListByEmployer(ctx context.Context, pool Pool, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, "", params, dto.ApplicantFilters{}, false, nil)
-}
-
 func ListEmployerApplicants(ctx context.Context, pool Pool, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, filters, true, nil)
+	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, filters, nil)
 }
 
 func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, search, params, filters, true, func(tx pgx.Tx) error {
-		owned, err := IsOwner(ctx, tx, vacancyID, employerID)
+	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, search, params, filters, func(tx pgx.Tx) error {
+		owned, err := isOwner(ctx, tx, vacancyID, employerID)
 		if err != nil {
 			return err
 		}
@@ -99,7 +87,7 @@ func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int6
 	})
 }
 
-func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, filters dto.ApplicantFilters, includeHistory bool, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
+func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, filters dto.ApplicantFilters, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
 	filter := listquery.Filter{Args: []any{id}}
 	if search = strings.TrimSpace(search); search != "" {
 		filter.Add(applicantsSearch, search)
@@ -128,7 +116,7 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 		}
 		var err error
 		items, err = queryApplicants(ctx, tx, query+pageSQL, args...)
-		if err != nil || !includeHistory {
+		if err != nil {
 			return err
 		}
 		ids := make([]int64, len(items))

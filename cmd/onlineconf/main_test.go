@@ -115,7 +115,14 @@ func TestPostgresServiceStartAndShutdown(t *testing.T) {
 
 type workerTestUsers struct{}
 
-func (workerTestUsers) Exists(_ context.Context, userID int64) (bool, error) { return userID == 1, nil }
+func (workerTestUsers) AllExist(_ context.Context, ids []int64) (bool, error) {
+	for _, id := range ids {
+		if id != 1 {
+			return false, nil
+		}
+	}
+	return true, nil
+}
 
 func TestPostgresWorkerAppliesApprovedStage(t *testing.T) {
 	runtime := os.Getenv("ONLINECONF_TEST_DATABASE_URL")

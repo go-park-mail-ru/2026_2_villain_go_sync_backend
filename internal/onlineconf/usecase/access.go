@@ -220,15 +220,8 @@ func (u AccessUsecase) SaveGroup(ctx context.Context, actorID int64, group model
 		if group.ID != 0 && group.Revision <= 0 {
 			return models.Group{}, apperrors.ValidationError("group revision is required on update")
 		}
-		seen := make(map[int64]struct{}, len(group.MemberIDs))
-		for _, userID := range group.MemberIDs {
-			if _, duplicate := seen[userID]; duplicate {
-				continue
-			}
-			if err := requireUser(ctx, u.users, userID); err != nil {
-				return models.Group{}, err
-			}
-			seen[userID] = struct{}{}
+		if err := requireUsers(ctx, u.users, group.MemberIDs); err != nil {
+			return models.Group{}, err
 		}
 		return tx.Groups.Save(ctx, group)
 	})

@@ -30,7 +30,7 @@ docker compose --profile onlineconf up -d --build --wait
 
 Gateway сохраняет прежний адрес для внешнего прокси. Он пересылает `/api/onlineconf/admin/*` в OnlineConf при заданном `ONLINECONF_URL`. Административный API использует access-cookie и CSRF для изменений. `GET /api/runtime-config` обслуживает Gateway. Маршруты снимка, проверки здоровья и метрик OnlineConf остаются внутри стека. Prometheus опрашивает `onlineconf:8081/metrics`, Grafana показывает серии OnlineConf на общих панелях HTTP.
 
-Подробнее об административном API и расширенных функциях см. [OpenAPI](onlineconf.openapi.yaml) и [руководство по раскаткам и группам](onlineconf-advanced.md).
+Контракты описаны в [справочнике административного API](onlineconf-advanced.md) и [документации Runtime Config](runtime-config.md).
 
 ## Локальная проверка
 

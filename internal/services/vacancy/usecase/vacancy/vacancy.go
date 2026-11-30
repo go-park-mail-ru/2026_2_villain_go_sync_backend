@@ -19,9 +19,7 @@ type VacancyRepository interface {
 	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error)
 	Update(ctx context.Context, vacancy models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
-	IsOwner(ctx context.Context, vacancyID int64, employerID int64) (bool, error)
-	ListByVacancyID(ctx context.Context, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error)
-	ListByEmployerID(ctx context.Context, employerID int64, params pagination.Params) ([]models.Applicant, int64, error)
+
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
 
@@ -267,11 +265,4 @@ func (u *VacancyUsecase) Delete(ctx context.Context, vacancyID, employerID int64
 	}
 
 	return u.vacancies.Delete(ctx, vacancyID, employerID)
-}
-
-func (u *VacancyUsecase) ListEmployerApplicants(ctx context.Context, userID int64, role models.Role, params pagination.Params) ([]models.Applicant, int64, error) {
-	if !role.IsEmployer() {
-		return nil, 0, apperrors.ErrForbidden
-	}
-	return u.vacancies.ListByEmployerID(ctx, userID, params)
 }

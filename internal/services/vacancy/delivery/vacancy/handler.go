@@ -10,6 +10,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -167,7 +168,7 @@ func vacancyRPCError(err error) error {
 	case errors.Is(err, apperrors.ErrNotFound):
 		return status.Error(codes.NotFound, "vacancy not found")
 	case errors.Is(err, apperrors.ErrFeatureDisabled):
-		return status.Error(codes.PermissionDenied, apperrors.ErrFeatureDisabled.Error())
+		return rpcerrors.FeatureDisabled()
 	case errors.Is(err, apperrors.ErrForbidden):
 		return status.Error(codes.PermissionDenied, "access denied")
 	case errors.Is(err, apperrors.ErrConflict):

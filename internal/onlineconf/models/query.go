@@ -29,9 +29,29 @@ type KeyDetails struct {
 }
 
 type Snapshot struct {
-	Configs   []Config
-	Flags     []FeatureFlag
-	Overrides []FeatureFlagOverride
+	Configs   []SnapshotConfig   `json:"configs"`
+	Flags     []SnapshotFlag     `json:"flags"`
+	Overrides []SnapshotOverride `json:"overrides"`
+}
+
+type SnapshotConfig struct {
+	ScopeName string          `json:"scope_name"`
+	Name      string          `json:"name"`
+	Value     json.RawMessage `json:"value"`
+}
+
+type SnapshotFlag struct {
+	ID                int64  `json:"id"`
+	ScopeName         string `json:"scope_name"`
+	Name              string `json:"name"`
+	Enabled           bool   `json:"enabled"`
+	RolloutPercentage int16  `json:"rollout_percentage"`
+}
+
+type SnapshotOverride struct {
+	KeyID   int64 `json:"key_id"`
+	UserID  int64 `json:"user_id"`
+	Enabled bool  `json:"enabled"`
 }
 
 type PageRequest struct {

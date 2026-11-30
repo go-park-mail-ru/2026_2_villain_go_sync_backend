@@ -374,16 +374,16 @@ func TestPostgresSnapshotIsCompleteAndConsistent(t *testing.T) {
 	})
 	check := func(snapshot models.Snapshot, enabled bool, value string, count int) {
 		t.Helper()
-		var gotConfig *models.Config
-		var flags []models.FeatureFlag
-		var overrides []models.FeatureFlagOverride
+		var gotConfig *models.SnapshotConfig
+		var flags []models.SnapshotFlag
+		var overrides []models.SnapshotOverride
 		for i, item := range snapshot.Configs {
-			if item.ID == config.ID {
+			if item.ScopeName == scope.Name && item.Name == config.Name {
 				gotConfig = &snapshot.Configs[i]
 			}
 		}
 		for _, item := range snapshot.Flags {
-			if item.ScopeID == scope.ID {
+			if item.ScopeName == scope.Name {
 				flags = append(flags, item)
 			}
 		}

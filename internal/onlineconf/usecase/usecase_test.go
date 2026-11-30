@@ -68,4 +68,4 @@ func requireError(t *testing.T, got, want error) {
 
 type fixtureUsers struct{}
 
-func (fixtureUsers) Exists(context.Context, int64) (bool, error) { return true, nil }
+func (fixtureUsers) AllExist(context.Context, []int64) (bool, error) { return true, nil }

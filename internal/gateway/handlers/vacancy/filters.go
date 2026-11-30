@@ -26,9 +26,9 @@ func catalogFilters(values url.Values, request *pb.ListVacanciesRequest) error {
 		request.EmployerId = id
 	}
 	for _, raw := range values["category_id"] {
-		id, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || id <= 0 {
-			return apperrors.ValidationError("invalid category_id")
+		id, err := httputil.PositiveID(raw, "category_id")
+		if err != nil {
+			return err
 		}
 		request.CategoryIds = append(request.CategoryIds, id)
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	applicationv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
@@ -72,7 +73,8 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 	resumeHTTP := resume.NewHandler(seekerv1.NewResumeServiceClient(seekerConn))
 	applicationHTTP := application.NewHandler(applicationv1.NewApplicationServiceClient(applicationConn))
 
-	settings, stopSettings, err := runtimeconfigclient.Start(ctx, cfg.OnlineConfURL)
+	snapshotSecret := os.Getenv("ONLINECONF_SNAPSHOT_SECRET")
+	settings, stopSettings, err := runtimeconfigclient.Start(ctx, cfg.OnlineConfURL, snapshotSecret)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("configure OnlineConf: %w", err), result.Close())
 	}
@@ -81,7 +83,7 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 	result.Handler = server.New(server.Handlers{
 		Health:          http.HandlerFunc(health.Health),
 		RuntimeConfig:   http.HandlerFunc(configHTTP.Get),
-		OnlineConfAdmin: onlineConfAdmin(cfg.OnlineConfURL),
+		OnlineConfAdmin: onlineConfAdmin(cfg.OnlineConfURL, snapshotSecret),
 		Register:        http.HandlerFunc(authHTTP.Register),
 		Login:           http.HandlerFunc(authHTTP.Login),
 		Refresh:         http.HandlerFunc(authHTTP.Refresh),

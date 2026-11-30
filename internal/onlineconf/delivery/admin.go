@@ -248,7 +248,7 @@ func (h handler) evaluate(r *http.Request, actor int64) (any, error) {
 		return nil, err
 	}
 	result, err := h.usecases.Flags.Evaluate(r.Context(), actor, id, userID)
-	return evaluationDTO(result), err
+	return result, err
 }
 
 func (h handler) listHistory(r *http.Request, actor int64) (any, error) {

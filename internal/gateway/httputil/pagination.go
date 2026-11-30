@@ -37,12 +37,3 @@ func ReadPagination(w http.ResponseWriter, r *http.Request) (pagination.Params, 
 	}
 	return params, true
 }
-
-func WritePage[T any](w http.ResponseWriter, items []T, limit int, total int64, position func(T) pagination.Cursor) {
-	page, err := pagination.NewPage(items, limit, total, position)
-	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	WriteOK(w, http.StatusOK, page)
-}

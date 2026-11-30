@@ -64,12 +64,6 @@ type ErrorPolicy struct {
 	ConflictMessage       string
 }
 
-func WriteAppError(w http.ResponseWriter, err error, msg string) {
-	WriteAppErrorContext(context.Background(), w, err, ErrorPolicy{
-		InvalidInputStatus: http.StatusBadRequest, Message: msg, NotFoundMessage: msg, ForbiddenMessage: msg, ConflictMessage: msg,
-	})
-}
-
 func WriteAppErrorContext(ctx context.Context, w http.ResponseWriter, err error, policy ErrorPolicy) {
 	var maxErr *http.MaxBytesError
 	var bad BadRequest

@@ -14,6 +14,7 @@ import (
 
 	apppb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
 	vacancypb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/requestid"
 	deliveryapplication "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/delivery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/application/usecase"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
@@ -106,12 +107,13 @@ func assertPublicConfig(t *testing.T, current frontendConfig, categories int, ap
 
 func TestOnlineConfUpdatesProductRoutesWithoutRestart(t *testing.T) {
 	var allow atomic.Bool
-	var adminForwarded atomic.Bool
+	adminForwarded := make(chan string, 1)
 	snapshotServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/onlineconf/admin/me" {
 			cookie, err := r.Cookie("access_token")
 			if err == nil && cookie.Value != "" && r.Header.Get("Authorization") == "" {
-				adminForwarded.Store(true)
+				adminForwarded <- requestid.FromProxy(r, fixtureSecret)
+				w.Header().Set(requestid.Header, r.Header.Get(requestid.Header))
 			}
 			w.WriteHeader(http.StatusForbidden)
 			return
@@ -188,8 +190,20 @@ func TestOnlineConfUpdatesProductRoutesWithoutRestart(t *testing.T) {
 	seekerToken := accessToken(t, tokens, seekerID, models.RoleSeeker)
 	otherToken := accessToken(t, tokens, 43, models.RoleSeeker)
 
-	requireStatus(t, productRequest(handler, "GET", "/api/onlineconf/admin/me", "", seekerToken), http.StatusForbidden)
-	if !adminForwarded.Load() {
+	const forged = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	adminRequest := httptest.NewRequest(http.MethodGet, "/api/onlineconf/admin/me", nil)
+	adminRequest.AddCookie(&http.Cookie{Name: "access_token", Value: seekerToken})
+	adminRequest.Header.Set(requestid.Header, forged)
+	adminResponse := httptest.NewRecorder()
+	handler.ServeHTTP(adminResponse, adminRequest)
+	requireStatus(t, adminResponse, http.StatusForbidden)
+	select {
+	case forwarded := <-adminForwarded:
+		ids := adminResponse.Header().Values(requestid.Header)
+		if len(ids) != 1 || forwarded == "" || forwarded == forged || ids[0] != forwarded {
+			t.Fatalf("upstream request ID %q, response IDs %v", forwarded, ids)
+		}
+	default:
 		t.Fatal("admin request did not reach OnlineConf with the access cookie")
 	}
 	requireStatus(t, productRequest(handler, "GET", "/internal/onlineconf/snapshot", "", seekerToken), http.StatusNotFound)

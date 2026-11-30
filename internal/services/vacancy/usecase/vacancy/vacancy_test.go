@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	vacancyUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
@@ -23,53 +22,6 @@ func setupUsecase(t *testing.T) (*vacancyUsecase.VacancyUsecase, *vacancy.MockVa
 
 	uc := vacancyUsecase.NewVacancyUsecase(mockVacancyRepo, mockUserRepo, runtimeconfig.New(nil))
 	return uc, mockVacancyRepo, mockUserRepo
-}
-
-func TestVacancyUsecase_ListApplicants_NotEmployer(t *testing.T) {
-	uc, _, _ := setupUsecase(t)
-
-	_, _, err := uc.ListApplicants(context.Background(), 10, models.RoleSeeker, 1, pagination.Params{Limit: 5})
-
-	if !errors.Is(err, apperrors.ErrForbidden) {
-		t.Errorf("expected ErrForbidden, got %v", err)
-	}
-}
-
-func TestVacancyUsecase_ListApplicants_NotOwner(t *testing.T) {
-	uc, mockVacancyRepo, _ := setupUsecase(t)
-
-	mockVacancyRepo.EXPECT().
-		IsOwner(gomock.Any(), int64(1), int64(10)).
-		Return(false, nil)
-
-	_, _, err := uc.ListApplicants(context.Background(), 10, models.RoleEmployer, 1, pagination.Params{Limit: 5})
-
-	if !errors.Is(err, apperrors.ErrForbidden) {
-		t.Errorf("expected ErrForbidden, got %v", err)
-	}
-}
-
-func TestVacancyUsecase_ListApplicants_Success(t *testing.T) {
-	uc, mockVacancyRepo, _ := setupUsecase(t)
-
-	mockVacancyRepo.EXPECT().
-		IsOwner(gomock.Any(), int64(1), int64(10)).
-		Return(true, nil)
-	mockVacancyRepo.EXPECT().
-		ListByVacancyID(gomock.Any(), int64(1), pagination.Params{Limit: 5}).
-		Return([]models.Applicant{{Seeker: models.ApplicantSeeker{FirstName: "Ivan"}}}, int64(6), nil)
-
-	res, total, err := uc.ListApplicants(context.Background(), 10, models.RoleEmployer, 1, pagination.Params{Limit: 5})
-
-	if total != 6 {
-		t.Errorf("total = %d, want 6", total)
-	}
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(res) != 1 {
-		t.Errorf("expected 1 applicant, got %d", len(res))
-	}
 }
 
 func TestVacancyUsecase_Create_NotEmployer(t *testing.T) {

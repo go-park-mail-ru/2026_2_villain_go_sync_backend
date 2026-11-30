@@ -62,7 +62,7 @@ func run(ctx context.Context) error {
 	defer pool.Close()
 	loggingPool := postgres.NewLoggingPool(pool)
 
-	settings, stopSettings, err := runtimeconfigclient.Start(ctx, os.Getenv("ONLINECONF_URL"))
+	settings, stopSettings, err := runtimeconfigclient.Start(ctx, os.Getenv("ONLINECONF_URL"), os.Getenv("ONLINECONF_SNAPSHOT_SECRET"))
 	if err != nil {
 		return fmt.Errorf("configure OnlineConf: %w", err)
 	}

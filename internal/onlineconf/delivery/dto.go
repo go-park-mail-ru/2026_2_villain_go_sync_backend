@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/models"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/pkg/onlineconf"
 )
 
 type field[T any] struct {
@@ -173,21 +172,4 @@ func mapItems[T, R any](items []T, convert func(T) R) []R {
 		result[i] = convert(item)
 	}
 	return result
-}
-
-type snapshotDTO struct {
-	Configs   []configDTO   `json:"configs"`
-	Flags     []flagDTO     `json:"flags"`
-	Overrides []overrideDTO `json:"overrides"`
-}
-
-func snapshotView(s models.Snapshot) snapshotDTO {
-	return snapshotDTO{mapItems(s.Configs, configView), mapItems(s.Flags, flagView), mapItems(s.Overrides, overrideView)}
-}
-
-type evaluationDTO struct {
-	Enabled           bool              `json:"enabled"`
-	Reason            onlineconf.Reason `json:"reason"`
-	RolloutPercentage int16             `json:"rollout_percentage"`
-	Bucket            *uint8            `json:"bucket,omitempty"`
 }

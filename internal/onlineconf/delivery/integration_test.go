@@ -36,7 +36,7 @@ func decodeData[T any](t *testing.T, raw json.RawMessage) T {
 
 type failureReader struct{}
 
-func (failureReader) Exists(context.Context, int64) (bool, error) {
+func (failureReader) AllExist(context.Context, []int64) (bool, error) {
 	return false, errors.New("private product PG connection failure")
 }
 
@@ -210,6 +210,25 @@ func TestPostgresHTTP(t *testing.T) {
 		if len(snap) != 3 || snap["flags"] == nil || snap["configs"] == nil || string(snap["overrides"]) != "[]" {
 			t.Fatalf("snapshot = %+v", snap)
 		}
+		for list, fields := range map[string][]string{
+			"configs": {"scope_name", "name", "value"},
+			"flags":   {"id", "scope_name", "name", "enabled", "rollout_percentage"},
+		} {
+			items := decodeData[[]map[string]json.RawMessage](t, snap[list])
+			if len(items) == 0 {
+				t.Fatalf("expected fixture in snapshot %s", list)
+			}
+			for _, item := range items {
+				if len(item) != len(fields) {
+					t.Fatalf("excess fields in snapshot %s: %v", list, item)
+				}
+				for _, field := range fields {
+					if item[field] == nil {
+						t.Fatalf("missing snapshot %s field %s", list, field)
+					}
+				}
+			}
+		}
 		request(t, h, "GET", "/health", "", "", "", "", 200)
 
 		history := decodeData[struct {
@@ -249,7 +268,9 @@ func verifyAdvancedHTTP(t *testing.T, u usecase.Usecases,
 	flagPath := fmt.Sprintf("/flags/%d", flagID)
 	rolloutPath := flagPath + "/rollout"
 	configPath := fmt.Sprintf("/configs/%d", configID)
-	group := decodeData[models.Group](t, do("POST", "/groups", `{"name":"Reviewers","member_ids":[3]}`, owner, 201))
+	do("POST", "/groups", `{"name":"Unknown member","member_ids":[3,999999]}`, owner, 422)
+	do("POST", "/groups", `{"name":"Invalid member","member_ids":[3,0]}`, owner, 422)
+	group := decodeData[models.Group](t, do("POST", "/groups", `{"name":"Reviewers","member_ids":[3,3]}`, owner, 201))
 	groupPath := fmt.Sprintf("/groups/%d", group.ID)
 	do("GET", "/grants", "", admin, 403)
 	do("GET", "/me", "", member, 403)

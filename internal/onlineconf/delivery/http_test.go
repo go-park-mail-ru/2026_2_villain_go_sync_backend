@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/usecase"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/requestid"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	productmodels "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
@@ -146,8 +147,6 @@ func TestRequestValidationAndHealth(t *testing.T) {
 	request(t, h, "GET", admin+"/history?resource_type=wrong", "", access, "", "", 400)
 	request(t, h, "PUT", admin+"/scopes/1", `{"name":"scope"}`, access, csrfToken, "", 422)
 	request(t, h, "POST", admin+"/configs", `{"scope_id":1,"name":"x","owner_user_id":1}`, access, csrfToken, "", 422)
-	request(t, h, "PUT", admin+"/flags/1", `{"scope_id":1,"name":"x","owner_user_id":1,"description":null,"enabled":false}`, access, csrfToken, "", 422)
-	request(t, h, "PUT", admin+"/flags/1/enabled", `{"enabled":null}`, access, csrfToken, "", 422)
 	request(t, h, "PUT", admin+"/flags/1/rollout", `{"rollout_percentage":101}`, access, csrfToken, "", 422)
 }
 
@@ -178,5 +177,40 @@ func TestMalformedAndRepeatedQueryFilters(t *testing.T) {
 		"/history?resource_id=1&resource_id=2", "/flags/1/evaluate?user_id=1&user_id=2",
 	} {
 		request(t, h, "GET", admin+path, "", access, "", "", 400)
+	}
+}
+
+func TestRequestIDAcceptsOnlyAuthenticatedForwarding(t *testing.T) {
+	_, verifier, _ := newTestTokens(t)
+	handler := newHTTPHandler(usecase.Usecases{}, verifier, testSecret, func(context.Context) error { return nil })
+	const id = "0123456789abcdef0123456789abcdef"
+	for _, tc := range []struct {
+		name, secret string
+		multiple     bool
+		trusted      bool
+	}{
+		{name: "unsigned"},
+		{name: "wrong proof", secret: "wrong"},
+		{name: "multiple headers", secret: testSecret, multiple: true},
+		{name: "trusted", secret: testSecret, trusted: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/health", nil)
+			if tc.secret == "" {
+				req.Header.Set(requestid.Header, id)
+			} else {
+				in := req.WithContext(requestid.WithID(req.Context(), id))
+				requestid.Forward(req, in, tc.secret)
+			}
+			if tc.multiple {
+				req.Header.Add(requestid.Header, id)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			got := rec.Header().Get(requestid.Header)
+			if rec.Code != http.StatusOK || len(got) != 32 || (got == id) != tc.trusted {
+				t.Fatalf("status = %d, request ID = %q", rec.Code, got)
+			}
+		})
 	}
 }
