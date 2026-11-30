@@ -200,6 +200,9 @@ message GetResumeResponse {
 
 message ListResumesRequest {
   int64 seeker_id = 1;
+  string query = 2;
+  string updated = 3;
+  string sort = 4;
 }
 
 message ListResumesResponse {

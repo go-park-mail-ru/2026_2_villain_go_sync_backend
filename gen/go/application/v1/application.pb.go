@@ -540,6 +540,9 @@ type ListSeekerApplicationsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	StatusGroup   string                 `protobuf:"bytes,4,opt,name=status_group,json=statusGroup,proto3" json:"status_group,omitempty"`
+	Sort          string                 `protobuf:"bytes,5,opt,name=sort,proto3" json:"sort,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -584,6 +587,27 @@ func (x *ListSeekerApplicationsRequest) GetLimit() int32 {
 func (x *ListSeekerApplicationsRequest) GetCursor() string {
 	if x != nil && x.Cursor != nil {
 		return *x.Cursor
+	}
+	return ""
+}
+
+func (x *ListSeekerApplicationsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ListSeekerApplicationsRequest) GetStatusGroup() string {
+	if x != nil {
+		return x.StatusGroup
+	}
+	return ""
+}
+
+func (x *ListSeekerApplicationsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
 	}
 	return ""
 }
@@ -650,6 +674,7 @@ type SeekerApplication struct {
 	Vacancy       *ApplicationVacancyInfo `protobuf:"bytes,6,opt,name=vacancy,proto3" json:"vacancy,omitempty"`
 	Resume        *ApplicationResumeInfo  `protobuf:"bytes,7,opt,name=resume,proto3" json:"resume,omitempty"`
 	Status        *ApplicationStatus      `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	StatusHistory []*ApplicationStatus    `protobuf:"bytes,9,rep,name=status_history,json=statusHistory,proto3" json:"status_history,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -736,6 +761,13 @@ func (x *SeekerApplication) GetResume() *ApplicationResumeInfo {
 func (x *SeekerApplication) GetStatus() *ApplicationStatus {
 	if x != nil {
 		return x.Status
+	}
+	return nil
+}
+
+func (x *SeekerApplication) GetStatusHistory() []*ApplicationStatus {
+	if x != nil {
+		return x.StatusHistory
 	}
 	return nil
 }
@@ -925,6 +957,9 @@ type ListEmployerApplicantsRequest struct {
 	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
 	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	VacancyId     *int64                 `protobuf:"varint,4,opt,name=vacancy_id,json=vacancyId,proto3,oneof" json:"vacancy_id,omitempty"`
+	AppliedFrom   string                 `protobuf:"bytes,5,opt,name=applied_from,json=appliedFrom,proto3" json:"applied_from,omitempty"`
+	AppliedTo     string                 `protobuf:"bytes,6,opt,name=applied_to,json=appliedTo,proto3" json:"applied_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -980,12 +1015,35 @@ func (x *ListEmployerApplicantsRequest) GetQuery() string {
 	return ""
 }
 
+func (x *ListEmployerApplicantsRequest) GetVacancyId() int64 {
+	if x != nil && x.VacancyId != nil {
+		return *x.VacancyId
+	}
+	return 0
+}
+
+func (x *ListEmployerApplicantsRequest) GetAppliedFrom() string {
+	if x != nil {
+		return x.AppliedFrom
+	}
+	return ""
+}
+
+func (x *ListEmployerApplicantsRequest) GetAppliedTo() string {
+	if x != nil {
+		return x.AppliedTo
+	}
+	return ""
+}
+
 type ListVacancyApplicantsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId     int64                  `protobuf:"varint,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
 	Limit         *int32                 `protobuf:"varint,2,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,3,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
 	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"`
+	AppliedFrom   string                 `protobuf:"bytes,5,opt,name=applied_from,json=appliedFrom,proto3" json:"applied_from,omitempty"`
+	AppliedTo     string                 `protobuf:"bytes,6,opt,name=applied_to,json=appliedTo,proto3" json:"applied_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1044,6 +1102,20 @@ func (x *ListVacancyApplicantsRequest) GetCursor() string {
 func (x *ListVacancyApplicantsRequest) GetQuery() string {
 	if x != nil {
 		return x.Query
+	}
+	return ""
+}
+
+func (x *ListVacancyApplicantsRequest) GetAppliedFrom() string {
+	if x != nil {
+		return x.AppliedFrom
+	}
+	return ""
+}
+
+func (x *ListVacancyApplicantsRequest) GetAppliedTo() string {
+	if x != nil {
+		return x.AppliedTo
 	}
 	return ""
 }
@@ -1116,6 +1188,7 @@ type Applicant struct {
 	Status          *ApplicationStatus      `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
 	StatusHistoryId *int64                  `protobuf:"varint,13,opt,name=status_history_id,json=statusHistoryId,proto3,oneof" json:"status_history_id,omitempty"`
 	StatusChangedBy *int64                  `protobuf:"varint,14,opt,name=status_changed_by,json=statusChangedBy,proto3,oneof" json:"status_changed_by,omitempty"`
+	StatusHistory   []*ApplicationStatus    `protobuf:"bytes,15,rep,name=status_history,json=statusHistory,proto3" json:"status_history,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1248,6 +1321,13 @@ func (x *Applicant) GetStatusChangedBy() int64 {
 	return 0
 }
 
+func (x *Applicant) GetStatusHistory() []*ApplicationStatus {
+	if x != nil {
+		return x.StatusHistory
+	}
+	return nil
+}
+
 var File_application_v1_application_proto protoreflect.FileDescriptor
 
 const file_application_v1_application_proto_rawDesc = "" +
@@ -1293,16 +1373,19 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\b_comment\"\x83\x01\n" +
 	"\x1fUpdateApplicationStatusResponse\x12%\n" +
 	"\x0eapplication_id\x18\x01 \x01(\x03R\rapplicationId\x129\n" +
-	"\x06status\x18\x02 \x01(\v2!.application.v1.ApplicationStatusR\x06status\"]\n" +
+	"\x06status\x18\x02 \x01(\v2!.application.v1.ApplicationStatusR\x06status\"\xaa\x01\n" +
 	"\x1dListSeekerApplicationsRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01B\t\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x00R\x06cursor\x88\x01\x01\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12!\n" +
+	"\fstatus_group\x18\x04 \x01(\tR\vstatusGroup\x12\x12\n" +
+	"\x04sort\x18\x05 \x01(\tR\x04sortB\t\n" +
 	"\a_cursor\"\xa3\x01\n" +
 	"\x1eListSeekerApplicationsResponse\x12E\n" +
 	"\fapplications\x18\x01 \x03(\v2!.application.v1.SeekerApplicationR\fapplications\x12:\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1a.application.v1.PaginationR\n" +
-	"pagination\"\xab\x03\n" +
+	"pagination\"\xf5\x03\n" +
 	"\x11SeekerApplication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tseeker_id\x18\x02 \x01(\x03R\bseekerId\x12&\n" +
@@ -1313,7 +1396,8 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"updated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12@\n" +
 	"\avacancy\x18\x06 \x01(\v2&.application.v1.ApplicationVacancyInfoR\avacancy\x12=\n" +
 	"\x06resume\x18\a \x01(\v2%.application.v1.ApplicationResumeInfoR\x06resume\x129\n" +
-	"\x06status\x18\b \x01(\v2!.application.v1.ApplicationStatusR\x06statusB\x0f\n" +
+	"\x06status\x18\b \x01(\v2!.application.v1.ApplicationStatusR\x06status\x12H\n" +
+	"\x0estatus_history\x18\t \x03(\v2!.application.v1.ApplicationStatusR\rstatusHistoryB\x0f\n" +
 	"\r_cover_letter\"\xa8\x01\n" +
 	"\x16ApplicationVacancyInfo\x12\x1d\n" +
 	"\n" +
@@ -1332,26 +1416,35 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12$\n" +
 	"\vnext_cursor\x18\x03 \x01(\tH\x00R\n" +
 	"nextCursor\x88\x01\x01B\x0e\n" +
-	"\f_next_cursor\"\x82\x01\n" +
+	"\f_next_cursor\"\xf7\x01\n" +
 	"\x1dListEmployerApplicantsRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x14\n" +
-	"\x05query\x18\x03 \x01(\tR\x05queryB\b\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12\"\n" +
+	"\n" +
+	"vacancy_id\x18\x04 \x01(\x03H\x02R\tvacancyId\x88\x01\x01\x12!\n" +
+	"\fapplied_from\x18\x05 \x01(\tR\vappliedFrom\x12\x1d\n" +
+	"\n" +
+	"applied_to\x18\x06 \x01(\tR\tappliedToB\b\n" +
 	"\x06_limitB\t\n" +
-	"\a_cursor\"\xa0\x01\n" +
+	"\a_cursorB\r\n" +
+	"\v_vacancy_id\"\xe2\x01\n" +
 	"\x1cListVacancyApplicantsRequest\x12\x1d\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\x12\x19\n" +
 	"\x05limit\x18\x02 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
 	"\x06cursor\x18\x03 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x14\n" +
-	"\x05query\x18\x04 \x01(\tR\x05queryB\b\n" +
+	"\x05query\x18\x04 \x01(\tR\x05query\x12!\n" +
+	"\fapplied_from\x18\x05 \x01(\tR\vappliedFrom\x12\x1d\n" +
+	"\n" +
+	"applied_to\x18\x06 \x01(\tR\tappliedToB\b\n" +
 	"\x06_limitB\t\n" +
 	"\a_cursor\"\x85\x01\n" +
 	"\x16ListApplicantsResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.application.v1.ApplicantR\x05items\x12:\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1a.application.v1.PaginationR\n" +
-	"pagination\"\xf2\x05\n" +
+	"pagination\"\xbc\x06\n" +
 	"\tApplicant\x12%\n" +
 	"\x0eapplication_id\x18\x01 \x01(\x03R\rapplicationId\x12&\n" +
 	"\fcover_letter\x18\x02 \x01(\tH\x00R\vcoverLetter\x88\x01\x01\x129\n" +
@@ -1372,7 +1465,8 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\x06resume\x18\v \x01(\v2%.application.v1.ApplicationResumeInfoR\x06resume\x129\n" +
 	"\x06status\x18\f \x01(\v2!.application.v1.ApplicationStatusR\x06status\x12/\n" +
 	"\x11status_history_id\x18\r \x01(\x03H\x02R\x0fstatusHistoryId\x88\x01\x01\x12/\n" +
-	"\x11status_changed_by\x18\x0e \x01(\x03H\x03R\x0fstatusChangedBy\x88\x01\x01B\x0f\n" +
+	"\x11status_changed_by\x18\x0e \x01(\x03H\x03R\x0fstatusChangedBy\x88\x01\x01\x12H\n" +
+	"\x0estatus_history\x18\x0f \x03(\v2!.application.v1.ApplicationStatusR\rstatusHistoryB\x0f\n" +
 	"\r_cover_letterB\r\n" +
 	"\v_avatar_urlB\x14\n" +
 	"\x12_status_history_idB\x14\n" +
@@ -1452,29 +1546,31 @@ var file_application_v1_application_proto_depIdxs = []int32{
 	11, // 13: application.v1.SeekerApplication.vacancy:type_name -> application.v1.ApplicationVacancyInfo
 	12, // 14: application.v1.SeekerApplication.resume:type_name -> application.v1.ApplicationResumeInfo
 	2,  // 15: application.v1.SeekerApplication.status:type_name -> application.v1.ApplicationStatus
-	17, // 16: application.v1.ListApplicantsResponse.items:type_name -> application.v1.Applicant
-	13, // 17: application.v1.ListApplicantsResponse.pagination:type_name -> application.v1.Pagination
-	18, // 18: application.v1.Applicant.applied_at:type_name -> google.protobuf.Timestamp
-	18, // 19: application.v1.Applicant.created_at:type_name -> google.protobuf.Timestamp
-	18, // 20: application.v1.Applicant.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 21: application.v1.Applicant.vacancy:type_name -> application.v1.ApplicationVacancyInfo
-	12, // 22: application.v1.Applicant.resume:type_name -> application.v1.ApplicationResumeInfo
-	2,  // 23: application.v1.Applicant.status:type_name -> application.v1.ApplicationStatus
-	3,  // 24: application.v1.ApplicationService.CreateApplication:input_type -> application.v1.CreateApplicationRequest
-	6,  // 25: application.v1.ApplicationService.UpdateApplicationStatus:input_type -> application.v1.UpdateApplicationStatusRequest
-	8,  // 26: application.v1.ApplicationService.ListSeekerApplications:input_type -> application.v1.ListSeekerApplicationsRequest
-	14, // 27: application.v1.ApplicationService.ListEmployerApplicants:input_type -> application.v1.ListEmployerApplicantsRequest
-	15, // 28: application.v1.ApplicationService.ListVacancyApplicants:input_type -> application.v1.ListVacancyApplicantsRequest
-	4,  // 29: application.v1.ApplicationService.CreateApplication:output_type -> application.v1.CreateApplicationResponse
-	7,  // 30: application.v1.ApplicationService.UpdateApplicationStatus:output_type -> application.v1.UpdateApplicationStatusResponse
-	9,  // 31: application.v1.ApplicationService.ListSeekerApplications:output_type -> application.v1.ListSeekerApplicationsResponse
-	16, // 32: application.v1.ApplicationService.ListEmployerApplicants:output_type -> application.v1.ListApplicantsResponse
-	16, // 33: application.v1.ApplicationService.ListVacancyApplicants:output_type -> application.v1.ListApplicantsResponse
-	29, // [29:34] is the sub-list for method output_type
-	24, // [24:29] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	2,  // 16: application.v1.SeekerApplication.status_history:type_name -> application.v1.ApplicationStatus
+	17, // 17: application.v1.ListApplicantsResponse.items:type_name -> application.v1.Applicant
+	13, // 18: application.v1.ListApplicantsResponse.pagination:type_name -> application.v1.Pagination
+	18, // 19: application.v1.Applicant.applied_at:type_name -> google.protobuf.Timestamp
+	18, // 20: application.v1.Applicant.created_at:type_name -> google.protobuf.Timestamp
+	18, // 21: application.v1.Applicant.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 22: application.v1.Applicant.vacancy:type_name -> application.v1.ApplicationVacancyInfo
+	12, // 23: application.v1.Applicant.resume:type_name -> application.v1.ApplicationResumeInfo
+	2,  // 24: application.v1.Applicant.status:type_name -> application.v1.ApplicationStatus
+	2,  // 25: application.v1.Applicant.status_history:type_name -> application.v1.ApplicationStatus
+	3,  // 26: application.v1.ApplicationService.CreateApplication:input_type -> application.v1.CreateApplicationRequest
+	6,  // 27: application.v1.ApplicationService.UpdateApplicationStatus:input_type -> application.v1.UpdateApplicationStatusRequest
+	8,  // 28: application.v1.ApplicationService.ListSeekerApplications:input_type -> application.v1.ListSeekerApplicationsRequest
+	14, // 29: application.v1.ApplicationService.ListEmployerApplicants:input_type -> application.v1.ListEmployerApplicantsRequest
+	15, // 30: application.v1.ApplicationService.ListVacancyApplicants:input_type -> application.v1.ListVacancyApplicantsRequest
+	4,  // 31: application.v1.ApplicationService.CreateApplication:output_type -> application.v1.CreateApplicationResponse
+	7,  // 32: application.v1.ApplicationService.UpdateApplicationStatus:output_type -> application.v1.UpdateApplicationStatusResponse
+	9,  // 33: application.v1.ApplicationService.ListSeekerApplications:output_type -> application.v1.ListSeekerApplicationsResponse
+	16, // 34: application.v1.ApplicationService.ListEmployerApplicants:output_type -> application.v1.ListApplicantsResponse
+	16, // 35: application.v1.ApplicationService.ListVacancyApplicants:output_type -> application.v1.ListApplicantsResponse
+	31, // [31:36] is the sub-list for method output_type
+	26, // [26:31] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_application_v1_application_proto_init() }

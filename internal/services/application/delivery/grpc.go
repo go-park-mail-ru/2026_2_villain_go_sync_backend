@@ -25,11 +25,11 @@ const (
 )
 
 type ApplicationUsecase interface {
-	ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, query string, params pagination.Params) ([]models.Applicant, int64, error)
-	ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, query string, params pagination.Params) ([]models.Applicant, int64, error)
+	ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, query string, params pagination.Params, filters applicationdto.ApplicantFilters) ([]models.Applicant, int64, error)
+	ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, query string, params pagination.Params, filters applicationdto.ApplicantFilters) ([]models.Applicant, int64, error)
 	Create(ctx context.Context, input applicationdto.CreateApplicationInput) (models.Application, error)
 	UpdateStatus(ctx context.Context, role models.Role, input applicationdto.UpdateStatusInput) (models.ApplicationStatusUpdate, error)
-	ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params) ([]models.SeekerApplication, int64, error)
+	ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params, filters applicationdto.SeekerFilters) ([]models.SeekerApplication, int64, error)
 }
 
 type Server struct {
@@ -154,12 +154,20 @@ func (s *Server) ListSeekerApplications(
 	if err != nil {
 		return nil, grpcstatus.Error(codes.InvalidArgument, err.Error())
 	}
-	applications, total, err := s.usecase.ListBySeeker(ctx, seekerID, role, params.WithLookahead())
+	if err := params.SetSort(req.Sort); err != nil {
+		return nil, grpcstatus.Error(codes.InvalidArgument, err.Error())
+	}
+	statuses, err := applicationdto.StatusGroup(req.StatusGroup)
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	filters := applicationdto.SeekerFilters{Query: req.Query, Statuses: statuses}
+	applications, total, err := s.usecase.ListBySeeker(ctx, seekerID, role, params.WithLookahead(), filters)
 	if err != nil {
 		return nil, toGRPCError(err)
 	}
 	page, err := pagination.NewPage(applications, params.Limit, total, func(app models.SeekerApplication) pagination.Cursor {
-		return pagination.Cursor{CreatedAt: app.CreatedAt, ID: app.ID}
+		return pagination.Cursor{Sort: params.Sort, CreatedAt: app.CreatedAt, ID: app.ID}
 	})
 	if err != nil {
 		return nil, toGRPCError(err)
@@ -186,7 +194,11 @@ func (s *Server) ListEmployerApplicants(ctx context.Context, req *applicationv1.
 	if err != nil {
 		return nil, err
 	}
-	items, total, err := s.usecase.ListEmployerApplicants(ctx, id, role, req.GetQuery(), params.WithLookahead())
+	filters, err := applicationdto.NewApplicantFilters(req.VacancyId, req.AppliedFrom, req.AppliedTo)
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	items, total, err := s.usecase.ListEmployerApplicants(ctx, id, role, req.GetQuery(), params.WithLookahead(), filters)
 	return applicantPage(items, total, params, err)
 }
 
@@ -202,7 +214,11 @@ func (s *Server) ListVacancyApplicants(ctx context.Context, req *applicationv1.L
 	if err != nil {
 		return nil, err
 	}
-	items, total, err := s.usecase.ListVacancyApplicants(ctx, id, role, req.VacancyId, req.GetQuery(), params.WithLookahead())
+	filters, err := applicationdto.NewApplicantFilters(nil, req.AppliedFrom, req.AppliedTo)
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+	items, total, err := s.usecase.ListVacancyApplicants(ctx, id, role, req.VacancyId, req.GetQuery(), params.WithLookahead(), filters)
 	return applicantPage(items, total, params, err)
 }
 
@@ -214,6 +230,9 @@ func applicantParams(limit *int32, cursor *string) (pagination.Params, error) {
 	}
 	params, err := pagination.NewParams(value, cursor)
 	if err != nil {
+		return pagination.Params{}, grpcstatus.Error(codes.InvalidArgument, err.Error())
+	}
+	if err := params.SetSort(""); err != nil {
 		return pagination.Params{}, grpcstatus.Error(codes.InvalidArgument, err.Error())
 	}
 	return params, nil
@@ -303,6 +322,7 @@ func toProtoSeekerApplication(app models.SeekerApplication) *applicationv1.Seeke
 			ResumeId:    app.Resume.ResumeID,
 			ResumeTitle: app.Resume.ResumeTitle,
 		},
+		StatusHistory: toProtoStatusHistory(app.StatusHistory),
 		Status: toProtoApplicationStatus(
 			string(app.Status.Value),
 			stringPointer(app.Status.ReasonCode),
@@ -329,8 +349,16 @@ func toProtoApplicant(app models.Applicant) *applicationv1.Applicant {
 			VacancyId: app.Vacancy.VacancyID, VacancyTitle: app.Vacancy.VacancyTitle, VacancyVersion: int32(app.Vacancy.VacancyVersion),
 		},
 		Resume: &applicationv1.ApplicationResumeInfo{ResumeId: app.Resume.ResumeID, ResumeTitle: app.Resume.ResumeTitle},
-		Status: current, StatusHistoryId: app.Status.StatusHistoryID, StatusChangedBy: app.Status.StatusChangedBy,
+		Status: current, StatusHistory: toProtoStatusHistory(app.StatusHistory), StatusHistoryId: app.Status.StatusHistoryID, StatusChangedBy: app.Status.StatusChangedBy,
 	}
+}
+
+func toProtoStatusHistory(events []models.ApplicationStatus) []*applicationv1.ApplicationStatus {
+	history := make([]*applicationv1.ApplicationStatus, len(events))
+	for i, event := range events {
+		history[i] = toProtoApplicationStatus(string(event.Value), stringPointer(event.ReasonCode), event.StatusComment, event.StatusChangedAt)
+	}
+	return history
 }
 
 func toProtoApplicationStatus(

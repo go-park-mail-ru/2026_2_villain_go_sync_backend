@@ -12,10 +12,11 @@ type Applicant struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 
-	Seeker  ApplicantSeeker
-	Vacancy ApplicantVacancy
-	Resume  ApplicantResume
-	Status  ApplicantStatus
+	Seeker        ApplicantSeeker
+	Vacancy       ApplicantVacancy
+	Resume        ApplicantResume
+	Status        ApplicantStatus
+	StatusHistory []ApplicationStatus
 }
 
 type ApplicantSeeker struct {

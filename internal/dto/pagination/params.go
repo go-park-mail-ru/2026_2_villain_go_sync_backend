@@ -7,6 +7,7 @@ import (
 )
 
 type Params struct {
+	Sort   string
 	Cursor *Cursor
 	Limit  int
 }

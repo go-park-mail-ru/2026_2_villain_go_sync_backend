@@ -17,5 +17,5 @@ func (r *PostgresRepository) ListByVacancyID(ctx context.Context, vacancyID int6
 }
 
 func (r *PostgresRepository) ListByEmployerID(ctx context.Context, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return applicants.ListByEmployer(ctx, r.pool, employerID, "", params)
+	return applicants.ListByEmployer(ctx, r.pool, employerID, params)
 }

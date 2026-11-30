@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/repository/resume"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
@@ -115,14 +116,14 @@ func TestPostgresRepository_ListBySeekerID_Success(t *testing.T) {
 		AddRow(2, 10, "C++ dev", "desc", "exp", "edu", now, now, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	mockPool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	mockPool.ExpectQuery(`SELECT resume_id`).
-		WithArgs(10).
+	mockPool.ExpectQuery(`WHERE r.seeker_id = \$1.*lower\(r.title\).*lower\(r.target_position\).*r.updated_at >= NOW\(\).*ORDER BY r.created_at ASC, r.resume_id ASC`).
+		WithArgs(10, "dev", 7).
 		WillReturnRows(rows)
 	expectCareerDetails(mockPool, "resume")
 	mockPool.ExpectCommit()
 	mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
-	resumes, err := repo.ListBySeekerID(context.Background(), 10)
+	resumes, err := repo.ListBySeekerID(context.Background(), 10, dto.ListFilters{Query: "dev", Days: 7, Sort: pagination.SortOldest})
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -248,7 +249,7 @@ func TestPostgresRepository_ListApplicantResumes(t *testing.T) {
 		WithArgs(10, 20).WillReturnRows(pgxmock.NewRows([]string{"resume_id"}))
 	pool.ExpectCommit()
 	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
-	items, err := resume.NewPostgresRepository(pool).ListApplicantResumes(t.Context(), 10, 20)
+	items, err := resume.NewPostgresRepository(pool).ListApplicantResumes(t.Context(), 10, 20, dto.ListFilters{})
 	if err != nil || items == nil || len(items) != 0 {
 		t.Fatalf("list = %v, %v, want empty list", items, err)
 	}

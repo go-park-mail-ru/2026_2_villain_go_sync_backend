@@ -20,8 +20,8 @@ type VacancyUsecase interface {
 	Create(ctx context.Context, input dto.CreateVacancyInput) (models.Vacancy, error)
 	Update(ctx context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
-	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error)
-	ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error)
+	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error)
+	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error)
 	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
@@ -58,15 +58,26 @@ func (h *Handler) ListVacancies(ctx context.Context, req *vacancyv1.ListVacancie
 	if err != nil {
 		return nil, err
 	}
+	filters := dto.CatalogFilters{
+		CategoryIDs: req.CategoryIds, WorkFormats: req.WorkFormats, EmploymentTypes: req.EmploymentTypes,
+		WorkSchedules: req.WorkSchedules, Experience: req.ExperienceLevels, SalaryFrom: req.SalaryFrom,
+		SalaryTo: req.SalaryTo, Currency: models.Currency(req.Currency), Cities: req.Cities,
+	}
+	if err := filters.Validate(); err != nil {
+		return nil, vacancyRPCError(err)
+	}
+	if err := params.SetSort(""); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
 	vacancies, total, err := h.usecase.ListVacancies(
 		ctx,
 		params.WithLookahead(),
-		strings.TrimSpace(req.GetQuery()),
+		strings.TrimSpace(req.GetQuery()), filters,
 	)
 	if err != nil {
 		return nil, vacancyRPCError(err)
 	}
-	items, page, err := vacancyPage(vacancies, params.Limit, total)
+	items, page, err := vacancyPage(vacancies, params, total)
 	if err != nil {
 		return nil, err
 	}
@@ -85,11 +96,18 @@ func (h *Handler) ListEmployerVacancies(ctx context.Context, req *vacancyv1.List
 	if err != nil {
 		return nil, err
 	}
-	vacancies, total, err := h.usecase.ListByEmployer(ctx, employerID, params.WithLookahead())
+	if err := params.SetSort(req.Sort); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	filters := dto.EmployerFilters{Query: req.Query, Applications: req.Applications, Deadline: req.Deadline}
+	if err := filters.Validate(); err != nil {
+		return nil, vacancyRPCError(err)
+	}
+	vacancies, total, err := h.usecase.ListByEmployer(ctx, employerID, params.WithLookahead(), filters)
 	if err != nil {
 		return nil, vacancyRPCError(err)
 	}
-	items, page, err := vacancyPage(vacancies, params.Limit, total)
+	items, page, err := vacancyPage(vacancies, params, total)
 	if err != nil {
 		return nil, err
 	}
@@ -109,9 +127,9 @@ func vacancyPageParamsFromOptional(limit *int32, cursor *string) (pagination.Par
 	return params, nil
 }
 
-func vacancyPage(vacancies []models.Vacancy, limit int, total int64) ([]*vacancyv1.Vacancy, *vacancyv1.Pagination, error) {
-	page, err := pagination.NewPage(vacancies, limit, total, func(v models.Vacancy) pagination.Cursor {
-		return pagination.Cursor{CreatedAt: v.CreatedAt, ID: v.ID}
+func vacancyPage(vacancies []models.Vacancy, params pagination.Params, total int64) ([]*vacancyv1.Vacancy, *vacancyv1.Pagination, error) {
+	page, err := pagination.NewPage(vacancies, params.Limit, total, func(v models.Vacancy) pagination.Cursor {
+		return pagination.Cursor{Sort: params.Sort, CreatedAt: v.CreatedAt, ID: v.ID}
 	})
 	if err != nil {
 		return nil, nil, vacancyRPCError(err)

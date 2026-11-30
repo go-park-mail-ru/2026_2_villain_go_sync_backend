@@ -33,7 +33,8 @@ func seekerApplicationResponse(a *pb.SeekerApplication) dto.SeekerApplicationRes
 		ID: a.GetId(), SeekerID: a.GetSeekerId(), CreatedAt: timestamp(a.GetCreatedAt()), UpdatedAt: timestamp(a.GetUpdatedAt()),
 		VacancyID: vacancy.GetVacancyId(), VacancyVersion: int(vacancy.GetVacancyVersion()),
 		VacancyTitle: vacancy.GetVacancyTitle(), CompanyName: vacancy.GetCompanyName(),
-		ResumeTitle: resume.GetResumeTitle(), ApplicationStatusResponse: statusResponse(a.GetStatus()),
+		StatusHistory: statusHistoryResponse(a.GetStatusHistory()),
+		ResumeTitle:   resume.GetResumeTitle(), ApplicationStatusResponse: statusResponse(a.GetStatus()),
 	}
 	if a != nil {
 		response.CoverLetter = a.CoverLetter
@@ -51,7 +52,8 @@ func applicantResponse(a *pb.Applicant) dto.ApplicantResponse {
 		CreatedAt: timestamp(a.GetCreatedAt()), UpdatedAt: timestamp(a.GetUpdatedAt()),
 		SeekerID: a.GetSeekerId(), FirstName: a.GetFirstName(), LastName: a.GetLastName(),
 		VacancyID: vacancy.GetVacancyId(), VacancyVersion: int(vacancy.GetVacancyVersion()), VacancyTitle: vacancy.GetVacancyTitle(),
-		ResumeTitle: resume.GetResumeTitle(), Status: statusName(status.GetValue()),
+		StatusHistory: statusHistoryResponse(a.GetStatusHistory()),
+		ResumeTitle:   resume.GetResumeTitle(), Status: statusName(status.GetValue()),
 	}
 	if a != nil {
 		response.CoverLetter, response.AvatarURL = a.CoverLetter, a.AvatarUrl
@@ -68,6 +70,14 @@ func applicantResponse(a *pb.Applicant) dto.ApplicantResponse {
 		}
 	}
 	return response
+}
+
+func statusHistoryResponse(events []*pb.ApplicationStatus) []dto.ApplicationStatusResponse {
+	history := make([]dto.ApplicationStatusResponse, len(events))
+	for i, event := range events {
+		history[i] = statusResponse(event)
+	}
+	return history
 }
 
 func statusName(value pb.ApplicationStatusValue) string {

@@ -12,11 +12,11 @@ import (
 
 //go:generate mockgen -source=application.go -destination=mock_repository.go -package=application
 type ApplicationRepository interface {
-	ListEmployerApplicants(ctx context.Context, employerID int64, query string, params pagination.Params) ([]models.Applicant, int64, error)
-	ListVacancyApplicants(ctx context.Context, employerID, vacancyID int64, query string, params pagination.Params) ([]models.Applicant, int64, error)
+	ListEmployerApplicants(ctx context.Context, employerID int64, query string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error)
+	ListVacancyApplicants(ctx context.Context, employerID, vacancyID int64, query string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error)
 	GetVacancyEmployerID(ctx context.Context, applicationID int64) (int64, error)
 	UpdateStatus(ctx context.Context, input dto.UpdateStatusInput) (models.ApplicationStatusUpdate, error)
-	ListBySeeker(ctx context.Context, seekerID int64, params pagination.Params) ([]models.SeekerApplication, int64, error)
+	ListBySeeker(ctx context.Context, seekerID int64, params pagination.Params, filters dto.SeekerFilters) ([]models.SeekerApplication, int64, error)
 	Create(ctx context.Context, input models.Application) (models.Application, error)
 }
 
@@ -124,26 +124,26 @@ func (u *ApplicationUsecase) UpdateStatus(ctx context.Context, role models.Role,
 	return u.applications.UpdateStatus(ctx, input)
 }
 
-func (u *ApplicationUsecase) ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params) ([]models.SeekerApplication, int64, error) {
+func (u *ApplicationUsecase) ListBySeeker(ctx context.Context, seekerID int64, role models.Role, params pagination.Params, filters dto.SeekerFilters) ([]models.SeekerApplication, int64, error) {
 	if !role.IsSeeker() {
 		return nil, 0, apperrors.ErrForbidden
 	}
-	return u.applications.ListBySeeker(ctx, seekerID, params)
+	return u.applications.ListBySeeker(ctx, seekerID, params, filters)
 }
 
-func (u *ApplicationUsecase) ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, query string, params pagination.Params) ([]models.Applicant, int64, error) {
+func (u *ApplicationUsecase) ListEmployerApplicants(ctx context.Context, employerID int64, role models.Role, query string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
 	if !role.IsEmployer() {
 		return nil, 0, apperrors.ErrForbidden
 	}
-	return u.applications.ListEmployerApplicants(ctx, employerID, query, params)
+	return u.applications.ListEmployerApplicants(ctx, employerID, query, params, filters)
 }
 
-func (u *ApplicationUsecase) ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, query string, params pagination.Params) ([]models.Applicant, int64, error) {
+func (u *ApplicationUsecase) ListVacancyApplicants(ctx context.Context, employerID int64, role models.Role, vacancyID int64, query string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
 	if !role.IsEmployer() {
 		return nil, 0, apperrors.ErrForbidden
 	}
 	if vacancyID <= 0 {
 		return nil, 0, apperrors.ErrInvalidInput
 	}
-	return u.applications.ListVacancyApplicants(ctx, employerID, vacancyID, query, params)
+	return u.applications.ListVacancyApplicants(ctx, employerID, vacancyID, query, params, filters)
 }

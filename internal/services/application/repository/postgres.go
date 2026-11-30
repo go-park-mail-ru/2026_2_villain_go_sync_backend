@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/applicationhistory"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -150,15 +153,7 @@ const seekerApplicationsFrom = `
 	  JOIN vacancy_history AS vh ON vh.vacancy_id = a.vacancy_id AND vh.version = a.vacancy_version
 	  JOIN vacancy AS v ON v.vacancy_id = a.vacancy_id
 	  JOIN employer_profile AS ep ON ep.user_id = v.employer_id
-`
 
-const listBySeekerQuery = `
-	SELECT a.application_id, a.seeker_id, a.vacancy_id, a.vacancy_version,
-	       a.cover_letter, a.created_at, a.updated_at, snapshot.source_resume_id,
-	       vh.title, ep.company_name, snapshot.title,
-	       COALESCE(latest.status, 'created'),
-	       latest.reason_code, latest.comment, COALESCE(latest.changed_at, a.created_at)
-` + seekerApplicationsFrom + `
 	  LEFT JOIN LATERAL (
 	      SELECT status, reason_code, comment, changed_at
 	        FROM application_status_history
@@ -169,30 +164,47 @@ const listBySeekerQuery = `
 	 WHERE a.seeker_id = $1
 `
 
-const seekerApplicationsOrder = ` ORDER BY a.created_at DESC, a.application_id DESC`
-const firstSeekerApplicationsQuery = listBySeekerQuery + seekerApplicationsOrder + " LIMIT $2"
-const nextSeekerApplicationsQuery = listBySeekerQuery +
-	` AND (a.created_at, a.application_id) < ($2, $3)` + seekerApplicationsOrder + " LIMIT $4"
+const listBySeekerQuery = `
+	SELECT a.application_id, a.seeker_id, a.vacancy_id, a.vacancy_version,
+	       a.cover_letter, a.created_at, a.updated_at, snapshot.source_resume_id,
+	       vh.title, ep.company_name, snapshot.title,
+	       COALESCE(latest.status, 'created'),
+	       latest.reason_code, latest.comment, COALESCE(latest.changed_at, a.created_at)
+`
 
-const countBySeekerQuery = `SELECT COUNT(*)` + seekerApplicationsFrom + ` WHERE a.seeker_id = $1`
-
-func (r *PostgresRepository) ListBySeeker(ctx context.Context, seekerID int64, params pagination.Params) ([]models.SeekerApplication, int64, error) {
-	query := firstSeekerApplicationsQuery
-	args := []any{seekerID, params.Limit}
-	if params.Cursor != nil {
-		query = nextSeekerApplicationsQuery
-		args = []any{seekerID, params.Cursor.CreatedAt, params.Cursor.ID, params.Limit}
+func (r *PostgresRepository) ListBySeeker(ctx context.Context, seekerID int64, params pagination.Params, filters dto.SeekerFilters) ([]models.SeekerApplication, int64, error) {
+	filter := listquery.Filter{Args: []any{seekerID}}
+	if search := strings.TrimSpace(filters.Query); search != "" {
+		filter.Add(`(strpos(lower(vh.title), lower($%[1]d)) > 0
+			OR strpos(lower(ep.company_name), lower($%[1]d)) > 0)`, search)
 	}
-
+	if len(filters.Statuses) > 0 {
+		filter.Add("COALESCE(latest.status, 'created') = ANY($%d::text[])", filters.Statuses)
+	}
+	pageSQL, args := filter.Page(params, "a.created_at", "a.application_id", true)
 	var applications []models.SeekerApplication
 	var total int64
 	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, countBySeekerQuery, seekerID).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT COUNT(*)"+seekerApplicationsFrom+filter.SQL, filter.Args...).Scan(&total); err != nil {
 			return fmt.Errorf("count seeker applications: %w", err)
 		}
 		var err error
-		applications, err = querySeekerApplications(ctx, tx, query, args...)
-		return err
+		applications, err = querySeekerApplications(ctx, tx, listBySeekerQuery+seekerApplicationsFrom+pageSQL, args...)
+		if err != nil {
+			return err
+		}
+		ids := make([]int64, len(applications))
+		for i, app := range applications {
+			ids[i] = app.ID
+		}
+		history, err := applicationhistory.Load(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		for i, app := range applications {
+			applications[i].StatusHistory = applicationhistory.WithInitial(history[app.ID], app.CreatedAt)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, 0, err

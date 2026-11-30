@@ -48,11 +48,10 @@ func TestVacancyListExtra(t *testing.T) {
 					).Return(models.RoleEmployer, nil)
 
 					vr.EXPECT().ListByEmployer(
-						gomock.Any(), int64(10), pagination.Params{Limit: 12},
-					).Return(expected, int64(13), tt.repoErr)
+						gomock.Any(), int64(10), pagination.Params{Limit: 12}, dto.EmployerFilters{}).Return(expected, int64(13), tt.repoErr)
 				}
 			} else {
-				vr.EXPECT().ListVacancies(gomock.Any(), pagination.Params{Limit: 12}, "").
+				vr.EXPECT().ListVacancies(gomock.Any(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{}).
 					Return(expected, int64(13), tt.repoErr)
 			}
 
@@ -61,13 +60,13 @@ func TestVacancyListExtra(t *testing.T) {
 
 			if tt.employer {
 				var total int64
-				got, total, err = uc.ListByEmployer(context.Background(), 10, pagination.Params{Limit: 12})
+				got, total, err = uc.ListByEmployer(context.Background(), 10, pagination.Params{Limit: 12}, dto.EmployerFilters{})
 				if err == nil && total != 13 {
 					t.Errorf("total = %d, want 13", total)
 				}
 			} else {
 				var total int64
-				got, total, err = uc.ListVacancies(context.Background(), pagination.Params{Limit: 12}, "")
+				got, total, err = uc.ListVacancies(context.Background(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{})
 				if err == nil && total != 13 {
 					t.Errorf("total = %d, want 13", total)
 				}

@@ -109,7 +109,7 @@ func TestVacancyApplicantsUsesOneReadSnapshot(t *testing.T) {
 			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 		}
 		items, total, err := application.NewPostgresRepository(pool).ListVacancyApplicants(t.Context(), 20, 7, "  ",
-			pagination.Params{Limit: 4, Cursor: &pagination.Cursor{CreatedAt: now, ID: 9}})
+			pagination.Params{Limit: 4, Cursor: &pagination.Cursor{CreatedAt: now, ID: 9}}, dto.ApplicantFilters{})
 		if owned {
 			if err != nil || total != 2 || items == nil || len(items) != 0 {
 				t.Fatalf("page = %v, %d, %v", items, total, err)
@@ -172,9 +172,9 @@ func TestApplicantSearchFiltersCountAndPage(t *testing.T) {
 			var items []models.Applicant
 			var total int64
 			if tc.owned {
-				items, total, err = repo.ListVacancyApplicants(t.Context(), 20, id, query, params)
+				items, total, err = repo.ListVacancyApplicants(t.Context(), 20, id, query, params, dto.ApplicantFilters{})
 			} else {
-				items, total, err = repo.ListEmployerApplicants(t.Context(), id, query, params)
+				items, total, err = repo.ListEmployerApplicants(t.Context(), id, query, params, dto.ApplicantFilters{})
 			}
 			if err != nil || items == nil || len(items) != 0 || total != tc.total {
 				t.Fatalf("page = %v, total = %d, error = %v, want empty page with total %d", items, total, err, tc.total)
@@ -219,5 +219,116 @@ func TestUpdateStatusRecordsHistoryForOwner(t *testing.T) {
 		if err := pool.ExpectationsWereMet(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+func TestSeekerApplicationsFilteredHistoryPage(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	stamp := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+	changedAt := stamp.Add(time.Hour)
+	statuses := []models.ApplicationStatusValue{models.ApplicationOffer, models.ApplicationRejected}
+	reason := models.RejectionSkillsMismatch
+	explanation := "Для роли нужен опыт разработки на Go"
+	columns := []string{
+		"id", "seeker", "vacancy_id", "version", "cover_letter", "created_at", "updated_at",
+		"resume_id", "vacancy_title", "company_name", "resume_title", "status", "reason", "comment", "changed_at",
+	}
+	rows := pgxmock.NewRows(columns).
+		AddRow(int64(21), int64(7), int64(10), 1, nil, stamp, changedAt, nil, "Go", "Studio", "CV", models.ApplicationRejected, &reason, &explanation, changedAt).
+		AddRow(int64(22), int64(7), int64(11), 1, nil, stamp, changedAt, nil, "Go", "Studio", "CV", models.ApplicationOffer, nil, nil, changedAt)
+	history := pgxmock.NewRows([]string{"application_id", "status", "reason_code", "comment", "changed_at"}).
+		AddRow(int64(21), models.ApplicationCreated, nil, nil, stamp).
+		AddRow(int64(21), models.ApplicationRejected, &reason, &explanation, changedAt).
+		AddRow(int64(22), models.ApplicationOffer, nil, nil, changedAt)
+	filter := `WHERE a.seeker_id = \$1.*lower\(vh.title\).*lower\(ep.company_name\).*COALESCE\(latest.status, 'created'\) = ANY\(\$3::text\[\]\)`
+	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filter).
+		WithArgs(int64(7), "studio", statuses).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(9)))
+	pool.ExpectQuery(`latest.reason_code, latest.comment.*`+filter+
+		`.*\(a.created_at, a.application_id\) > \(\$4, \$5\) ORDER BY a.created_at ASC, a.application_id ASC LIMIT \$6$`).
+		WithArgs(int64(7), "studio", statuses, stamp, int64(20), 3).WillReturnRows(rows)
+	pool.ExpectQuery(`SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY\(\$1::bigint\[\]\) ORDER BY application_id, changed_at, status_history_id`).
+		WithArgs([]int64{21, 22}).WillReturnRows(history)
+	pool.ExpectCommit()
+	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+
+	params := pagination.Params{Sort: pagination.SortOldest, Limit: 3, Cursor: &pagination.Cursor{CreatedAt: stamp, ID: 20}}
+	items, total, err := application.NewPostgresRepository(pool).ListBySeeker(t.Context(), 7, params, dto.SeekerFilters{Query: " studio ", Statuses: statuses})
+	if err != nil || len(items) != 2 || total != 9 {
+		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+	for _, item := range items {
+		h := item.StatusHistory
+		if len(h) != 2 || h[0].Value != models.ApplicationCreated || !h[0].StatusChangedAt.Equal(stamp) ||
+			h[0].StatusComment != nil || h[1].Value != item.Status.Value {
+			t.Fatalf("invalid history for %d: %v", item.ID, h)
+		}
+	}
+	for _, comment := range []*string{items[0].Status.StatusComment, items[0].StatusHistory[1].StatusComment} {
+		if comment == nil || *comment != explanation {
+			t.Fatalf("rejection explanation missing: %v", comment)
+		}
+	}
+	if items[1].Status.StatusComment != nil || items[1].StatusHistory[1].StatusComment != nil {
+		t.Fatal("unexpected explanation on offer")
+	}
+	if got := items[0].StatusHistory[1].ReasonCode; got == nil || *got != reason {
+		t.Fatalf("unexpected rejection reason %v", got)
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestEmployerApplicantsPeriodAndHistory(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var vacancyID int64 = 7
+	filters, err := dto.NewApplicantFilters(&vacancyID, "2026-11-01", "2026-11-15")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := filters.AppliedFrom.Add(time.Hour)
+	changed := stamp.Add(time.Hour)
+	reason := models.RejectionSkillsMismatch
+	comment := "Rejection explanation"
+	historyID, employerID := int64(9), int64(20)
+	rows := pgxmock.NewRows([]string{
+		"first_name", "last_name", "status", "created_at", "resume_title", "id", "vacancy_id", "vacancy_title",
+		"seeker_id", "resume_id", "cover_letter", "avatar_key", "updated_at", "vacancy_version",
+		"history_id", "comment", "changed_at", "changed_by", "reason_code",
+	}).AddRow("Anna", "Example", models.ApplicationRejected, stamp, "CV", int64(11), vacancyID, "Go",
+		int64(10), nil, nil, "", changed, 1, &historyID, &comment, &changed, &employerID, &reason)
+	filter := `WHERE v.employer_id = \$1.*snapshot.target_position.*AND a.vacancy_id = \$3 AND a.created_at >= \$4 AND a.created_at < \$5`
+	args := []any{int64(20), "anna", vacancyID, *filters.AppliedFrom, filters.AppliedTo.AddDate(0, 0, 1)}
+	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	pool.ExpectQuery(`SELECT COUNT\(\*\).*` + filter).
+		WithArgs(args...).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(1)))
+	pool.ExpectQuery(filter + ` ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$6$`).
+		WithArgs(append(args, 2)...).WillReturnRows(rows)
+	pool.ExpectQuery(`SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY\(\$1::bigint\[\]\) ORDER BY application_id, changed_at, status_history_id`).
+		WithArgs([]int64{11}).
+		WillReturnRows(pgxmock.NewRows([]string{"application_id", "status", "reason_code", "comment", "changed_at"}).
+			AddRow(int64(11), models.ApplicationCreated, nil, nil, stamp).
+			AddRow(int64(11), models.ApplicationRejected, &reason, &comment, changed))
+	pool.ExpectCommit()
+	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+
+	items, total, err := application.NewPostgresRepository(pool).ListEmployerApplicants(t.Context(), 20, "anna", pagination.Params{Limit: 2}, filters)
+	if err != nil || len(items) != 1 || total != 1 {
+		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+	history := items[0].StatusHistory
+	if len(history) != 2 || history[0].Value != models.ApplicationCreated || history[1].Value != models.ApplicationRejected ||
+		history[1].StatusComment == nil || *history[1].StatusComment != comment {
+		t.Fatalf("unexpected employer history %v", history)
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }

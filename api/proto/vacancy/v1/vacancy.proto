@@ -110,6 +110,15 @@ message ListVacanciesRequest {
   optional int32 limit = 1;
   optional string cursor = 2;
   optional string query = 3;
+  repeated int64 category_ids = 4;
+  repeated string work_formats = 5;
+  repeated string employment_types = 6;
+  repeated string work_schedules = 7;
+  repeated string experience_levels = 8;
+  optional double salary_from = 9;
+  optional double salary_to = 10;
+  string currency = 11;
+  repeated string cities = 12;
 }
 
 message ListVacanciesResponse {
@@ -120,6 +129,10 @@ message ListVacanciesResponse {
 message ListEmployerVacanciesRequest {
   optional int32 limit = 1;
   optional string cursor = 2;
+  string query = 3;
+  repeated string applications = 4;
+  repeated string deadline = 5;
+  string sort = 6;
 }
 
 message ListEmployerVacanciesResponse {

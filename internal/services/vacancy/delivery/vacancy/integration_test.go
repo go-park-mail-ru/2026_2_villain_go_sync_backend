@@ -9,6 +9,7 @@ import (
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/usecase/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
@@ -147,15 +148,28 @@ func TestVacancyRPCOverGRPC(t *testing.T) {
 
 	next := saved
 	next.ID = 8
-	repo.EXPECT().ListByEmployer(gomock.Any(), int64(12), pagination.Params{Limit: 2}).Return([]models.Vacancy{saved, next}, int64(2), nil)
-	page, err := client.ListEmployerVacancies(employer, &pb.ListEmployerVacanciesRequest{Limit: proto.Int32(1)})
-	if err != nil || len(page.GetItems()) != 1 || page.GetItems()[0].GetId() != 7 || page.GetPagination().GetNextCursor() == "" {
+	filters := dto.EmployerFilters{Query: "Go", Applications: []string{"new"}, Deadline: []string{"soon"}}
+	request := &pb.ListEmployerVacanciesRequest{
+		Limit: proto.Int32(1), Query: filters.Query, Applications: filters.Applications, Deadline: filters.Deadline, Sort: "newest",
+	}
+	repo.EXPECT().ListByEmployer(gomock.Any(), int64(12), pagination.Params{Limit: 2, Sort: "newest"}, filters).
+		Return([]models.Vacancy{next, saved}, int64(2), nil)
+	page, err := client.ListEmployerVacancies(employer, request)
+	if err != nil || len(page.GetItems()) != 1 || page.GetItems()[0].GetId() != 8 || page.GetPagination().GetNextCursor() == "" {
 		t.Fatalf("first page: %v, %v", page, err)
 	}
-	repo.EXPECT().ListByEmployer(gomock.Any(), int64(12), pagination.Params{Limit: 2, Cursor: &pagination.Cursor{ID: 7, CreatedAt: stamp}}).
-		Return([]models.Vacancy{next}, int64(2), nil)
-	page, err = client.ListEmployerVacancies(employer, &pb.ListEmployerVacanciesRequest{Limit: proto.Int32(1), Cursor: page.GetPagination().NextCursor})
-	if err != nil || len(page.GetItems()) != 1 || page.GetItems()[0].GetId() != 8 || page.GetPagination().NextCursor != nil {
+	request.Cursor = page.GetPagination().NextCursor
+	request.Sort = "oldest"
+	_, err = client.ListEmployerVacancies(employer, request)
+	checkCode(err, codes.InvalidArgument)
+
+	request.Sort = "newest"
+	repo.EXPECT().ListByEmployer(gomock.Any(), int64(12), pagination.Params{
+		Limit: 2, Sort: "newest", Cursor: &pagination.Cursor{ID: 8, CreatedAt: stamp, Sort: "newest"},
+	}, filters).Return([]models.Vacancy{saved}, int64(2), nil)
+	page, err = client.ListEmployerVacancies(employer, request)
+	if err != nil || len(page.GetItems()) != 1 || page.GetItems()[0].GetId() != 7 ||
+		page.GetPagination().NextCursor != nil || page.GetPagination().GetTotal() != 2 {
 		t.Fatalf("second page: %v, %v", page, err)
 	}
 

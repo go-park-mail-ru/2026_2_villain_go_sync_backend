@@ -6,7 +6,10 @@ import (
 	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/applicationhistory"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 )
@@ -38,14 +41,13 @@ const (
 		       ORDER BY application_id, changed_at DESC, status_history_id DESC
 		  ) AS latest_status ON latest_status.application_id = a.application_id
 	`
-	applicantsOrder  = ` ORDER BY a.created_at DESC, a.application_id DESC`
-	applicantsSearch = ` AND (
-		   strpos(lower(COALESCE(sp.first_name, '')), lower($2)) > 0
-		OR strpos(lower(COALESCE(sp.last_name, '')), lower($2)) > 0
-		OR strpos(lower(concat_ws(' ', sp.first_name, sp.last_name)), lower($2)) > 0
-		OR strpos(lower(vh.title), lower($2)) > 0
-		OR strpos(lower(snapshot.title), lower($2)) > 0
-		OR strpos(lower(COALESCE(snapshot.target_position, '')), lower($2)) > 0
+	applicantsSearch = `(
+		   strpos(lower(COALESCE(sp.first_name, '')), lower($%[1]d)) > 0
+		OR strpos(lower(COALESCE(sp.last_name, '')), lower($%[1]d)) > 0
+		OR strpos(lower(concat_ws(' ', sp.first_name, sp.last_name)), lower($%[1]d)) > 0
+		OR strpos(lower(vh.title), lower($%[1]d)) > 0
+		OR strpos(lower(snapshot.title), lower($%[1]d)) > 0
+		OR strpos(lower(COALESCE(snapshot.target_position, '')), lower($%[1]d)) > 0
 	)`
 	vacancyApplicantsFilter      = ` WHERE a.vacancy_id = $1`
 	employerApplicantsFilter     = ` WHERE v.employer_id = $1`
@@ -73,15 +75,19 @@ func IsOwner(ctx context.Context, pool OwnerReader, vacancyID, employerID int64)
 }
 
 func ListByVacancy(ctx context.Context, pool Pool, vacancyID int64, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, "", params, nil)
+	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, "", params, dto.ApplicantFilters{}, false, nil)
 }
 
-func ListByEmployer(ctx context.Context, pool Pool, employerID int64, search string, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, nil)
+func ListByEmployer(ctx context.Context, pool Pool, employerID int64, params pagination.Params) ([]models.Applicant, int64, error) {
+	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, "", params, dto.ApplicantFilters{}, false, nil)
 }
 
-func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, search string, params pagination.Params) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, search, params, func(tx pgx.Tx) error {
+func ListEmployerApplicants(ctx context.Context, pool Pool, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
+	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, filters, true, nil)
+}
+
+func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
+	return list(ctx, pool, vacancyApplicantsQuery, countVacancyApplicantsQuery, vacancyID, search, params, filters, true, func(tx pgx.Tx) error {
 		owned, err := IsOwner(ctx, tx, vacancyID, employerID)
 		if err != nil {
 			return err
@@ -93,20 +99,21 @@ func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int6
 	})
 }
 
-func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
-	countArgs := []any{id}
+func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, filters dto.ApplicantFilters, includeHistory bool, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
+	filter := listquery.Filter{Args: []any{id}}
 	if search = strings.TrimSpace(search); search != "" {
-		query += applicantsSearch
-		countQuery += applicantsSearch
-		countArgs = append(countArgs, search)
+		filter.Add(applicantsSearch, search)
 	}
-	args := countArgs
-	if params.Cursor != nil {
-		query += fmt.Sprintf(" AND (a.created_at, a.application_id) < ($%d, $%d)", len(args)+1, len(args)+2)
-		args = append(args, params.Cursor.CreatedAt, params.Cursor.ID)
+	if filters.VacancyID != nil {
+		filter.Add("a.vacancy_id = $%d", *filters.VacancyID)
 	}
-	args = append(args, params.Limit)
-	query += applicantsOrder + fmt.Sprintf(" LIMIT $%d", len(args))
+	if filters.AppliedFrom != nil {
+		filter.Add("a.created_at >= $%d", *filters.AppliedFrom)
+	}
+	if filters.AppliedTo != nil {
+		filter.Add("a.created_at < $%d", filters.AppliedTo.AddDate(0, 0, 1))
+	}
+	pageSQL, args := filter.Page(params, "a.created_at", "a.application_id", true)
 
 	var items []models.Applicant
 	var total int64
@@ -116,12 +123,26 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 				return err
 			}
 		}
-		if err := tx.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, countQuery+filter.SQL, filter.Args...).Scan(&total); err != nil {
 			return fmt.Errorf("count applicants: %w", err)
 		}
 		var err error
-		items, err = queryApplicants(ctx, tx, query, args...)
-		return err
+		items, err = queryApplicants(ctx, tx, query+pageSQL, args...)
+		if err != nil || !includeHistory {
+			return err
+		}
+		ids := make([]int64, len(items))
+		for i, item := range items {
+			ids[i] = item.ApplicationID
+		}
+		history, err := applicationhistory.Load(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		for i, item := range items {
+			items[i].StatusHistory = applicationhistory.WithInitial(history[item.ApplicationID], item.CreatedAt)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, 0, err

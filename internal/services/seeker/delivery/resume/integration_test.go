@@ -106,13 +106,13 @@ func TestResumeRPCsOverGRPC(t *testing.T) {
 	list := &pb.ListResumesRequest{SeekerId: 10}
 	_, err = client.ListResumes(other, list)
 	check(err, codes.PermissionDenied)
-	repo.EXPECT().ListBySeekerID(gomock.Any(), 10).Return([]models.Resume{saved}, nil)
+	repo.EXPECT().ListBySeekerID(gomock.Any(), 10, dto.ListFilters{}).Return([]models.Resume{saved}, nil)
 	own, err := client.ListResumes(seeker, list)
 	check(err, codes.OK)
 	if len(own.GetItems()) != 1 {
 		t.Fatalf("wrong owner list: %v", own)
 	}
-	repo.EXPECT().ListApplicantResumes(gomock.Any(), 10, 20).Return([]models.Resume{saved}, nil)
+	repo.EXPECT().ListApplicantResumes(gomock.Any(), 10, 20, dto.ListFilters{}).Return([]models.Resume{saved}, nil)
 	_, err = client.ListResumes(employer, list)
 	check(err, codes.OK)
 

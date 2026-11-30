@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/vacancy/repository/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
@@ -227,11 +228,69 @@ func TestPostgresRepository_ListByEmployer_EmptyPage(t *testing.T) {
 	mockPool.ExpectCommit()
 	mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
-	items, total, err := vacancy.NewPostgresRepository(mockPool).ListByEmployer(context.Background(), 10, pagination.Params{Cursor: cursor, Limit: 5})
+	items, total, err := vacancy.NewPostgresRepository(mockPool).ListByEmployer(context.Background(), 10, pagination.Params{Cursor: cursor, Limit: 5}, dto.EmployerFilters{})
 	if err != nil || total != 6 || items == nil || len(items) != 0 {
 		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
 	}
 	if err := mockPool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestCatalogFiltersApplyToCountAndPage(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	from, to := 100000.0, 150000.0
+	filters := dto.CatalogFilters{
+		CategoryIDs: []int64{1, 2}, WorkFormats: []string{"remote", "hybrid"},
+		EmploymentTypes: []string{"full"}, WorkSchedules: []string{"5_2"},
+		Experience: []string{"1_3"}, Cities: []string{"Moscow"}, SalaryFrom: &from, SalaryTo: &to,
+	}
+	predicates := `strpos\(lower\(vh.title\).*lower\(ep.company_name\).*vc.category_id = ANY\(\$2::bigint\[\]\).*vh.work_format = ANY\(\$3::text\[\]\).*vh.employment_type.*vh.work_schedule.*vh.experience_level.*unnest\(\$7::text\[\]\).*vh.currency = \$8.*COALESCE\(vh.salary_to, vh.salary_from\) >= \$9.*COALESCE\(vh.salary_from, vh.salary_to\) <= \$10`
+	args := []any{"go", filters.CategoryIDs, filters.WorkFormats, filters.EmploymentTypes, filters.WorkSchedules, filters.Experience, filters.Cities, "RUB", from, to}
+	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	pool.ExpectQuery(`SELECT COUNT\(\*\).*` + predicates).
+		WithArgs(args...).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(0)))
+	pool.ExpectQuery(predicates + `.* ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT \$11$`).
+		WithArgs(append(args, 5)...).WillReturnRows(pgxmock.NewRows(nil))
+	pool.ExpectCommit()
+	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+
+	items, total, err := vacancy.NewPostgresRepository(pool).ListVacancies(t.Context(), pagination.Params{Limit: 5}, " go ", filters)
+	if err != nil || total != 0 || items == nil || len(items) != 0 {
+		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEmployerVacancyFiltersUseLatestStatusAndDescendingCursor(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	filters := dto.EmployerFilters{Query: "Go", Applications: []string{"new", "none"}, Deadline: []string{"soon", "none"}}
+	stamp := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	params := pagination.Params{Sort: pagination.SortNewest, Limit: 3, Cursor: &pagination.Cursor{CreatedAt: stamp, ID: 9}}
+	filterSQL := `v.employer_id = \$1.*lower\(vh.title\).*NOT EXISTS.*ORDER BY h.changed_at DESC, h.status_history_id DESC LIMIT 1.*latest.status.*v.apply_until IS NULL.*BETWEEN CURRENT_DATE AND CURRENT_DATE \+ 7`
+	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filterSQL).
+		WithArgs(int64(10), "Go", filters.Applications, filters.Deadline).
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(4)))
+	pool.ExpectQuery(filterSQL+`.*\(v.created_at, v.vacancy_id\) < \(\$5, \$6\) ORDER BY v.created_at DESC, v.vacancy_id DESC LIMIT \$7$`).
+		WithArgs(int64(10), "Go", filters.Applications, filters.Deadline, stamp, int64(9), 3).WillReturnRows(pgxmock.NewRows(nil))
+	pool.ExpectCommit()
+	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+
+	items, total, err := vacancy.NewPostgresRepository(pool).ListByEmployer(t.Context(), 10, params, filters)
+	if err != nil || total != 4 || len(items) != 0 {
+		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)
 	}
 }

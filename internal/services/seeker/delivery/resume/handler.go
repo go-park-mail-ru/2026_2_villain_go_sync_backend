@@ -7,6 +7,7 @@ import (
 
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/structured"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/rpcutil"
@@ -124,7 +125,20 @@ func (h *Handler) ListResumes(ctx context.Context, req *pb.ListResumesRequest) (
 	if err != nil {
 		return nil, err
 	}
-	resumes, err := h.usecase.ListAccessible(ctx, seekerID, userID, role)
+	filters := dto.ListFilters{Query: req.GetQuery(), Sort: req.GetSort()}
+	switch req.GetUpdated() {
+	case "", "all":
+	case "week":
+		filters.Days = 7
+	case "month":
+		filters.Days = 30
+	default:
+		return nil, status.Error(codes.InvalidArgument, "invalid updated filter")
+	}
+	if !pagination.ValidSort(filters.Sort) {
+		return nil, status.Error(codes.InvalidArgument, "invalid sort")
+	}
+	resumes, err := h.usecase.ListAccessible(ctx, seekerID, userID, role, filters)
 	if err != nil {
 		return nil, rpcutil.Error(err, "resumes not found")
 	}

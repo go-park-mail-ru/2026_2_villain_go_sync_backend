@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -135,5 +136,29 @@ func TestListVacancies_Error(t *testing.T) {
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("expected 500, got %d", rec.Code)
+	}
+}
+func TestListVacanciesHTTPFilters(t *testing.T) {
+	h := vacancy.NewHandler(&fakeVacancyClient{list: func(_ context.Context, req *pb.ListVacanciesRequest) (*pb.ListVacanciesResponse, error) {
+		if !slices.Equal(req.GetCategoryIds(), []int64{1, 2}) || !slices.Equal(req.GetWorkFormats(), []string{"hybrid", "remote"}) ||
+			!slices.Equal(req.GetCities(), []string{"Moscow", "Saint Petersburg"}) ||
+			req.SalaryFrom == nil || req.GetSalaryFrom() != 1000 || req.GetCurrency() != "EUR" {
+			t.Errorf("wrong filters: %v", req)
+		}
+		return &pb.ListVacanciesResponse{Pagination: &pb.Pagination{Limit: 12}}, nil
+	}})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet,
+		"/api/vacancies?category_id=1&category_id=2&work_format=hybrid&work_format=remote&city=Moscow&city=Saint+Petersburg&salary_from=1000&currency=EUR", nil)
+	h.ListVacancies(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
+	}
+	for _, invalid := range []string{"category_id=0", "salary_from=unknown"} {
+		rec = httptest.NewRecorder()
+		h.ListVacancies(rec, httptest.NewRequest(http.MethodGet, "/api/vacancies?"+invalid, nil))
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, body = %s", invalid, rec.Code, rec.Body)
+		}
 	}
 }

@@ -32,9 +32,10 @@ type SeekerApplication struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 
-	Vacancy ApplicationVacancyInfo
-	Resume  ApplicationResumeInfo
-	Status  ApplicationStatus
+	Vacancy       ApplicationVacancyInfo
+	Resume        ApplicationResumeInfo
+	Status        ApplicationStatus
+	StatusHistory []ApplicationStatus
 }
 
 type ApplicationVacancyInfo struct {

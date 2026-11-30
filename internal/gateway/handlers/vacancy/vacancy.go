@@ -101,11 +101,12 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 		query = &q
 	}
 
-	resp, err := h.vacancy.ListVacancies(r.Context(), &vacancyv1.ListVacanciesRequest{
-		Limit:  limit,
-		Cursor: cursor,
-		Query:  query,
-	})
+	request := &vacancyv1.ListVacanciesRequest{Limit: limit, Cursor: cursor, Query: query}
+	if err := catalogFilters(r.URL.Query(), request); err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	resp, err := h.vacancy.ListVacancies(r.Context(), request)
 	if err != nil {
 		writeVacancyGRPCError(w, err, "failed to list vacancies")
 		return
@@ -193,9 +194,10 @@ func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request
 	}
 	limit, cursor := vacancyListRequest(r, params.Limit)
 
+	values := r.URL.Query()
 	resp, err := h.vacancy.ListEmployerVacancies(ctx, &vacancyv1.ListEmployerVacanciesRequest{
-		Limit:  limit,
-		Cursor: cursor,
+		Limit: limit, Cursor: cursor, Query: values.Get("query"),
+		Applications: values["applications"], Deadline: values["deadline"], Sort: values.Get("sort"),
 	})
 	if err != nil {
 		writeVacancyGRPCError(w, err, "failed to list vacancies")

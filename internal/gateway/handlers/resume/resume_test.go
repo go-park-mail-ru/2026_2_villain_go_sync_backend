@@ -85,12 +85,13 @@ func TestListResumesHTTP(t *testing.T) {
 		code int
 	}{{"10", nil, 200}, {"11", status.Error(codes.PermissionDenied, "forbidden"), 403}, {"", nil, 400}} {
 		h := NewHandler(resumeClient{list: func(_ context.Context, r *pb.ListResumesRequest) (*pb.ListResumesResponse, error) {
-			if tc.id == "" || tc.id == "10" && r.GetSeekerId() != 10 || tc.id == "11" && r.GetSeekerId() != 11 {
+			if tc.id == "" || tc.id == "10" && r.GetSeekerId() != 10 || tc.id == "11" && r.GetSeekerId() != 11 ||
+				r.GetQuery() != "Go" || r.GetUpdated() != "week" || r.GetSort() != "oldest" {
 				t.Errorf("unexpected list request: %v", r)
 			}
 			return &pb.ListResumesResponse{}, tc.err
 		}})
-		req := httptest.NewRequest(http.MethodGet, "/api/resumes?seeker_id="+tc.id, nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/resumes?seeker_id="+tc.id+"&query=Go&updated=week&sort=oldest", nil)
 		ctx := security.WithRole(security.WithUserID(req.Context(), 10), models.RoleSeeker)
 		rec := httptest.NewRecorder()
 		h.ListBySeekerID(rec, req.WithContext(ctx))

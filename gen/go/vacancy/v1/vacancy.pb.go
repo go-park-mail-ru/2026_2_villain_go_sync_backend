@@ -707,12 +707,21 @@ func (x *GetVacancyResponse) GetVacancy() *Vacancy {
 }
 
 type ListVacanciesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
-	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
-	Query         *string                `protobuf:"bytes,3,opt,name=query,proto3,oneof" json:"query,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Limit            *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
+	Cursor           *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query            *string                `protobuf:"bytes,3,opt,name=query,proto3,oneof" json:"query,omitempty"`
+	CategoryIds      []int64                `protobuf:"varint,4,rep,packed,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	WorkFormats      []string               `protobuf:"bytes,5,rep,name=work_formats,json=workFormats,proto3" json:"work_formats,omitempty"`
+	EmploymentTypes  []string               `protobuf:"bytes,6,rep,name=employment_types,json=employmentTypes,proto3" json:"employment_types,omitempty"`
+	WorkSchedules    []string               `protobuf:"bytes,7,rep,name=work_schedules,json=workSchedules,proto3" json:"work_schedules,omitempty"`
+	ExperienceLevels []string               `protobuf:"bytes,8,rep,name=experience_levels,json=experienceLevels,proto3" json:"experience_levels,omitempty"`
+	SalaryFrom       *float64               `protobuf:"fixed64,9,opt,name=salary_from,json=salaryFrom,proto3,oneof" json:"salary_from,omitempty"`
+	SalaryTo         *float64               `protobuf:"fixed64,10,opt,name=salary_to,json=salaryTo,proto3,oneof" json:"salary_to,omitempty"`
+	Currency         string                 `protobuf:"bytes,11,opt,name=currency,proto3" json:"currency,omitempty"`
+	Cities           []string               `protobuf:"bytes,12,rep,name=cities,proto3" json:"cities,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListVacanciesRequest) Reset() {
@@ -764,6 +773,69 @@ func (x *ListVacanciesRequest) GetQuery() string {
 		return *x.Query
 	}
 	return ""
+}
+
+func (x *ListVacanciesRequest) GetCategoryIds() []int64 {
+	if x != nil {
+		return x.CategoryIds
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetWorkFormats() []string {
+	if x != nil {
+		return x.WorkFormats
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetEmploymentTypes() []string {
+	if x != nil {
+		return x.EmploymentTypes
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetWorkSchedules() []string {
+	if x != nil {
+		return x.WorkSchedules
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetExperienceLevels() []string {
+	if x != nil {
+		return x.ExperienceLevels
+	}
+	return nil
+}
+
+func (x *ListVacanciesRequest) GetSalaryFrom() float64 {
+	if x != nil && x.SalaryFrom != nil {
+		return *x.SalaryFrom
+	}
+	return 0
+}
+
+func (x *ListVacanciesRequest) GetSalaryTo() float64 {
+	if x != nil && x.SalaryTo != nil {
+		return *x.SalaryTo
+	}
+	return 0
+}
+
+func (x *ListVacanciesRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *ListVacanciesRequest) GetCities() []string {
+	if x != nil {
+		return x.Cities
+	}
+	return nil
 }
 
 type ListVacanciesResponse struct {
@@ -822,6 +894,10 @@ type ListEmployerVacanciesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
 	Cursor        *string                `protobuf:"bytes,2,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	Applications  []string               `protobuf:"bytes,4,rep,name=applications,proto3" json:"applications,omitempty"`
+	Deadline      []string               `protobuf:"bytes,5,rep,name=deadline,proto3" json:"deadline,omitempty"`
+	Sort          string                 `protobuf:"bytes,6,opt,name=sort,proto3" json:"sort,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -866,6 +942,34 @@ func (x *ListEmployerVacanciesRequest) GetLimit() int32 {
 func (x *ListEmployerVacanciesRequest) GetCursor() string {
 	if x != nil && x.Cursor != nil {
 		return *x.Cursor
+	}
+	return ""
+}
+
+func (x *ListEmployerVacanciesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ListEmployerVacanciesRequest) GetApplications() []string {
+	if x != nil {
+		return x.Applications
+	}
+	return nil
+}
+
+func (x *ListEmployerVacanciesRequest) GetDeadline() []string {
+	if x != nil {
+		return x.Deadline
+	}
+	return nil
+}
+
+func (x *ListEmployerVacanciesRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
 	}
 	return ""
 }
@@ -2553,22 +2657,40 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x15UpdateVacancyResponse\x12-\n" +
 	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"C\n" +
 	"\x12GetVacancyResponse\x12-\n" +
-	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"\x88\x01\n" +
+	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\"\xe7\x03\n" +
 	"\x14ListVacanciesRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x19\n" +
-	"\x05query\x18\x03 \x01(\tH\x02R\x05query\x88\x01\x01B\b\n" +
+	"\x05query\x18\x03 \x01(\tH\x02R\x05query\x88\x01\x01\x12!\n" +
+	"\fcategory_ids\x18\x04 \x03(\x03R\vcategoryIds\x12!\n" +
+	"\fwork_formats\x18\x05 \x03(\tR\vworkFormats\x12)\n" +
+	"\x10employment_types\x18\x06 \x03(\tR\x0femploymentTypes\x12%\n" +
+	"\x0ework_schedules\x18\a \x03(\tR\rworkSchedules\x12+\n" +
+	"\x11experience_levels\x18\b \x03(\tR\x10experienceLevels\x12$\n" +
+	"\vsalary_from\x18\t \x01(\x01H\x03R\n" +
+	"salaryFrom\x88\x01\x01\x12 \n" +
+	"\tsalary_to\x18\n" +
+	" \x01(\x01H\x04R\bsalaryTo\x88\x01\x01\x12\x1a\n" +
+	"\bcurrency\x18\v \x01(\tR\bcurrency\x12\x16\n" +
+	"\x06cities\x18\f \x03(\tR\x06citiesB\b\n" +
 	"\x06_limitB\t\n" +
 	"\a_cursorB\b\n" +
-	"\x06_query\"z\n" +
+	"\x06_queryB\x0e\n" +
+	"\f_salary_fromB\f\n" +
+	"\n" +
+	"_salary_to\"z\n" +
 	"\x15ListVacanciesResponse\x12)\n" +
 	"\x05items\x18\x01 \x03(\v2\x13.vacancy.v1.VacancyR\x05items\x126\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x16.vacancy.v1.PaginationR\n" +
-	"pagination\"k\n" +
+	"pagination\"\xd5\x01\n" +
 	"\x1cListEmployerVacanciesRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
-	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01B\b\n" +
+	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12\"\n" +
+	"\fapplications\x18\x04 \x03(\tR\fapplications\x12\x1a\n" +
+	"\bdeadline\x18\x05 \x03(\tR\bdeadline\x12\x12\n" +
+	"\x04sort\x18\x06 \x01(\tR\x04sortB\b\n" +
 	"\x06_limitB\t\n" +
 	"\a_cursor\"\x82\x01\n" +
 	"\x1dListEmployerVacanciesResponse\x12)\n" +

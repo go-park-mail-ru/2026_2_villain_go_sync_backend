@@ -10,6 +10,7 @@ import (
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -29,7 +30,7 @@ func (s vacancyStub) GetByID(ctx context.Context, id int64) (models.Vacancy, err
 	return s.get(ctx, id)
 }
 
-func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error) {
+func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params, query string, _ dto.CatalogFilters) ([]models.Vacancy, int64, error) {
 	return s.list(ctx, params, query)
 }
 

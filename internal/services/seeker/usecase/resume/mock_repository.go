@@ -117,33 +117,33 @@ func (mr *MockResumeRepositoryMockRecorder) HasApplicantResume(ctx, resumeID, em
 }
 
 // ListApplicantResumes mocks base method.
-func (m *MockResumeRepository) ListApplicantResumes(ctx context.Context, seekerID, employerID int) ([]models.Resume, error) {
+func (m *MockResumeRepository) ListApplicantResumes(ctx context.Context, seekerID, employerID int, filters resume.ListFilters) ([]models.Resume, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListApplicantResumes", ctx, seekerID, employerID)
+	ret := m.ctrl.Call(m, "ListApplicantResumes", ctx, seekerID, employerID, filters)
 	ret0, _ := ret[0].([]models.Resume)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListApplicantResumes indicates an expected call of ListApplicantResumes.
-func (mr *MockResumeRepositoryMockRecorder) ListApplicantResumes(ctx, seekerID, employerID any) *gomock.Call {
+func (mr *MockResumeRepositoryMockRecorder) ListApplicantResumes(ctx, seekerID, employerID, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListApplicantResumes", reflect.TypeOf((*MockResumeRepository)(nil).ListApplicantResumes), ctx, seekerID, employerID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListApplicantResumes", reflect.TypeOf((*MockResumeRepository)(nil).ListApplicantResumes), ctx, seekerID, employerID, filters)
 }
 
 // ListBySeekerID mocks base method.
-func (m *MockResumeRepository) ListBySeekerID(ctx context.Context, seekerID int) ([]models.Resume, error) {
+func (m *MockResumeRepository) ListBySeekerID(ctx context.Context, seekerID int, filters resume.ListFilters) ([]models.Resume, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListBySeekerID", ctx, seekerID)
+	ret := m.ctrl.Call(m, "ListBySeekerID", ctx, seekerID, filters)
 	ret0, _ := ret[0].([]models.Resume)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListBySeekerID indicates an expected call of ListBySeekerID.
-func (mr *MockResumeRepositoryMockRecorder) ListBySeekerID(ctx, seekerID any) *gomock.Call {
+func (mr *MockResumeRepositoryMockRecorder) ListBySeekerID(ctx, seekerID, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBySeekerID", reflect.TypeOf((*MockResumeRepository)(nil).ListBySeekerID), ctx, seekerID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBySeekerID", reflect.TypeOf((*MockResumeRepository)(nil).ListBySeekerID), ctx, seekerID, filters)
 }
 
 // Update mocks base method.

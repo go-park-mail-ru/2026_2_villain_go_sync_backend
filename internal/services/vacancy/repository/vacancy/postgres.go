@@ -8,6 +8,8 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -89,15 +91,6 @@ const (
 
 	deleteVacancyQuery = `DELETE FROM vacancy
 		 WHERE vacancy_id = $1 AND employer_id = $2`
-	vacancyCountQuery = `
-    SELECT COUNT(*)
-    FROM vacancy v
-    JOIN employer_profile ep ON ep.user_id = v.employer_id
-    WHERE EXISTS (
-        SELECT 1
-        FROM vacancy_history vh
-        WHERE vh.vacancy_id = v.vacancy_id
-    )`
 )
 
 func NewPostgresRepository(pool PgxPool) *PostgresRepository {
@@ -143,6 +136,9 @@ const vacancySelectQuery = `
         vh.city,
         vh.office_address,
         ` + vacancyCategoriesArray + ` AS categories
+` + vacancyListFrom
+
+const vacancyListFrom = `
     FROM vacancy v
     JOIN vacancy_history vh ON v.vacancy_id = vh.vacancy_id
     JOIN employer_profile ep ON ep.user_id = v.employer_id
@@ -264,75 +260,45 @@ func (r *PostgresRepository) Create(ctx context.Context, vacancy models.Vacancy,
 }
 
 func (r *PostgresRepository) ListVacancies(
-	ctx context.Context,
-	params pagination.Params,
-	search string,
+	ctx context.Context, params pagination.Params, search string, filters dto.CatalogFilters,
 ) ([]models.Vacancy, int64, error) {
-	search = strings.TrimSpace(search)
-
-	const filter = `
+	filter := listquery.Filter{SQL: `
 		AND ($1 = ''
-			OR vh.title ILIKE '%' || $1 || '%'
-			OR ep.company_name ILIKE '%' || $1 || '%')`
-
-	const countQuery = `
-		SELECT COUNT(*)
-		FROM vacancy v
-		JOIN employer_profile ep ON ep.user_id = v.employer_id
-		JOIN vacancy_history vh ON vh.vacancy_id = v.vacancy_id
-		WHERE vh.version = (
-			SELECT MAX(version)
-			FROM vacancy_history
-			WHERE vacancy_id = v.vacancy_id
-		)` + filter
-
-	const firstPageQuery = vacancySelectQuery + filter + `
-		ORDER BY v.created_at ASC, v.vacancy_id ASC
-		LIMIT $2`
-
-	const nextPageQuery = vacancySelectQuery + filter + `
-		AND (v.created_at, v.vacancy_id) > ($2, $3)
-		ORDER BY v.created_at ASC, v.vacancy_id ASC
-		LIMIT $4`
-
-	sqlQuery := firstPageQuery
-	args := []any{search, params.Limit}
-
-	if params.Cursor != nil {
-		sqlQuery = nextPageQuery
-		args = []any{
-			search,
-			params.Cursor.CreatedAt,
-			params.Cursor.ID,
-			params.Limit,
+			OR strpos(lower(vh.title), lower($1)) > 0
+			OR strpos(lower(ep.company_name), lower($1)) > 0)`, Args: []any{strings.TrimSpace(search)}}
+	if len(filters.CategoryIDs) > 0 {
+		filter.Add(`EXISTS (SELECT 1 FROM vacancy_category vc
+			WHERE vc.vacancy_id = v.vacancy_id AND vc.category_id = ANY($%d::bigint[]))`, filters.CategoryIDs)
+	}
+	for _, group := range []struct {
+		column string
+		values []string
+	}{
+		{"vh.work_format", filters.WorkFormats}, {"vh.employment_type", filters.EmploymentTypes},
+		{"vh.work_schedule", filters.WorkSchedules}, {"vh.experience_level", filters.Experience},
+	} {
+		if len(group.values) != 0 {
+			filter.Add(group.column+" = ANY($%d::text[])", group.values)
 		}
 	}
-
-	var vacancies []models.Vacancy
-	var total int64
-
-	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{
-		IsoLevel:   pgx.RepeatableRead,
-		AccessMode: pgx.ReadOnly,
-	}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, countQuery, search).Scan(&total); err != nil {
-			return err
-		}
-
-		rows, err := tx.Query(ctx, sqlQuery, args...)
-		if err != nil {
-			return err
-		}
-
-		vacancies, err = scanVacancies(rows)
-		return err
-	})
-
-	if err != nil {
-		return nil, 0, err
+	if len(filters.Cities) > 0 {
+		filter.Add(`EXISTS (SELECT 1 FROM unnest($%d::text[]) AS city(name)
+			WHERE lower(btrim(city.name)) = lower(btrim(vh.city)))`, filters.Cities)
 	}
-
-	return vacancies, total, nil
+	currency := filters.Currency
+	if currency == "" && (filters.SalaryFrom != nil || filters.SalaryTo != nil) {
+		currency = models.CurrencyRUB
+	}
+	if currency != "" {
+		filter.Add("vh.currency = $%d", string(currency))
+	}
+	if filters.SalaryFrom != nil {
+		filter.Add("COALESCE(vh.salary_to, vh.salary_from) >= $%d::double precision::numeric", *filters.SalaryFrom)
+	}
+	if filters.SalaryTo != nil {
+		filter.Add("COALESCE(vh.salary_from, vh.salary_to) <= $%d::double precision::numeric", *filters.SalaryTo)
+	}
+	return r.listVacancies(ctx, params, filter)
 }
 
 func scanVacancies(rows pgx.Rows) ([]models.Vacancy, error) {
@@ -371,30 +337,46 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id int64) (models.Vaca
 	return vacancy, nil
 }
 
-func (r *PostgresRepository) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error) {
-	const employerFilter = "\nAND v.employer_id = $1"
-	const countQuery = vacancyCountQuery + employerFilter
-	const order = "\nORDER BY v.created_at ASC, v.vacancy_id ASC"
-	const firstPageQuery = vacancySelectQuery + employerFilter + order + " LIMIT $2"
-	const nextPageQuery = vacancySelectQuery + employerFilter +
-		" AND (v.created_at, v.vacancy_id) > ($2, $3)" + order + " LIMIT $4"
-
-	query := firstPageQuery
-	args := []any{employerID, params.Limit}
-	if params.Cursor != nil {
-		query = nextPageQuery
-		args = []any{employerID, params.Cursor.CreatedAt, params.Cursor.ID, params.Limit}
+func (r *PostgresRepository) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error) {
+	filter := listquery.Filter{SQL: " AND v.employer_id = $1", Args: []any{employerID}}
+	if search := strings.TrimSpace(filters.Query); search != "" {
+		filter.Add("strpos(lower(vh.title), lower($%d)) > 0", search)
 	}
+	if len(filters.Applications) > 0 {
+		filter.Add(`EXISTS (
+			SELECT 1 FROM unnest($%d::text[]) AS state(name)
+			WHERE (state.name = 'none' AND NOT EXISTS (SELECT 1 FROM application a WHERE a.vacancy_id = v.vacancy_id))
+			   OR (state.name = 'new' AND EXISTS (
+			       SELECT 1 FROM application a
+			       LEFT JOIN LATERAL (
+			           SELECT h.status FROM application_status_history h WHERE h.application_id = a.application_id
+			           ORDER BY h.changed_at DESC, h.status_history_id DESC LIMIT 1
+			       ) latest ON TRUE
+			       WHERE a.vacancy_id = v.vacancy_id AND COALESCE(latest.status, 'created') = 'created'
+			   ))
+		)`, filters.Applications)
+	}
+	if len(filters.Deadline) > 0 {
+		filter.Add(`EXISTS (
+			SELECT 1 FROM unnest($%d::text[]) AS deadline(name)
+			WHERE (deadline.name = 'none' AND v.apply_until IS NULL)
+			   OR (deadline.name = 'soon' AND v.apply_until BETWEEN CURRENT_DATE AND CURRENT_DATE + 7)
+		)`, filters.Deadline)
+	}
+	return r.listVacancies(ctx, params, filter)
+}
 
+func (r *PostgresRepository) listVacancies(ctx context.Context, params pagination.Params, filter listquery.Filter) ([]models.Vacancy, int64, error) {
+	pageSQL, args := filter.Page(params, "v.created_at", "v.vacancy_id", false)
 	var vacancies []models.Vacancy
 	var total int64
 	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, countQuery, employerID).Scan(&total); err != nil {
-			return fmt.Errorf("count employer vacancies: %w", err)
+		if err := tx.QueryRow(ctx, "SELECT COUNT(*)"+vacancyListFrom+filter.SQL, filter.Args...).Scan(&total); err != nil {
+			return fmt.Errorf("count vacancies: %w", err)
 		}
-		rows, err := tx.Query(ctx, query, args...)
+		rows, err := tx.Query(ctx, vacancySelectQuery+pageSQL, args...)
 		if err != nil {
-			return fmt.Errorf("list employer vacancies: %w", err)
+			return fmt.Errorf("list vacancies: %w", err)
 		}
 		vacancies, err = scanVacancies(rows)
 		return err

@@ -123,7 +123,10 @@ func (h *Handler) ListBySeekerID(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	response, err := h.client.ListResumes(ctx, &pb.ListResumesRequest{SeekerId: id})
+	values := r.URL.Query()
+	response, err := h.client.ListResumes(ctx, &pb.ListResumesRequest{
+		SeekerId: id, Query: values.Get("query"), Updated: values.Get("updated"), Sort: values.Get("sort"),
+	})
 	if err != nil {
 		writeError(w, err, "access denied")
 		return

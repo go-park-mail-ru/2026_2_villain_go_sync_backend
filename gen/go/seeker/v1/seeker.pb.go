@@ -1445,6 +1445,9 @@ func (x *GetResumeResponse) GetResume() *Resume {
 type ListResumesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SeekerId      int64                  `protobuf:"varint,1,opt,name=seeker_id,json=seekerId,proto3" json:"seeker_id,omitempty"`
+	Query         string                 `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
+	Updated       string                 `protobuf:"bytes,3,opt,name=updated,proto3" json:"updated,omitempty"`
+	Sort          string                 `protobuf:"bytes,4,opt,name=sort,proto3" json:"sort,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1484,6 +1487,27 @@ func (x *ListResumesRequest) GetSeekerId() int64 {
 		return x.SeekerId
 	}
 	return 0
+}
+
+func (x *ListResumesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ListResumesRequest) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+func (x *ListResumesRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
 }
 
 type ListResumesResponse struct {
@@ -2296,9 +2320,12 @@ const file_seeker_v1_seeker_proto_rawDesc = "" +
 	"\x10GetResumeRequest\x12\x1b\n" +
 	"\tresume_id\x18\x01 \x01(\x03R\bresumeId\">\n" +
 	"\x11GetResumeResponse\x12)\n" +
-	"\x06resume\x18\x01 \x01(\v2\x11.seeker.v1.ResumeR\x06resume\"1\n" +
+	"\x06resume\x18\x01 \x01(\v2\x11.seeker.v1.ResumeR\x06resume\"u\n" +
 	"\x12ListResumesRequest\x12\x1b\n" +
-	"\tseeker_id\x18\x01 \x01(\x03R\bseekerId\">\n" +
+	"\tseeker_id\x18\x01 \x01(\x03R\bseekerId\x12\x14\n" +
+	"\x05query\x18\x02 \x01(\tR\x05query\x12\x18\n" +
+	"\aupdated\x18\x03 \x01(\tR\aupdated\x12\x12\n" +
+	"\x04sort\x18\x04 \x01(\tR\x04sort\">\n" +
 	"\x13ListResumesResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.seeker.v1.ResumeR\x05items\"\x87\x03\n" +
 	"\vResumeInput\x12\x14\n" +

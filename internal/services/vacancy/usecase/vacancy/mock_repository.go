@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	pagination "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	vacancy "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	models "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,18 +44,18 @@ func (m *MockVacancyRepository) EXPECT() *MockVacancyRepositoryMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockVacancyRepository) Create(ctx context.Context, vacancy models.Vacancy, categoryIDs []int64) (models.Vacancy, error) {
+func (m *MockVacancyRepository) Create(ctx context.Context, arg1 models.Vacancy, categoryIDs []int64) (models.Vacancy, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Create", ctx, vacancy, categoryIDs)
+	ret := m.ctrl.Call(m, "Create", ctx, arg1, categoryIDs)
 	ret0, _ := ret[0].(models.Vacancy)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Create indicates an expected call of Create.
-func (mr *MockVacancyRepositoryMockRecorder) Create(ctx, vacancy, categoryIDs any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) Create(ctx, arg1, categoryIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockVacancyRepository)(nil).Create), ctx, vacancy, categoryIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockVacancyRepository)(nil).Create), ctx, arg1, categoryIDs)
 }
 
 // Delete mocks base method.
@@ -102,9 +103,9 @@ func (mr *MockVacancyRepositoryMockRecorder) IsOwner(ctx, vacancyID, employerID 
 }
 
 // ListByEmployer mocks base method.
-func (m *MockVacancyRepository) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error) {
+func (m *MockVacancyRepository) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters vacancy.EmployerFilters) ([]models.Vacancy, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListByEmployer", ctx, employerID, params)
+	ret := m.ctrl.Call(m, "ListByEmployer", ctx, employerID, params, filters)
 	ret0, _ := ret[0].([]models.Vacancy)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -112,9 +113,9 @@ func (m *MockVacancyRepository) ListByEmployer(ctx context.Context, employerID i
 }
 
 // ListByEmployer indicates an expected call of ListByEmployer.
-func (mr *MockVacancyRepositoryMockRecorder) ListByEmployer(ctx, employerID, params any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) ListByEmployer(ctx, employerID, params, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByEmployer", reflect.TypeOf((*MockVacancyRepository)(nil).ListByEmployer), ctx, employerID, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByEmployer", reflect.TypeOf((*MockVacancyRepository)(nil).ListByEmployer), ctx, employerID, params, filters)
 }
 
 // ListByEmployerID mocks base method.
@@ -165,9 +166,9 @@ func (mr *MockVacancyRepositoryMockRecorder) ListCategories(ctx any) *gomock.Cal
 }
 
 // ListVacancies mocks base method.
-func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error) {
+func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagination.Params, query string, filters vacancy.CatalogFilters) ([]models.Vacancy, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListVacancies", ctx, params, query)
+	ret := m.ctrl.Call(m, "ListVacancies", ctx, params, query, filters)
 	ret0, _ := ret[0].([]models.Vacancy)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -175,24 +176,24 @@ func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagina
 }
 
 // ListVacancies indicates an expected call of ListVacancies.
-func (mr *MockVacancyRepositoryMockRecorder) ListVacancies(ctx, params, query any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) ListVacancies(ctx, params, query, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancies", reflect.TypeOf((*MockVacancyRepository)(nil).ListVacancies), ctx, params, query)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancies", reflect.TypeOf((*MockVacancyRepository)(nil).ListVacancies), ctx, params, query, filters)
 }
 
 // Update mocks base method.
-func (m *MockVacancyRepository) Update(ctx context.Context, vacancy models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error) {
+func (m *MockVacancyRepository) Update(ctx context.Context, arg1 models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, vacancy, categoryIDs)
+	ret := m.ctrl.Call(m, "Update", ctx, arg1, categoryIDs)
 	ret0, _ := ret[0].(models.Vacancy)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Update indicates an expected call of Update.
-func (mr *MockVacancyRepositoryMockRecorder) Update(ctx, vacancy, categoryIDs any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) Update(ctx, arg1, categoryIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockVacancyRepository)(nil).Update), ctx, vacancy, categoryIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockVacancyRepository)(nil).Update), ctx, arg1, categoryIDs)
 }
 
 // MockUserRepository is a mock of UserRepository interface.

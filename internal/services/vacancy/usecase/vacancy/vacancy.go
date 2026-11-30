@@ -13,10 +13,10 @@ import (
 
 //go:generate mockgen -source=vacancy.go -destination=mock_repository.go -package=vacancy
 type VacancyRepository interface {
-	ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error)
+	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error)
 	Create(ctx context.Context, vacancy models.Vacancy, categoryIDs []int64) (models.Vacancy, error)
 	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
-	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error)
+	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error)
 	Update(ctx context.Context, vacancy models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
 	IsOwner(ctx context.Context, vacancyID int64, employerID int64) (bool, error)
@@ -42,8 +42,8 @@ func NewVacancyUsecase(vacancies VacancyRepository, users UserRepository) *Vacan
 	}
 }
 
-func (u *VacancyUsecase) ListVacancies(ctx context.Context, params pagination.Params, query string) ([]models.Vacancy, int64, error) {
-	return u.vacancies.ListVacancies(ctx, params, query)
+func (u *VacancyUsecase) ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error) {
+	return u.vacancies.ListVacancies(ctx, params, query, filters)
 }
 
 func (u *VacancyUsecase) validateEmployer(ctx context.Context, employerID int64) error {
@@ -143,7 +143,7 @@ func (u *VacancyUsecase) GetByID(ctx context.Context, id int64) (models.Vacancy,
 	return u.vacancies.GetByID(ctx, id)
 }
 
-func (u *VacancyUsecase) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params) ([]models.Vacancy, int64, error) {
+func (u *VacancyUsecase) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error) {
 	role, err := u.users.GetRoleByID(ctx, employerID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("get employer role: %w", err)
@@ -151,7 +151,7 @@ func (u *VacancyUsecase) ListByEmployer(ctx context.Context, employerID int64, p
 	if !role.IsEmployer() {
 		return nil, 0, apperrors.ErrForbidden
 	}
-	return u.vacancies.ListByEmployer(ctx, employerID, params)
+	return u.vacancies.ListByEmployer(ctx, employerID, params, filters)
 }
 
 func (u *VacancyUsecase) Update(ctx context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error) {

@@ -19,6 +19,7 @@ type Response[T any] struct {
 }
 
 type Cursor struct {
+	Sort      string    `json:"sort,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	ID        int64     `json:"id"`
 }

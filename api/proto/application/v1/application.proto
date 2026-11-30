@@ -87,6 +87,9 @@ message UpdateApplicationStatusResponse {
 message ListSeekerApplicationsRequest {
   int32 limit = 1;
   optional string cursor = 2;
+  string query = 3;
+  string status_group = 4;
+  string sort = 5;
 }
 
 message ListSeekerApplicationsResponse {
@@ -104,6 +107,7 @@ message SeekerApplication {
   ApplicationVacancyInfo vacancy = 6;
   ApplicationResumeInfo resume = 7;
   ApplicationStatus status = 8;
+  repeated ApplicationStatus status_history = 9;
 }
 
 message ApplicationVacancyInfo {
@@ -129,6 +133,9 @@ message ListEmployerApplicantsRequest {
   optional int32 limit = 1;
   optional string cursor = 2;
   string query = 3;
+  optional int64 vacancy_id = 4;
+  string applied_from = 5;
+  string applied_to = 6;
 }
 
 message ListVacancyApplicantsRequest {
@@ -136,6 +143,8 @@ message ListVacancyApplicantsRequest {
   optional int32 limit = 2;
   optional string cursor = 3;
   string query = 4;
+  string applied_from = 5;
+  string applied_to = 6;
 }
 
 message ListApplicantsResponse {
@@ -158,4 +167,5 @@ message Applicant {
   ApplicationStatus status = 12;
   optional int64 status_history_id = 13;
   optional int64 status_changed_by = 14;
+  repeated ApplicationStatus status_history = 15;
 }

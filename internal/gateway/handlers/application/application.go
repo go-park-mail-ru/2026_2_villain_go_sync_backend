@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	applicationv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
@@ -158,8 +159,9 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	values := r.URL.Query()
 	response, err := h.applications.ListSeekerApplications(ctx, &applicationv1.ListSeekerApplicationsRequest{
-		Limit: *limit, Cursor: cursor,
+		Limit: *limit, Cursor: cursor, Query: values.Get("query"), StatusGroup: values.Get("status_group"), Sort: values.Get("sort"),
 	})
 	if err != nil {
 		writeGRPCError(w, err, "failed to list applications")
@@ -180,22 +182,36 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListEmployerApplicants(w http.ResponseWriter, r *http.Request) {
-	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, query string) (*applicationv1.ListApplicantsResponse, error) {
-		return h.applications.ListEmployerApplicants(ctx, &applicationv1.ListEmployerApplicantsRequest{Limit: limit, Cursor: cursor, Query: query})
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, values url.Values) (*applicationv1.ListApplicantsResponse, error) {
+		request := &applicationv1.ListEmployerApplicantsRequest{
+			Limit: limit, Cursor: cursor, Query: values.Get("query"),
+			AppliedFrom: values.Get("applied_from"), AppliedTo: values.Get("applied_to"),
+		}
+		if raw := values.Get("vacancy_id"); raw != "" {
+			id, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || id <= 0 {
+				return nil, status.Error(codes.InvalidArgument, "invalid vacancy_id")
+			}
+			request.VacancyId = &id
+		}
+		return h.applications.ListEmployerApplicants(ctx, request)
 	})
 }
 
 func (h *Handler) ListVacancyApplicants(w http.ResponseWriter, r *http.Request) {
-	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, query string) (*applicationv1.ListApplicantsResponse, error) {
+	h.listApplicants(w, r, func(ctx context.Context, limit *int32, cursor *string, values url.Values) (*applicationv1.ListApplicantsResponse, error) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
 			return nil, status.Error(codes.InvalidArgument, "invalid vacancy id")
 		}
-		return h.applications.ListVacancyApplicants(ctx, &applicationv1.ListVacancyApplicantsRequest{VacancyId: id, Limit: limit, Cursor: cursor, Query: query})
+		return h.applications.ListVacancyApplicants(ctx, &applicationv1.ListVacancyApplicantsRequest{
+			VacancyId: id, Limit: limit, Cursor: cursor, Query: values.Get("query"),
+			AppliedFrom: values.Get("applied_from"), AppliedTo: values.Get("applied_to"),
+		})
 	})
 }
 
-func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list func(context.Context, *int32, *string, string) (*applicationv1.ListApplicantsResponse, error)) {
+func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list func(context.Context, *int32, *string, url.Values) (*applicationv1.ListApplicantsResponse, error)) {
 	ctx, ok := auth.OutgoingIdentityContext(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
@@ -205,7 +221,7 @@ func (h *Handler) listApplicants(w http.ResponseWriter, r *http.Request, list fu
 	if !ok {
 		return
 	}
-	response, err := list(ctx, limit, cursor, r.URL.Query().Get("query"))
+	response, err := list(ctx, limit, cursor, r.URL.Query())
 	if err != nil {
 		writeGRPCError(w, err, "failed to list applicants")
 		return
