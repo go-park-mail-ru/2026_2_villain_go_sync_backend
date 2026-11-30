@@ -165,6 +165,12 @@ var (
 		skills:     newNamedCollection("resume_skill", "resume_id"),
 		projects:   newProjectCollection("resume_project", "resume_id"),
 	}
+	applicationSnapshot = CareerCollections{
+		experience: newExperienceCollection("application_snapshot_experience", "application_id"),
+		education:  newEducationCollection("application_snapshot_education", "application_id"),
+		skills:     newNamedCollection("application_snapshot_skill", "application_id"),
+		projects:   newProjectCollection("application_snapshot_project", "application_id"),
+	}
 	technology = newNamedCollection("employer_technology", "employer_id")
 	culture    = newCultureCollection("employer_culture", "employer_id")
 )
@@ -193,6 +199,10 @@ func (c CareerCollections) Load(ctx context.Context, tx pgx.Tx, targets map[int6
 		return err
 	}
 	return c.projects.read(ctx, tx, ids, func(id int64) *[]models.ProjectItem { return &targets[id].Projects })
+}
+
+func LoadApplicationSnapshotCareer(ctx context.Context, tx pgx.Tx, targets map[int64]*models.CareerDetails) error {
+	return applicationSnapshot.Load(ctx, tx, targets)
 }
 
 func (c CareerCollections) Replace(ctx context.Context, tx pgx.Tx, id int, details models.CareerDetails) error {

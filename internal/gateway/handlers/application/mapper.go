@@ -7,6 +7,8 @@ import (
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
+	resumedto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/seekerrpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -61,6 +63,15 @@ func applicantResponse(a *pb.Applicant) dto.ApplicantResponse {
 	}
 	if resume != nil {
 		response.ResumeID = resume.ResumeId
+	}
+	if snapshot := a.GetResumeSnapshot(); snapshot != nil {
+		response.ResumeSnapshot = &dto.ResumeSnapshotResponse{
+			CapturedAt: timestamp(snapshot.GetCapturedAt()),
+			ResumeDetailsResponse: resumedto.NewResumeDetailsResponse(resume.GetResumeTitle(),
+				seekerrpc.ResumeContentFromProto(snapshot.GetContent()),
+				seekerrpc.ResumePreferencesFromProto(snapshot.GetPreferences()),
+				seekerrpc.CareerResponseFromProto(snapshot.GetCareer())),
+		}
 	}
 	if status != nil {
 		response.ReasonCode, response.StatusComment = reasonName(status.ReasonCode), status.StatusComment

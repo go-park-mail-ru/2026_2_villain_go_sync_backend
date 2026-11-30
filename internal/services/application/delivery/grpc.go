@@ -13,6 +13,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/seekerrpc"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -349,8 +350,21 @@ func toProtoApplicant(app models.Applicant) *applicationv1.Applicant {
 		Vacancy: &applicationv1.ApplicationVacancyInfo{
 			VacancyId: app.Vacancy.VacancyID, VacancyTitle: app.Vacancy.VacancyTitle, VacancyVersion: int32(app.Vacancy.VacancyVersion),
 		},
-		Resume: &applicationv1.ApplicationResumeInfo{ResumeId: app.Resume.ResumeID, ResumeTitle: app.Resume.ResumeTitle},
-		Status: current, StatusHistory: toProtoStatusHistory(app.StatusHistory), StatusHistoryId: app.Status.StatusHistoryID, StatusChangedBy: app.Status.StatusChangedBy,
+		Resume:         &applicationv1.ApplicationResumeInfo{ResumeId: app.Resume.ResumeID, ResumeTitle: app.Resume.ResumeTitle},
+		ResumeSnapshot: toProtoResumeSnapshot(app.Resume.Snapshot),
+		Status:         current, StatusHistory: toProtoStatusHistory(app.StatusHistory), StatusHistoryId: app.Status.StatusHistoryID, StatusChangedBy: app.Status.StatusChangedBy,
+	}
+}
+
+func toProtoResumeSnapshot(snapshot *models.ResumeSnapshot) *applicationv1.ApplicationResumeSnapshot {
+	if snapshot == nil {
+		return nil
+	}
+	return &applicationv1.ApplicationResumeSnapshot{
+		CapturedAt:  timestamppb.New(snapshot.CapturedAt),
+		Content:     seekerrpc.ResumeContentToProto(snapshot.Content),
+		Preferences: seekerrpc.ResumePreferencesToProto(snapshot.Preferences),
+		Career:      seekerrpc.CareerToProto(snapshot.Career),
 	}
 }
 

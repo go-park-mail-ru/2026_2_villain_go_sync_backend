@@ -3,9 +3,12 @@ package application
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
+	seekerpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestSeekerApplicationFlatJSON(t *testing.T) {
@@ -62,5 +65,41 @@ func rejectionStatus() *pb.ApplicationStatus {
 	return &pb.ApplicationStatus{
 		Value:      pb.ApplicationStatusValue_APPLICATION_STATUS_REJECTED,
 		ReasonCode: pb.RejectionReasonCode_REJECTION_REASON_SKILLS_MISMATCH.Enum(),
+	}
+}
+
+func TestApplicantSnapshotJSONWithoutOriginal(t *testing.T) {
+	capturedAt := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	app := &pb.Applicant{
+		ApplicationId: 7,
+		Resume:        &pb.ApplicationResumeInfo{ResumeTitle: "Submitted CV"},
+		ResumeSnapshot: &pb.ApplicationResumeSnapshot{
+			CapturedAt:  timestamppb.New(capturedAt),
+			Content:     &seekerpb.Resume_Content{Description: "Version at submission"},
+			Preferences: &seekerpb.Resume_Preferences{TargetPosition: proto.String("Engineer")},
+			Career:      &seekerpb.CareerDetails{Skills: []*seekerpb.Skill{{Name: "Go"}}},
+		},
+	}
+	raw, err := json.Marshal(applicantResponse(app))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data struct {
+		ResumeID *int64                     `json:"resume_id"`
+		Snapshot map[string]json.RawMessage `json:"resume_snapshot"`
+	}
+	if err := json.Unmarshal(raw, &data); err != nil {
+		t.Fatal(err)
+	}
+	if data.ResumeID != nil {
+		t.Fatal("snapshot fabricated an original resume ID")
+	}
+	for name, want := range map[string]string{
+		"title": `"Submitted CV"`, "captured_at": `"2026-11-01T12:00:00Z"`, "description": `"Version at submission"`,
+		"target_position": `"Engineer"`, "skills": `[{"name":"Go"}]`, "projects": `[]`,
+	} {
+		if got := string(data.Snapshot[name]); got != want {
+			t.Errorf("resume_snapshot.%s = %s, want %s", name, got, want)
+		}
 	}
 }

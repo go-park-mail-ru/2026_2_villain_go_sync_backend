@@ -9,40 +9,47 @@ import (
 )
 
 func ResumeToProto(r models.Resume) *pb.Resume {
-	p := r.Preferences
 	return &pb.Resume{
 		Id: int64(r.ID), SeekerId: int64(r.SeekerID), Title: r.Title,
 		CreatedAt: timestamppb.New(r.CreatedAt), UpdatedAt: timestamppb.New(r.UpdatedAt),
-		Content: resumeContentToProto(r.Content),
-		Preferences: &pb.Resume_Preferences{
-			TargetPosition: p.TargetPosition, City: p.City, EmploymentType: (*string)(p.EmploymentType),
-			WorkFormat: (*string)(p.WorkFormat), WorkSchedule: (*string)(p.WorkSchedule), SalaryFrom: p.SalaryFrom,
-		},
-		Career: CareerToProto(r.Career),
+		Content:     ResumeContentToProto(r.Content),
+		Preferences: ResumePreferencesToProto(r.Preferences),
+		Career:      CareerToProto(r.Career),
 	}
 }
 
 func ResumeFromProto(r *pb.Resume) models.Resume {
-	p := r.GetPreferences()
-	if p == nil {
-		p = &pb.Resume_Preferences{}
-	}
+
 	return models.Resume{
 		ID: int(r.GetId()), SeekerID: int(r.GetSeekerId()), Title: r.GetTitle(),
 		CreatedAt: Timestamp(r.GetCreatedAt()), UpdatedAt: Timestamp(r.GetUpdatedAt()),
-		Content: ResumeContentFromProto(r.GetContent()),
-		Preferences: models.ResumePreferences{
-			TargetPosition: p.TargetPosition, City: p.City, EmploymentType: (*models.EmploymentType)(p.EmploymentType),
-			WorkFormat: (*models.WorkFormat)(p.WorkFormat), WorkSchedule: (*models.WorkSchedule)(p.WorkSchedule), SalaryFrom: p.SalaryFrom,
-		},
-		Career: CareerResponseFromProto(r.GetCareer()),
+		Content:     ResumeContentFromProto(r.GetContent()),
+		Preferences: ResumePreferencesFromProto(r.GetPreferences()),
+		Career:      CareerResponseFromProto(r.GetCareer()),
+	}
+}
+
+func ResumePreferencesToProto(p models.ResumePreferences) *pb.Resume_Preferences {
+	return &pb.Resume_Preferences{
+		TargetPosition: p.TargetPosition, City: p.City, EmploymentType: (*string)(p.EmploymentType),
+		WorkFormat: (*string)(p.WorkFormat), WorkSchedule: (*string)(p.WorkSchedule), SalaryFrom: p.SalaryFrom,
+	}
+}
+
+func ResumePreferencesFromProto(p *pb.Resume_Preferences) models.ResumePreferences {
+	if p == nil {
+		return models.ResumePreferences{}
+	}
+	return models.ResumePreferences{
+		TargetPosition: p.TargetPosition, City: p.City, EmploymentType: (*models.EmploymentType)(p.EmploymentType),
+		WorkFormat: (*models.WorkFormat)(p.WorkFormat), WorkSchedule: (*models.WorkSchedule)(p.WorkSchedule), SalaryFrom: p.SalaryFrom,
 	}
 }
 
 func ResumeInputToProto(r models.Resume) *pb.ResumeInput {
 	p := r.Preferences
 	result := &pb.ResumeInput{
-		Title: r.Title, Content: resumeContentToProto(r.Content), City: p.City,
+		Title: r.Title, Content: ResumeContentToProto(r.Content), City: p.City,
 		EmploymentType: (*string)(p.EmploymentType), WorkFormat: (*string)(p.WorkFormat),
 		WorkSchedule: (*string)(p.WorkSchedule), Career: CareerInputToProto(r.Career),
 	}
@@ -62,7 +69,7 @@ func ResumeContentFromProto(content *pb.Resume_Content) models.ResumeContent {
 	}
 }
 
-func resumeContentToProto(content models.ResumeContent) *pb.Resume_Content {
+func ResumeContentToProto(content models.ResumeContent) *pb.Resume_Content {
 	return &pb.Resume_Content{
 		Description: content.Description, Experience: content.Experience, Education: content.Education,
 		PortfolioUrl: content.PortfolioURL, Languages: content.Languages,

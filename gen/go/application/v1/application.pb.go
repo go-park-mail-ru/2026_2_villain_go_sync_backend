@@ -7,6 +7,7 @@
 package applicationv1
 
 import (
+	v1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1173,22 +1174,23 @@ func (x *ListApplicantsResponse) GetPagination() *Pagination {
 }
 
 type Applicant struct {
-	state           protoimpl.MessageState  `protogen:"open.v1"`
-	ApplicationId   int64                   `protobuf:"varint,1,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
-	CoverLetter     *string                 `protobuf:"bytes,2,opt,name=cover_letter,json=coverLetter,proto3,oneof" json:"cover_letter,omitempty"`
-	AppliedAt       *timestamppb.Timestamp  `protobuf:"bytes,3,opt,name=applied_at,json=appliedAt,proto3" json:"applied_at,omitempty"`
-	CreatedAt       *timestamppb.Timestamp  `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt       *timestamppb.Timestamp  `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	SeekerId        int64                   `protobuf:"varint,6,opt,name=seeker_id,json=seekerId,proto3" json:"seeker_id,omitempty"`
-	FirstName       string                  `protobuf:"bytes,7,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName        string                  `protobuf:"bytes,8,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	AvatarUrl       *string                 `protobuf:"bytes,9,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
-	Vacancy         *ApplicationVacancyInfo `protobuf:"bytes,10,opt,name=vacancy,proto3" json:"vacancy,omitempty"`
-	Resume          *ApplicationResumeInfo  `protobuf:"bytes,11,opt,name=resume,proto3" json:"resume,omitempty"`
-	Status          *ApplicationStatus      `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
-	StatusHistoryId *int64                  `protobuf:"varint,13,opt,name=status_history_id,json=statusHistoryId,proto3,oneof" json:"status_history_id,omitempty"`
-	StatusChangedBy *int64                  `protobuf:"varint,14,opt,name=status_changed_by,json=statusChangedBy,proto3,oneof" json:"status_changed_by,omitempty"`
-	StatusHistory   []*ApplicationStatus    `protobuf:"bytes,15,rep,name=status_history,json=statusHistory,proto3" json:"status_history,omitempty"`
+	state           protoimpl.MessageState     `protogen:"open.v1"`
+	ApplicationId   int64                      `protobuf:"varint,1,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
+	CoverLetter     *string                    `protobuf:"bytes,2,opt,name=cover_letter,json=coverLetter,proto3,oneof" json:"cover_letter,omitempty"`
+	AppliedAt       *timestamppb.Timestamp     `protobuf:"bytes,3,opt,name=applied_at,json=appliedAt,proto3" json:"applied_at,omitempty"`
+	CreatedAt       *timestamppb.Timestamp     `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       *timestamppb.Timestamp     `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	SeekerId        int64                      `protobuf:"varint,6,opt,name=seeker_id,json=seekerId,proto3" json:"seeker_id,omitempty"`
+	FirstName       string                     `protobuf:"bytes,7,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName        string                     `protobuf:"bytes,8,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	AvatarUrl       *string                    `protobuf:"bytes,9,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
+	Vacancy         *ApplicationVacancyInfo    `protobuf:"bytes,10,opt,name=vacancy,proto3" json:"vacancy,omitempty"`
+	Resume          *ApplicationResumeInfo     `protobuf:"bytes,11,opt,name=resume,proto3" json:"resume,omitempty"`
+	Status          *ApplicationStatus         `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
+	StatusHistoryId *int64                     `protobuf:"varint,13,opt,name=status_history_id,json=statusHistoryId,proto3,oneof" json:"status_history_id,omitempty"`
+	StatusChangedBy *int64                     `protobuf:"varint,14,opt,name=status_changed_by,json=statusChangedBy,proto3,oneof" json:"status_changed_by,omitempty"`
+	StatusHistory   []*ApplicationStatus       `protobuf:"bytes,15,rep,name=status_history,json=statusHistory,proto3" json:"status_history,omitempty"`
+	ResumeSnapshot  *ApplicationResumeSnapshot `protobuf:"bytes,16,opt,name=resume_snapshot,json=resumeSnapshot,proto3" json:"resume_snapshot,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1328,11 +1330,86 @@ func (x *Applicant) GetStatusHistory() []*ApplicationStatus {
 	return nil
 }
 
+func (x *Applicant) GetResumeSnapshot() *ApplicationResumeSnapshot {
+	if x != nil {
+		return x.ResumeSnapshot
+	}
+	return nil
+}
+
+type ApplicationResumeSnapshot struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CapturedAt    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=captured_at,json=capturedAt,proto3" json:"captured_at,omitempty"`
+	Content       *v1.Resume_Content     `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Preferences   *v1.Resume_Preferences `protobuf:"bytes,3,opt,name=preferences,proto3" json:"preferences,omitempty"`
+	Career        *v1.CareerDetails      `protobuf:"bytes,4,opt,name=career,proto3" json:"career,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplicationResumeSnapshot) Reset() {
+	*x = ApplicationResumeSnapshot{}
+	mi := &file_application_v1_application_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplicationResumeSnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplicationResumeSnapshot) ProtoMessage() {}
+
+func (x *ApplicationResumeSnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_application_v1_application_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplicationResumeSnapshot.ProtoReflect.Descriptor instead.
+func (*ApplicationResumeSnapshot) Descriptor() ([]byte, []int) {
+	return file_application_v1_application_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ApplicationResumeSnapshot) GetCapturedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CapturedAt
+	}
+	return nil
+}
+
+func (x *ApplicationResumeSnapshot) GetContent() *v1.Resume_Content {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *ApplicationResumeSnapshot) GetPreferences() *v1.Resume_Preferences {
+	if x != nil {
+		return x.Preferences
+	}
+	return nil
+}
+
+func (x *ApplicationResumeSnapshot) GetCareer() *v1.CareerDetails {
+	if x != nil {
+		return x.Career
+	}
+	return nil
+}
+
 var File_application_v1_application_proto protoreflect.FileDescriptor
 
 const file_application_v1_application_proto_rawDesc = "" +
 	"\n" +
-	" application/v1/application.proto\x12\x0eapplication.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\x02\n" +
+	" application/v1/application.proto\x12\x0eapplication.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16seeker/v1/seeker.proto\"\xb3\x02\n" +
 	"\x11ApplicationStatus\x12<\n" +
 	"\x05value\x18\x01 \x01(\x0e2&.application.v1.ApplicationStatusValueR\x05value\x12I\n" +
 	"\vreason_code\x18\x02 \x01(\x0e2#.application.v1.RejectionReasonCodeH\x00R\n" +
@@ -1444,7 +1521,7 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\x19.application.v1.ApplicantR\x05items\x12:\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1a.application.v1.PaginationR\n" +
-	"pagination\"\xbc\x06\n" +
+	"pagination\"\x90\a\n" +
 	"\tApplicant\x12%\n" +
 	"\x0eapplication_id\x18\x01 \x01(\x03R\rapplicationId\x12&\n" +
 	"\fcover_letter\x18\x02 \x01(\tH\x00R\vcoverLetter\x88\x01\x01\x129\n" +
@@ -1466,11 +1543,18 @@ const file_application_v1_application_proto_rawDesc = "" +
 	"\x06status\x18\f \x01(\v2!.application.v1.ApplicationStatusR\x06status\x12/\n" +
 	"\x11status_history_id\x18\r \x01(\x03H\x02R\x0fstatusHistoryId\x88\x01\x01\x12/\n" +
 	"\x11status_changed_by\x18\x0e \x01(\x03H\x03R\x0fstatusChangedBy\x88\x01\x01\x12H\n" +
-	"\x0estatus_history\x18\x0f \x03(\v2!.application.v1.ApplicationStatusR\rstatusHistoryB\x0f\n" +
+	"\x0estatus_history\x18\x0f \x03(\v2!.application.v1.ApplicationStatusR\rstatusHistory\x12R\n" +
+	"\x0fresume_snapshot\x18\x10 \x01(\v2).application.v1.ApplicationResumeSnapshotR\x0eresumeSnapshotB\x0f\n" +
 	"\r_cover_letterB\r\n" +
 	"\v_avatar_urlB\x14\n" +
 	"\x12_status_history_idB\x14\n" +
-	"\x12_status_changed_by*\xdf\x01\n" +
+	"\x12_status_changed_by\"\x80\x02\n" +
+	"\x19ApplicationResumeSnapshot\x12;\n" +
+	"\vcaptured_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"capturedAt\x123\n" +
+	"\acontent\x18\x02 \x01(\v2\x19.seeker.v1.Resume.ContentR\acontent\x12?\n" +
+	"\vpreferences\x18\x03 \x01(\v2\x1d.seeker.v1.Resume.PreferencesR\vpreferences\x120\n" +
+	"\x06career\x18\x04 \x01(\v2\x18.seeker.v1.CareerDetailsR\x06career*\xdf\x01\n" +
 	"\x16ApplicationStatusValue\x12\"\n" +
 	"\x1eAPPLICATION_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aAPPLICATION_STATUS_CREATED\x10\x01\x12 \n" +
@@ -1507,7 +1591,7 @@ func file_application_v1_application_proto_rawDescGZIP() []byte {
 }
 
 var file_application_v1_application_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_application_v1_application_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_application_v1_application_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_application_v1_application_proto_goTypes = []any{
 	(ApplicationStatusValue)(0),             // 0: application.v1.ApplicationStatusValue
 	(RejectionReasonCode)(0),                // 1: application.v1.RejectionReasonCode
@@ -1527,50 +1611,59 @@ var file_application_v1_application_proto_goTypes = []any{
 	(*ListVacancyApplicantsRequest)(nil),    // 15: application.v1.ListVacancyApplicantsRequest
 	(*ListApplicantsResponse)(nil),          // 16: application.v1.ListApplicantsResponse
 	(*Applicant)(nil),                       // 17: application.v1.Applicant
-	(*timestamppb.Timestamp)(nil),           // 18: google.protobuf.Timestamp
+	(*ApplicationResumeSnapshot)(nil),       // 18: application.v1.ApplicationResumeSnapshot
+	(*timestamppb.Timestamp)(nil),           // 19: google.protobuf.Timestamp
+	(*v1.Resume_Content)(nil),               // 20: seeker.v1.Resume.Content
+	(*v1.Resume_Preferences)(nil),           // 21: seeker.v1.Resume.Preferences
+	(*v1.CareerDetails)(nil),                // 22: seeker.v1.CareerDetails
 }
 var file_application_v1_application_proto_depIdxs = []int32{
 	0,  // 0: application.v1.ApplicationStatus.value:type_name -> application.v1.ApplicationStatusValue
 	1,  // 1: application.v1.ApplicationStatus.reason_code:type_name -> application.v1.RejectionReasonCode
-	18, // 2: application.v1.ApplicationStatus.status_changed_at:type_name -> google.protobuf.Timestamp
+	19, // 2: application.v1.ApplicationStatus.status_changed_at:type_name -> google.protobuf.Timestamp
 	5,  // 3: application.v1.CreateApplicationResponse.application:type_name -> application.v1.Application
-	18, // 4: application.v1.Application.created_at:type_name -> google.protobuf.Timestamp
-	18, // 5: application.v1.Application.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 4: application.v1.Application.created_at:type_name -> google.protobuf.Timestamp
+	19, // 5: application.v1.Application.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 6: application.v1.UpdateApplicationStatusRequest.status:type_name -> application.v1.ApplicationStatusValue
 	1,  // 7: application.v1.UpdateApplicationStatusRequest.reason_code:type_name -> application.v1.RejectionReasonCode
 	2,  // 8: application.v1.UpdateApplicationStatusResponse.status:type_name -> application.v1.ApplicationStatus
 	10, // 9: application.v1.ListSeekerApplicationsResponse.applications:type_name -> application.v1.SeekerApplication
 	13, // 10: application.v1.ListSeekerApplicationsResponse.pagination:type_name -> application.v1.Pagination
-	18, // 11: application.v1.SeekerApplication.created_at:type_name -> google.protobuf.Timestamp
-	18, // 12: application.v1.SeekerApplication.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 11: application.v1.SeekerApplication.created_at:type_name -> google.protobuf.Timestamp
+	19, // 12: application.v1.SeekerApplication.updated_at:type_name -> google.protobuf.Timestamp
 	11, // 13: application.v1.SeekerApplication.vacancy:type_name -> application.v1.ApplicationVacancyInfo
 	12, // 14: application.v1.SeekerApplication.resume:type_name -> application.v1.ApplicationResumeInfo
 	2,  // 15: application.v1.SeekerApplication.status:type_name -> application.v1.ApplicationStatus
 	2,  // 16: application.v1.SeekerApplication.status_history:type_name -> application.v1.ApplicationStatus
 	17, // 17: application.v1.ListApplicantsResponse.items:type_name -> application.v1.Applicant
 	13, // 18: application.v1.ListApplicantsResponse.pagination:type_name -> application.v1.Pagination
-	18, // 19: application.v1.Applicant.applied_at:type_name -> google.protobuf.Timestamp
-	18, // 20: application.v1.Applicant.created_at:type_name -> google.protobuf.Timestamp
-	18, // 21: application.v1.Applicant.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 19: application.v1.Applicant.applied_at:type_name -> google.protobuf.Timestamp
+	19, // 20: application.v1.Applicant.created_at:type_name -> google.protobuf.Timestamp
+	19, // 21: application.v1.Applicant.updated_at:type_name -> google.protobuf.Timestamp
 	11, // 22: application.v1.Applicant.vacancy:type_name -> application.v1.ApplicationVacancyInfo
 	12, // 23: application.v1.Applicant.resume:type_name -> application.v1.ApplicationResumeInfo
 	2,  // 24: application.v1.Applicant.status:type_name -> application.v1.ApplicationStatus
 	2,  // 25: application.v1.Applicant.status_history:type_name -> application.v1.ApplicationStatus
-	3,  // 26: application.v1.ApplicationService.CreateApplication:input_type -> application.v1.CreateApplicationRequest
-	6,  // 27: application.v1.ApplicationService.UpdateApplicationStatus:input_type -> application.v1.UpdateApplicationStatusRequest
-	8,  // 28: application.v1.ApplicationService.ListSeekerApplications:input_type -> application.v1.ListSeekerApplicationsRequest
-	14, // 29: application.v1.ApplicationService.ListEmployerApplicants:input_type -> application.v1.ListEmployerApplicantsRequest
-	15, // 30: application.v1.ApplicationService.ListVacancyApplicants:input_type -> application.v1.ListVacancyApplicantsRequest
-	4,  // 31: application.v1.ApplicationService.CreateApplication:output_type -> application.v1.CreateApplicationResponse
-	7,  // 32: application.v1.ApplicationService.UpdateApplicationStatus:output_type -> application.v1.UpdateApplicationStatusResponse
-	9,  // 33: application.v1.ApplicationService.ListSeekerApplications:output_type -> application.v1.ListSeekerApplicationsResponse
-	16, // 34: application.v1.ApplicationService.ListEmployerApplicants:output_type -> application.v1.ListApplicantsResponse
-	16, // 35: application.v1.ApplicationService.ListVacancyApplicants:output_type -> application.v1.ListApplicantsResponse
-	31, // [31:36] is the sub-list for method output_type
-	26, // [26:31] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	18, // 26: application.v1.Applicant.resume_snapshot:type_name -> application.v1.ApplicationResumeSnapshot
+	19, // 27: application.v1.ApplicationResumeSnapshot.captured_at:type_name -> google.protobuf.Timestamp
+	20, // 28: application.v1.ApplicationResumeSnapshot.content:type_name -> seeker.v1.Resume.Content
+	21, // 29: application.v1.ApplicationResumeSnapshot.preferences:type_name -> seeker.v1.Resume.Preferences
+	22, // 30: application.v1.ApplicationResumeSnapshot.career:type_name -> seeker.v1.CareerDetails
+	3,  // 31: application.v1.ApplicationService.CreateApplication:input_type -> application.v1.CreateApplicationRequest
+	6,  // 32: application.v1.ApplicationService.UpdateApplicationStatus:input_type -> application.v1.UpdateApplicationStatusRequest
+	8,  // 33: application.v1.ApplicationService.ListSeekerApplications:input_type -> application.v1.ListSeekerApplicationsRequest
+	14, // 34: application.v1.ApplicationService.ListEmployerApplicants:input_type -> application.v1.ListEmployerApplicantsRequest
+	15, // 35: application.v1.ApplicationService.ListVacancyApplicants:input_type -> application.v1.ListVacancyApplicantsRequest
+	4,  // 36: application.v1.ApplicationService.CreateApplication:output_type -> application.v1.CreateApplicationResponse
+	7,  // 37: application.v1.ApplicationService.UpdateApplicationStatus:output_type -> application.v1.UpdateApplicationStatusResponse
+	9,  // 38: application.v1.ApplicationService.ListSeekerApplications:output_type -> application.v1.ListSeekerApplicationsResponse
+	16, // 39: application.v1.ApplicationService.ListEmployerApplicants:output_type -> application.v1.ListApplicantsResponse
+	16, // 40: application.v1.ApplicationService.ListVacancyApplicants:output_type -> application.v1.ListApplicantsResponse
+	36, // [36:41] is the sub-list for method output_type
+	31, // [31:36] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_application_v1_application_proto_init() }
@@ -1595,7 +1688,7 @@ func file_application_v1_application_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_application_v1_application_proto_rawDesc), len(file_application_v1_application_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

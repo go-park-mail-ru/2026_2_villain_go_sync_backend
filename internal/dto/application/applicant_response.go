@@ -1,6 +1,10 @@
 package application
 
-import "time"
+import (
+	"time"
+
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
+)
 
 type ApplicantResponse struct {
 	ApplicationID   int64                       `json:"application_id"`
@@ -16,6 +20,7 @@ type ApplicantResponse struct {
 	VacancyTitle    string                      `json:"vacancy_title"`
 	VacancyVersion  int                         `json:"vacancy_version"`
 	ResumeID        *int64                      `json:"resume_id"`
+	ResumeSnapshot  *ResumeSnapshotResponse     `json:"resume_snapshot,omitempty"`
 	ResumeTitle     string                      `json:"resume_title"`
 	Status          string                      `json:"status"`
 	StatusHistory   []ApplicationStatusResponse `json:"status_history"`
@@ -24,4 +29,9 @@ type ApplicantResponse struct {
 	StatusChangedAt *time.Time                  `json:"status_changed_at"`
 	StatusChangedBy *int64                      `json:"status_changed_by"`
 	ReasonCode      *string                     `json:"reason_code"`
+}
+
+type ResumeSnapshotResponse struct {
+	CapturedAt time.Time `json:"captured_at"`
+	resume.ResumeDetailsResponse
 }

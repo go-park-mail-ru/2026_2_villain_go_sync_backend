@@ -120,7 +120,7 @@ func NewPostgresRepository(pool PgxPool) *PostgresRepository {
 func (r *PostgresRepository) HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error) {
 	query := `
 		SELECT EXISTS(
-			SELECT 1 
+			SELECT 1
 			FROM application a
 			JOIN vacancy v ON a.vacancy_id = v.vacancy_id
 			JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id

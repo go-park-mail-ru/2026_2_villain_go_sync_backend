@@ -124,22 +124,43 @@ def run(base):
     outsider.request("PATCH", f"/api/vacancies/{vacancy_id}", 403, {"title": "Unauthorized"})
     seeker.request("POST", "/api/vacancies", 403, vacancy)
 
-    cv = {"title": "Smoke Snapshot", "target_position": "Snapshot Developer", "skills": [{"name": "Go"}]}
+    cv = {
+        "title": "Smoke Snapshot",
+        "target_position": "Snapshot Developer",
+        "description": "First submitted version",
+        "skills": [{"name": "Go"}],
+    }
+    second_version = cv | {
+        "title": "Smoke Second Version",
+        "description": "Second submitted version",
+        "skills": [{"name": "PostgreSQL"}],
+    }
     first_resume = seeker.request("POST", "/api/resumes", 201, cv)
     second_resume = seeker.request("POST", "/api/resumes", 201, cv | {"title": "Smoke Second CV"})
     resume_id = first_resume["id"]
     second_resume_id = second_resume["id"]
     outsider.get(f"/api/resumes/{resume_id}", 403)
+    resumes_path = f"/api/resumes?seeker_id={seeker_id}"
+    assert employer.get(resumes_path) == []
     assert seeker.get(f"/api/resumes?seeker_id={seeker_id}")[0]["seeker_id"] == seeker_id
     print("OK vacancy create/edit and resume create/list with ownership checks")
 
     application = seeker.request("POST", f"/api/vacancies/{vacancy_id}/applications", 201, {"resume_id": resume_id})
     application_id = application["id"]
     seeker.request("POST", f"/api/vacancies/{vacancy_id}/applications", 409, {"resume_id": second_resume_id})
-    seeker.request("POST", f'/api/vacancies/{second["id"]}/applications', 201, {"resume_id": second_resume_id})
-    assert employer.get(f"/api/resumes/{resume_id}")["id"] == resume_id
+    original = f"/api/resumes/{resume_id}"
+    assert employer.get(original)["id"] == resume_id
+    assert [resume["id"] for resume in employer.get(resumes_path)] == [resume_id]
+    employer.get(f"/api/resumes/{second_resume_id}", 403)
+    outsider.get(original, 403)
+    assert outsider.get(resumes_path) == []
+    seeker.request("PUT", original, payload=second_version)
+    second_application = seeker.request("POST", f'/api/vacancies/{second["id"]}/applications', 201, {"resume_id": resume_id})
     seeker.request("PUT", f"/api/resumes/{resume_id}", payload=cv | {"title": "Smoke Source Changed", "target_position": "Source Only Role", "salary_from": None, "skills": []})
-    assert seeker.get(f"/api/resumes/{resume_id}")["title"] == "Smoke Source Changed"
+    assert seeker.get(original)["title"] == "Smoke Source Changed"
+    assert employer.get(original)["title"] == "Smoke Source Changed"
+    [listed] = employer.get(resumes_path)
+    assert listed["id"] == resume_id and listed["title"] == "Smoke Source Changed"
 
     employer_applications = "/api/employer/applications"
     vacancy_applicants = f"/api/vacancies/{vacancy_id}/applicants"
@@ -157,17 +178,36 @@ def run(base):
     assert employer.get(vacancy_applicants + "?query=") == unfiltered
     candidates = unfiltered["items"]
     assert candidates[0]["resume_title"] == "Smoke Snapshot"
+    for key, value in cv.items():
+        assert candidates[0]["resume_snapshot"][key] == value
+    assert candidates[0]["resume_snapshot"]["captured_at"]
     assert candidates[0]["avatar_url"] == f"/api/seekers/{seeker_id}/avatar"
-    filtered = employer.get(employer_applications + "?limit=1&query=sNaPsHoT")
+    filtered = employer.get(employer_applications + "?limit=1&query=Smoke%20Snapshot")
     assert filtered["pagination"]["total"] == 1 and filtered["pagination"]["next_cursor"] is None
     assert [item["application_id"] for item in filtered["items"]] == [application_id]
     first_page = employer.get(employer_applications + "?limit=1&query=dEvElOp")
     cursor = first_page["pagination"]["next_cursor"]
     assert first_page["pagination"]["total"] == 2 and cursor
     next_page = employer.get(employer_applications + "?limit=1&query=dEvElOp&" + urllib.parse.urlencode({"cursor": cursor}))
-    assert first_page["items"][0]["application_id"] != next_page["items"][0]["application_id"]
+    pages = [first_page["items"][0], next_page["items"][0]]
+    by_id = {item["application_id"]: item for item in pages}
+    assert set(by_id) == {application_id, second_application["id"]}
+    for expected_id, submitted in [(application_id, cv), (second_application["id"], second_version)]:
+        assert by_id[expected_id]["resume_id"] == resume_id
+        for key, value in submitted.items():
+            assert by_id[expected_id]["resume_snapshot"][key] == value
     assert next_page["pagination"]["total"] == 2 and next_page["pagination"]["next_cursor"] is None
     assert seeker.get("/api/seeker/applications?limit=1")["pagination"]["total"] == 2
+
+    seeker.request("DELETE", original, 204)
+    seeker.get(original, 404)
+    employer.get(original, 404)
+    assert employer.get(resumes_path) == []
+    for vacancy_ref, expected_id in [(vacancy_id, application_id), (second["id"], second_application["id"])]:
+        (candidate,) = employer.get(f"/api/vacancies/{vacancy_ref}/applicants")["items"]
+        assert candidate["application_id"] == expected_id
+        assert candidate["resume_id"] is None
+        assert candidate["resume_snapshot"] == by_id[expected_id]["resume_snapshot"]
 
     status_path = f"/api/employer/applications/{application_id}/status"
     outsider.request("PATCH", status_path, 404, {"status": "reviewing"})

@@ -35,6 +35,14 @@ type ApplicantVacancy struct {
 type ApplicantResume struct {
 	ResumeID    *int64
 	ResumeTitle string
+	Snapshot    *ResumeSnapshot
+}
+
+type ResumeSnapshot struct {
+	CapturedAt  time.Time
+	Content     ResumeContent
+	Preferences ResumePreferences
+	Career      CareerDetails
 }
 
 type ApplicantStatus struct {

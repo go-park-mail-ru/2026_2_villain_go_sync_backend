@@ -10,6 +10,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/applicationhistory"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/structured"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 )
@@ -32,7 +33,11 @@ const (
 		       a.seeker_id, snapshot.source_resume_id, a.cover_letter,
 		       COALESCE(sp.avatar_key, ''), a.updated_at, a.vacancy_version,
 		       latest_status.status_history_id, latest_status.comment, latest_status.changed_at,
-		       latest_status.changed_by, latest_status.reason_code
+		       latest_status.changed_by, latest_status.reason_code,
+		       snapshot.captured_at, COALESCE(snapshot.description, ''),
+		       COALESCE(snapshot.legacy_experience_text, ''), COALESCE(snapshot.legacy_education_text, ''),
+		       snapshot.portfolio_url, snapshot.languages, snapshot.target_position, snapshot.city,
+		       snapshot.employment_type, snapshot.work_format, snapshot.work_schedule, snapshot.salary_from
 	` + applicantsFrom + `
 		  LEFT JOIN (
 		      SELECT DISTINCT ON (application_id)
@@ -120,8 +125,10 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 			return err
 		}
 		ids := make([]int64, len(items))
+		targets := make(map[int64]*models.CareerDetails, len(items))
 		for i, item := range items {
 			ids[i] = item.ApplicationID
+			targets[item.ApplicationID] = &item.Resume.Snapshot.Career
 		}
 		history, err := applicationhistory.Load(ctx, tx, ids)
 		if err != nil {
@@ -130,7 +137,7 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 		for i, item := range items {
 			items[i].StatusHistory = applicationhistory.WithInitial(history[item.ApplicationID], item.CreatedAt)
 		}
-		return nil
+		return structured.LoadApplicationSnapshotCareer(ctx, tx, targets)
 	})
 	if err != nil {
 		return nil, 0, err
@@ -149,6 +156,7 @@ func queryApplicants(ctx context.Context, tx pgx.Tx, query string, args ...any) 
 	for rows.Next() {
 		var app models.Applicant
 		var avatarKey string
+		var snapshot models.ResumeSnapshot
 		err := rows.Scan(
 			&app.Seeker.FirstName,
 			&app.Seeker.LastName,
@@ -169,10 +177,23 @@ func queryApplicants(ctx context.Context, tx pgx.Tx, query string, args ...any) 
 			&app.Status.StatusChangedAt,
 			&app.Status.StatusChangedBy,
 			&app.Status.ReasonCode,
+			&snapshot.CapturedAt,
+			&snapshot.Content.Description,
+			&snapshot.Content.Experience,
+			&snapshot.Content.Education,
+			&snapshot.Content.PortfolioURL,
+			&snapshot.Content.Languages,
+			&snapshot.Preferences.TargetPosition,
+			&snapshot.Preferences.City,
+			&snapshot.Preferences.EmploymentType,
+			&snapshot.Preferences.WorkFormat,
+			&snapshot.Preferences.WorkSchedule,
+			&snapshot.Preferences.SalaryFrom,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan applicant: %w", err)
 		}
+		app.Resume.Snapshot = &snapshot
 		app.AppliedAt = app.CreatedAt
 		app.SetAvatarURL(avatarKey)
 		applicants = append(applicants, app)

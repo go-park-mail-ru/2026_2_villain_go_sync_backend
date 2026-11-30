@@ -125,6 +125,15 @@ func TestApplicationRPCs(t *testing.T) {
 	_, err = client.ListVacancyApplicants(other, &pb.ListVacancyApplicantsRequest{VacancyId: 7, Query: "Go"})
 	check(err, codes.PermissionDenied)
 	app := models.Applicant{ApplicationID: 2, CreatedAt: now, Seeker: models.ApplicantSeeker{SeekerID: 10, FirstName: "Anna"}}
+	app.Resume = models.ApplicantResume{
+		ResumeTitle: "Saved CV",
+		Snapshot: &models.ResumeSnapshot{
+			CapturedAt:  now,
+			Content:     models.ResumeContent{Description: "At submission"},
+			Preferences: models.ResumePreferences{TargetPosition: proto.String("Engineer")},
+			Career:      models.CareerDetails{Skills: []models.NamedItem{{Name: "Go"}}},
+		},
+	}
 	app.SetAvatarURL("avatars/private/key")
 	repo.EXPECT().ListEmployerApplicants(gomock.Any(), int64(20), "Go", pagination.Params{Limit: 2}, dto.ApplicantFilters{}).
 		Return([]models.Applicant{app, {ApplicationID: 1, CreatedAt: now}}, int64(2), nil)
@@ -133,6 +142,12 @@ func TestApplicationRPCs(t *testing.T) {
 	if len(page.GetItems()) != 1 || page.GetItems()[0].GetAvatarUrl() != "/api/seekers/10/avatar" ||
 		page.GetItems()[0].GetResume().ResumeId != nil || page.GetPagination().GetNextCursor() == "" {
 		t.Fatalf("wrong applicant page: %v", page)
+	}
+	snapshot := page.GetItems()[0].GetResumeSnapshot()
+	if !snapshot.GetCapturedAt().AsTime().Equal(now) || snapshot.GetContent().GetDescription() != "At submission" ||
+		snapshot.GetPreferences().GetTargetPosition() != "Engineer" || len(snapshot.GetCareer().GetSkills()) != 1 ||
+		snapshot.GetCareer().GetSkills()[0].GetName() != "Go" {
+		t.Fatalf("wrong submitted resume: %v", snapshot)
 	}
 	repo.EXPECT().ListVacancyApplicants(gomock.Any(), int64(20), int64(7), "Go",
 		pagination.Params{Limit: 2, Cursor: &pagination.Cursor{CreatedAt: now, ID: 2}}, dto.ApplicantFilters{}).

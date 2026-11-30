@@ -6,6 +6,7 @@ package application.v1;
 option go_package = "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1;applicationv1";
 
 import "google/protobuf/timestamp.proto";
+import "seeker/v1/seeker.proto";
 
 service ApplicationService {
   rpc CreateApplication(CreateApplicationRequest)
@@ -168,4 +169,12 @@ message Applicant {
   optional int64 status_history_id = 13;
   optional int64 status_changed_by = 14;
   repeated ApplicationStatus status_history = 15;
+  ApplicationResumeSnapshot resume_snapshot = 16;
+}
+
+message ApplicationResumeSnapshot {
+  google.protobuf.Timestamp captured_at = 1;
+  seeker.v1.Resume.Content content = 2;
+  seeker.v1.Resume.Preferences preferences = 3;
+  seeker.v1.CareerDetails career = 4;
 }

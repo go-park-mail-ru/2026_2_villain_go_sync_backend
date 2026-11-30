@@ -302,8 +302,11 @@ func TestEmployerApplicantsPeriodAndHistory(t *testing.T) {
 		"first_name", "last_name", "status", "created_at", "resume_title", "id", "vacancy_id", "vacancy_title",
 		"seeker_id", "resume_id", "cover_letter", "avatar_key", "updated_at", "vacancy_version",
 		"history_id", "comment", "changed_at", "changed_by", "reason_code",
+		"captured_at", "description", "experience", "education", "portfolio_url", "languages",
+		"target_position", "city", "employment_type", "work_format", "work_schedule", "salary_from",
 	}).AddRow("Anna", "Example", models.ApplicationRejected, stamp, "CV", int64(11), vacancyID, "Go",
-		int64(10), nil, nil, "", changed, 1, &historyID, &comment, &changed, &employerID, &reason)
+		int64(10), nil, nil, "", changed, 1, &historyID, &comment, &changed, &employerID, &reason,
+		stamp, "Submitted description", "Prior work", "", nil, nil, nil, nil, nil, nil, nil, nil)
 	filter := `WHERE v.employer_id = \$1.*snapshot.target_position.*AND a.vacancy_id = \$3 AND a.created_at >= \$4 AND a.created_at < \$5`
 	args := []any{int64(20), "anna", vacancyID, *filters.AppliedFrom, filters.AppliedTo.AddDate(0, 0, 1)}
 	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
@@ -316,12 +319,18 @@ func TestEmployerApplicantsPeriodAndHistory(t *testing.T) {
 		WillReturnRows(pgxmock.NewRows([]string{"application_id", "status", "reason_code", "comment", "changed_at"}).
 			AddRow(int64(11), models.ApplicationCreated, nil, nil, stamp).
 			AddRow(int64(11), models.ApplicationRejected, &reason, &comment, changed))
+	expectApplicantSnapshotCareer(pool, 11, "Go")
 	pool.ExpectCommit()
 	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
 	items, total, err := application.NewPostgresRepository(pool).ListEmployerApplicants(t.Context(), 20, "anna", pagination.Params{Limit: 2}, filters)
 	if err != nil || len(items) != 1 || total != 1 {
 		t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
+	}
+	snapshot := items[0].Resume.Snapshot
+	if snapshot == nil || !snapshot.CapturedAt.Equal(stamp) || snapshot.Content.Description != "Submitted description" ||
+		snapshot.Content.Experience != "Prior work" || len(snapshot.Career.Skills) != 1 || snapshot.Career.Skills[0].Name != "Go" {
+		t.Fatalf("unexpected snapshot: %+v", snapshot)
 	}
 	history := items[0].StatusHistory
 	if len(history) != 2 || history[0].Value != models.ApplicationCreated || history[1].Value != models.ApplicationRejected ||
@@ -379,12 +388,15 @@ func TestPostgresRepository_ApplicantAvatarURL(t *testing.T) {
 				"seeker_id", "resume_id", "cover_letter",
 				"avatar_key", "updated_at", "vacancy_version", "status_history_id",
 				"status_comment", "status_changed_at", "status_changed_by", "reason_code",
+				"captured_at", "description", "experience", "education", "portfolio_url", "languages",
+				"target_position", "city", "employment_type", "work_format", "work_schedule", "salary_from",
 			}).AddRow(
 				"Ivan", "Ivanov", models.ApplicationCreated,
 				now, "Go dev",
 				int64(5), int64(1), "Go dev",
 				int64(12), &resumeID, nil,
 				tt.avatarKey, now, 2, nil, nil, nil, nil, nil,
+				now, "", "", "", nil, nil, nil, nil, nil, nil, nil, nil,
 			)
 
 			filter := `v.employer_id = \$1`
@@ -405,6 +417,7 @@ func TestPostgresRepository_ApplicantAvatarURL(t *testing.T) {
 				WillReturnRows(rows)
 			mockPool.ExpectQuery(`FROM application_status_history WHERE application_id = ANY`).
 				WithArgs([]int64{5}).WillReturnRows(pgxmock.NewRows([]string{"application_id"}))
+			expectApplicantSnapshotCareer(mockPool, 5, "Go")
 			mockPool.ExpectCommit()
 			mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
@@ -456,5 +469,16 @@ func TestPostgresRepository_ApplicantAvatarURL(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func expectApplicantSnapshotCareer(pool pgxmock.PgxPoolIface, applicationID int64, skill string) {
+	for _, table := range []string{"experience", "education", "skill", "project"} {
+		rows := pgxmock.NewRows(nil)
+		if table == "skill" {
+			rows = pgxmock.NewRows([]string{"application_id", "name"}).AddRow(applicationID, skill)
+		}
+		pool.ExpectQuery("FROM application_snapshot_" + table).
+			WithArgs([]int64{applicationID}).WillReturnRows(rows)
 	}
 }
