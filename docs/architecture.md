@@ -1,115 +1,15 @@
 # Архитектура backend
 
-Основной поток обработки запроса:
+Frontend использует HTTP API Gateway на порту 8080. Gateway проверяет access JWT локально и передаёт подтверждённые ID и роль во внутренние gRPC-вызовы. Для регистрации, входа и обновления токенов Gateway вызывает Auth. Клиент получает токены в cookies.
 
-```text
-HTTP request
-    ↓
-handler
-    ↓
-service
-    ↓
-repository
-    ↓
-database
-````
+| Точка входа | Ответственность |
+|---|---|
+| `cmd/gateway` | HTTP, маршруты, локальная проверка JWT, cookies, CORS и CSRF |
+| `cmd/auth` | Регистрация, вход, выпуск и обновление токенов RS256 |
+| `cmd/vacancy` | Вакансии, категории, профили и логотипы компаний |
+| `cmd/seeker` | Профили, аватары и резюме соискателей |
+| `cmd/application` | Отклики, снимки резюме, история статусов и списки кандидатов |
 
-## Структура
+Контракты межсервисных вызовов находятся в `api/proto`. Application обращается к Vacancy и Resume по gRPC для проверки вакансии и резюме до создания отклика. Предметные сервисы используют PostgreSQL, а Vacancy и Seeker хранят изображения в MinIO. Создание отклика со снимком резюме выполняется в одной транзакции PostgreSQL. Gateway работает через gRPC-клиенты.
 
-```text
-cmd/server/       — точка входа приложения
-
-internal/
-├── handler/      — обработка HTTP-запросов и формирование ответов
-├── server/       — настройка HTTP-сервера и маршрутов
-├── service/      — бизнес-логика приложения
-├── repository/   — работа с базой данных
-├── model/        — основные структуры данных
-└── middleware/   — общая обработка запросов, например авторизация и CORS
-```
-
-Сейчас реализован минимальный HTTP-сервис с ручками:
-
-```http
-GET /api/health     - состояние сервиса 
-POST /api/register  - ручка регистрации
-```
-
-### POST /api/register
-
-Принимает JSON:
-
-```json
-{
-  "email": "user@example.com",
-  "password": "Password123"
-}
-```
-
-Требования к паролю:
-
-- длина от 8 до 72 байт
-- хотя бы одна заглавная латинская буква
-- хотя бы одна строчная латинская буква
-- хотя бы одна цифра
-- только ASCII-символы (без пробелов и кириллицы)
-
-Возвращает JSON:
-
-```json
-{
-  "access_token": "eyJhbGci...",
-  "refresh_token": "eyJhbGci..."
-}
-```
-
-## Токены
-
-Используются два типа JWT, подписанных алгоритмом HS256:
-
-- **access token** — короткоживущий, прикладывается к каждому защищённому запросу.
-- **refresh token** — долгоживущий, используется только для получения новой пары токенов.
-
-Внутри токена лежат: `uid` (id пользователя), `typ` (`access` или `refresh`), а также стандартные `exp`, `iat`, `sub`. При проверке контролируется подпись, срок жизни и соответствие типа ожидаемому.
-
-## Конфигурация
-
-Читается из переменных окружения:
-
-- `JWT_SECRET` — секрет для подписи JWT (обязателен)
-- `ACCESS_TOKEN_TTL` — время жизни access-токена (по умолчанию 15m)
-- `REFRESH_TOKEN_TTL` — время жизни refresh-токена (по умолчанию 168h)
-
-## Запуск
-
-Задать `JWT_SECRET` и запустить сервер.
-
-Linux / macOS:
-
-```bash
-JWT_SECRET=your-secret go run cmd/server/main.go
-```
-
-PowerShell:
-
-```powershell
-$env:JWT_SECRET="your-secret"
-go run cmd/server/main.go
-```
-
-CMD:
-
-```cmd
-set JWT_SECRET=your-secret
-go run cmd/server/main.go
-```
-
-Сервер слушает `:8080`.
-
-## Пример запроса
-
-```bash
-curl -X POST http://localhost:8080/api/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123"}'
-```
+Инфраструктура локального запуска описана в [инструкции Compose](microservices-local.md).
