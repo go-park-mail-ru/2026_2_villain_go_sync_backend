@@ -1,6 +1,6 @@
 package application
 
-import "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
+import "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 
 type CreateApplicationInput struct {
 	SeekerID    int64

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/models"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/sanitizer"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 
 type ExperienceItem struct {
@@ -96,46 +96,67 @@ type CompanyDetails struct {
 }
 
 func (r CareerDetails) Model(seekerProfile bool) (models.CareerDetails, error) {
-	if len(r.ExperienceItems) > 10 || len(r.EducationItems) > 10 || len(r.Projects) > 5 {
-		return models.CareerDetails{}, fmt.Errorf("at most 10 experience items, 10 education items and 5 projects are allowed")
-	}
-	for i, item := range r.ExperienceItems {
-		if seekerProfile && (strings.TrimSpace(item.CompanyName.String()) == "" || strings.TrimSpace(item.PositionTitle.String()) == "") {
-			return models.CareerDetails{}, fmt.Errorf("experience_items[%d] requires company_name and position_title", i)
-		}
-		if err := validateDates(item.StartedOn, item.EndedOn, item.IsCurrent); err != nil {
-			return models.CareerDetails{}, fmt.Errorf("experience_items[%d]: %w", i, err)
-		}
-	}
-	for i, item := range r.Projects {
-		if strings.TrimSpace(item.Title.String()) == "" && strings.TrimSpace(item.URL.String()) == "" && strings.TrimSpace(item.Description.String()) == "" {
-			return models.CareerDetails{}, fmt.Errorf("projects[%d] must have a title, url or description", i)
-		}
-	}
-	skills, err := namedItems(r.Skills)
-	if err != nil {
-		return models.CareerDetails{}, fmt.Errorf("skills: %w", err)
-	}
-	return models.CareerDetails{
+	details := models.CareerDetails{
 		ExperienceItems: convert(r.ExperienceItems, ExperienceItem.model),
 		EducationItems:  convert(r.EducationItems, EducationItem.model),
-		Skills:          skills,
+		Skills:          convert(r.Skills, NamedItem.model),
 		Projects:        convert(r.Projects, ProjectItem.model),
-	}, nil
+	}
+	if err := ValidateCareerDetails(details, seekerProfile); err != nil {
+		return models.CareerDetails{}, err
+	}
+	return details, nil
+}
+
+func ValidateCareerDetails(details models.CareerDetails, seekerProfile bool) error {
+	if len(details.ExperienceItems) > 10 || len(details.EducationItems) > 10 || len(details.Projects) > 5 {
+		return fmt.Errorf("at most 10 experience items, 10 education items and 5 projects are allowed")
+	}
+	for i, item := range details.ExperienceItems {
+		if seekerProfile && (trimmed(item.CompanyName) == "" || trimmed(item.PositionTitle) == "") {
+			return fmt.Errorf("experience_items[%d] requires company_name and position_title", i)
+		}
+		if err := validateDates(item.StartedOn, item.EndedOn, item.IsCurrent); err != nil {
+			return fmt.Errorf("experience_items[%d]: %w", i, err)
+		}
+	}
+	for i, item := range details.Projects {
+		if trimmed(item.Title) == "" && trimmed(item.URL) == "" && trimmed(item.Description) == "" {
+			return fmt.Errorf("projects[%d] must have a title, url or description", i)
+		}
+	}
+	if err := validateNamedItems(details.Skills); err != nil {
+		return fmt.Errorf("skills: %w", err)
+	}
+	return nil
+}
+
+func trimmed(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*value)
 }
 
 func (r CompanyDetails) Model() (models.CompanyDetails, error) {
-	if len(r.Culture) > 2 {
-		return models.CompanyDetails{}, fmt.Errorf("at most 2 culture items are allowed")
-	}
-	technologies, err := namedItems(r.Technologies)
-	if err != nil {
-		return models.CompanyDetails{}, fmt.Errorf("technologies: %w", err)
-	}
-	return models.CompanyDetails{
-		Technologies: technologies,
+	details := models.CompanyDetails{
+		Technologies: convert(r.Technologies, NamedItem.model),
 		Culture:      convert(r.Culture, CultureItem.model),
-	}, nil
+	}
+	if err := ValidateCompanyDetails(details); err != nil {
+		return models.CompanyDetails{}, err
+	}
+	return details, nil
+}
+
+func ValidateCompanyDetails(details models.CompanyDetails) error {
+	if len(details.Culture) > 2 {
+		return fmt.Errorf("at most 2 culture items are allowed")
+	}
+	if err := validateNamedItems(details.Technologies); err != nil {
+		return fmt.Errorf("technologies: %w", err)
+	}
+	return nil
 }
 
 func convert[T, U any](items []T, model func(T) U) []U {
@@ -149,20 +170,19 @@ func convert[T, U any](items []T, model func(T) U) []U {
 	return result
 }
 
-func namedItems(items []NamedItem) ([]models.NamedItem, error) {
-	result := convert(items, NamedItem.model)
-	seen := make(map[string]struct{}, len(result))
-	for i, item := range result {
+func validateNamedItems(items []models.NamedItem) error {
+	seen := make(map[string]struct{}, len(items))
+	for i, item := range items {
 		key := strings.ToLower(item.Name)
 		if key == "" {
-			return nil, fmt.Errorf("item %d has an empty name", i)
+			return fmt.Errorf("item %d has an empty name", i)
 		}
 		if _, exists := seen[key]; exists {
-			return nil, fmt.Errorf("item %d has a duplicate name", i)
+			return fmt.Errorf("item %d has a duplicate name", i)
 		}
 		seen[key] = struct{}{}
 	}
-	return result, nil
+	return nil
 }
 
 func validateDates(startedOn, endedOn *string, current bool) error {

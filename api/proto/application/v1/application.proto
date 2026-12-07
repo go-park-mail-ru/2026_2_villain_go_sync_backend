@@ -1,0 +1,180 @@
+
+syntax = "proto3";
+
+package application.v1;
+
+option go_package = "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1;applicationv1";
+
+import "google/protobuf/timestamp.proto";
+import "seeker/v1/seeker.proto";
+
+service ApplicationService {
+  rpc CreateApplication(CreateApplicationRequest)
+      returns (CreateApplicationResponse);
+
+  rpc UpdateApplicationStatus(UpdateApplicationStatusRequest)
+      returns (UpdateApplicationStatusResponse);
+
+  rpc ListSeekerApplications(ListSeekerApplicationsRequest)
+      returns (ListSeekerApplicationsResponse);
+
+  rpc ListEmployerApplicants(ListEmployerApplicantsRequest)
+      returns (ListApplicantsResponse);
+
+  rpc ListVacancyApplicants(ListVacancyApplicantsRequest)
+      returns (ListApplicantsResponse);
+}
+
+enum ApplicationStatusValue {
+  APPLICATION_STATUS_UNSPECIFIED = 0;
+  APPLICATION_STATUS_CREATED = 1;
+  APPLICATION_STATUS_REVIEWING = 2;
+  APPLICATION_STATUS_INTERVIEW = 3;
+  APPLICATION_STATUS_OFFER = 4;
+  APPLICATION_STATUS_REJECTED = 5;
+}
+
+enum RejectionReasonCode {
+  REJECTION_REASON_UNSPECIFIED = 0;
+  REJECTION_REASON_INSUFFICIENT_EXPERIENCE = 1;
+  REJECTION_REASON_SKILLS_MISMATCH = 2;
+  REJECTION_REASON_SALARY_MISMATCH = 3;
+  REJECTION_REASON_WORK_FORMAT_MISMATCH = 4;
+  REJECTION_REASON_LOCATION_MISMATCH = 5;
+  REJECTION_REASON_CANDIDATE_DECLINED = 6;
+  REJECTION_REASON_OTHER = 7;
+}
+
+message ApplicationStatus {
+  ApplicationStatusValue value = 1;
+  optional RejectionReasonCode reason_code = 2;
+  optional string status_comment = 3;
+  google.protobuf.Timestamp status_changed_at = 4;
+}
+
+message CreateApplicationRequest {
+  int64 vacancy_id = 1;
+  int64 resume_id = 2;
+  optional string cover_letter = 3;
+}
+
+message CreateApplicationResponse {
+  Application application = 1;
+}
+
+message Application {
+  int64 id = 1;
+  int64 seeker_id = 2;
+  int64 vacancy_id = 3;
+  int32 vacancy_version = 4;
+  int64 resume_id = 5;
+  optional string cover_letter = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message UpdateApplicationStatusRequest {
+  int64 application_id = 1;
+  ApplicationStatusValue status = 2;
+  optional RejectionReasonCode reason_code = 3;
+  optional string comment = 4;
+}
+
+message UpdateApplicationStatusResponse {
+  int64 application_id = 1;
+  ApplicationStatus status = 2;
+}
+
+message ListSeekerApplicationsRequest {
+  int32 limit = 1;
+  optional string cursor = 2;
+  string query = 3;
+  string status_group = 4;
+  string sort = 5;
+}
+
+message ListSeekerApplicationsResponse {
+  repeated SeekerApplication applications = 1;
+  Pagination pagination = 2;
+}
+
+message SeekerApplication {
+  int64 id = 1;
+  int64 seeker_id = 2;
+  optional string cover_letter = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+
+  ApplicationVacancyInfo vacancy = 6;
+  ApplicationResumeInfo resume = 7;
+  ApplicationStatus status = 8;
+  repeated ApplicationStatus status_history = 9;
+}
+
+message ApplicationVacancyInfo {
+  int64 vacancy_id = 1;
+  int32 vacancy_version = 2;
+  string vacancy_title = 3;
+  string company_name = 4;
+}
+
+message ApplicationResumeInfo {
+  optional int64 resume_id = 1;
+  string resume_title = 2;
+}
+
+message Pagination {
+  int32 limit = 1;
+  int64 total = 2;
+  optional string next_cursor = 3;
+}
+
+
+message ListEmployerApplicantsRequest {
+  optional int32 limit = 1;
+  optional string cursor = 2;
+  string query = 3;
+  optional int64 vacancy_id = 4;
+  string applied_from = 5;
+  string applied_to = 6;
+}
+
+message ListVacancyApplicantsRequest {
+  int64 vacancy_id = 1;
+  optional int32 limit = 2;
+  optional string cursor = 3;
+  string query = 4;
+  string applied_from = 5;
+  string applied_to = 6;
+}
+
+message ListApplicantsResponse {
+  repeated Applicant items = 1;
+  Pagination pagination = 2;
+}
+
+message Applicant {
+  int64 application_id = 1;
+  optional string cover_letter = 2;
+  google.protobuf.Timestamp applied_at = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+  int64 seeker_id = 6;
+  string first_name = 7;
+  string last_name = 8;
+  optional string avatar_url = 9;
+  ApplicationVacancyInfo vacancy = 10;
+  ApplicationResumeInfo resume = 11;
+  ApplicationStatus status = 12;
+  optional int64 status_history_id = 13;
+  optional int64 status_changed_by = 14;
+  repeated ApplicationStatus status_history = 15;
+  ApplicationResumeSnapshot resume_snapshot = 16;
+}
+
+message ApplicationResumeSnapshot {
+  google.protobuf.Timestamp captured_at = 1;
+  seeker.v1.Resume.Content content = 2;
+  seeker.v1.Resume.Preferences preferences = 3;
+  seeker.v1.CareerDetails career = 4;
+}

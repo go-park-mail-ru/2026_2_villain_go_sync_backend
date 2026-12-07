@@ -1,7 +1,31 @@
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ${POSTGRES_DB}
+  DB_USER: ${POSTGRES_USER}
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+x-s3-env: &s3-env
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: ${S3_REGION}
+  S3_BUCKET: ${S3_BUCKET}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+
+x-onlineconf-client: &onlineconf-client
+  ONLINECONF_URL: ${ONLINECONF_URL:-}
+  ONLINECONF_SNAPSHOT_SECRET: ${ONLINECONF_SNAPSHOT_SECRET:-}
+
+x-health: &health
+  interval: 5s
+  timeout: 3s
+  retries: 10
+
 services:
   postgres:
     image: postgres:17-alpine
     container_name: villain-postgres
+    networks: [data]
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -11,7 +35,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -19,6 +43,7 @@ services:
   minio:
     image: chainguard/minio@sha256:c93745c56fccdaf0e5dcb88999a96a65a136428beb045ef5d546255a80d747a7
     container_name: villain-minio
+    networks: [data]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
@@ -30,6 +55,7 @@ services:
     command: server /data --console-address ":9001"
 
   minio-init:
+    networks: [data]
     image: chainguard/minio-client@sha256:d8a93c5d335509ff353774eefec8f82fa2a2a975e800139702232d8be3dbe6b9
     depends_on:
       - minio
@@ -38,32 +64,223 @@ services:
     command: ["mb", "--ignore-existing", "local/${S3_BUCKET}"]
     restart: on-failure:5
 
-  backend:
-    build: .
-    ports:
-      - "127.0.0.1:8080:8080"
+  migrate:
+    build:
+      context: .
+      target: migrations
+    networks: [data]
     environment:
-      JWT_SECRET: ${JWT_SECRET}
-      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL}
-      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL}
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      DB_NAME: ${POSTGRES_DB}
-      # TODO: удалить после слияния refactor/clean-architecture
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
-
-      S3_ENDPOINT: ${S3_ENDPOINT}
-      S3_REGION: ${S3_REGION}
-      S3_BUCKET: ${S3_BUCKET}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
-      S3_SECRET_KEY: ${S3_SECRET_KEY}
-
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGSSLMODE: disable
     depends_on:
       postgres:
         condition: service_healthy
 
+  auth:
+    build:
+      context: .
+      args: { SERVICE: auth }
+    networks: [rpc, data]
+    environment:
+      <<: *db-env
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "127.0.0.1:50051"]
+
+  vacancy:
+    build:
+      context: .
+      args: { SERVICE: vacancy }
+    networks: [rpc, data]
+    environment:
+      <<: [*db-env, *s3-env, *onlineconf-client]
+      VACANCY_GRPC_PORT: "2903"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "127.0.0.1:2903"]
+
+  seeker:
+    build:
+      context: .
+      args: { SERVICE: seeker }
+    networks: [rpc, data]
+    environment:
+      <<: [*db-env, *s3-env]
+      SEEKER_GRPC_PORT: "2007"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "127.0.0.1:2007"]
+
+  application:
+    build:
+      context: .
+      args: { SERVICE: application }
+    networks: [rpc, data]
+    environment:
+      <<: [*db-env, *onlineconf-client]
+      APPLICATION_GRPC_PORT: "2008"
+      GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
+      USER_GRPC_ADDR: seeker:2007
+      VACANCY_GRPC_ADDR: vacancy:2903
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      vacancy:
+        condition: service_healthy
+      seeker:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "127.0.0.1:2008"]
+
+  gateway:
+    build:
+      context: .
+      args: { SERVICE: gateway }
+    networks:
+      rpc:
+      default:
+        aliases: [backend]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      <<: *onlineconf-client
+      HTTP_PORT: "8080"
+      GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
+      GATEWAY_GRPC_TIMEOUT: ${GATEWAY_GRPC_TIMEOUT:-10s}
+      AUTH_GRPC_ADDR: auth:50051
+      USER_GRPC_ADDR: seeker:2007
+      VACANCY_GRPC_ADDR: vacancy:2903
+      APPLICATION_GRPC_ADDR: application:2008
+    depends_on:
+      auth:
+        condition: service_healthy
+      vacancy:
+        condition: service_healthy
+      seeker:
+        condition: service_healthy
+      application:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "http://127.0.0.1:8080/api/health"]
+
+  onlineconf-init:
+    profiles: [onlineconf]
+    image: postgres:17-alpine
+    networks: [data]
+    environment:
+      ONLINECONF_ADMIN_DATABASE_URL: ${ONLINECONF_ADMIN_DATABASE_URL:-}
+    volumes:
+      - ./db/onlineconf/init.sql:/onlineconf/init.sql:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${ONLINECONF_ADMIN_DATABASE_URL:?set ONLINECONF_ADMIN_DATABASE_URL}"
+        psql -X --no-password -v ON_ERROR_STOP=1 --dbname="$$ONLINECONF_ADMIN_DATABASE_URL" -f /onlineconf/init.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  onlineconf-migrate:
+    profiles: [onlineconf]
+    build:
+      context: .
+      target: migrations
+    networks: [data]
+    environment:
+      ONLINECONF_MIGRATE_DATABASE_URL: ${ONLINECONF_MIGRATE_DATABASE_URL:-}
+    volumes:
+      - ./db/onlineconf/migrations:/onlineconf/migrations:ro
+    command:
+      - |
+        : "$${ONLINECONF_MIGRATE_DATABASE_URL:?set ONLINECONF_MIGRATE_DATABASE_URL}"
+        test "$$(psql -X --no-password --dbname="$$ONLINECONF_MIGRATE_DATABASE_URL" -Atc "SELECT current_database() = 'onlineconf' AND current_user = 'onlineconf_migrator' AND current_schema() = 'public'")" = t
+        migrate -path /onlineconf/migrations -database "$$ONLINECONF_MIGRATE_DATABASE_URL" up
+    depends_on:
+      onlineconf-init:
+        condition: service_completed_successfully
+
+  onlineconf:
+    profiles: [onlineconf]
+    build:
+      context: .
+      args: { SERVICE: onlineconf }
+    networks: [rpc, data]
+    environment:
+      ONLINECONF_ADDR: ":8081"
+      ONLINECONF_DATABASE_URL: ${ONLINECONF_DATABASE_URL:-}
+      ONLINECONF_PRODUCT_READER_DATABASE_URL: ${ONLINECONF_PRODUCT_READER_DATABASE_URL:-}
+      ONLINECONF_SNAPSHOT_SECRET: ${ONLINECONF_SNAPSHOT_SECRET:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      onlineconf-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "http://127.0.0.1:8081/health"]
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    networks: [default, rpc]
+
+  node-exporter:
+    image: prom/node-exporter:v1.12.1
+    volumes:
+      - /:/host:ro
+    command:
+      - --path.rootfs=/host
+    pid: host
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+networks:
+  rpc:
+    internal: true
+  data:
+
 volumes:
   postgres_data:
   minio_data:
+  prometheus_data:
+  grafana_data:
