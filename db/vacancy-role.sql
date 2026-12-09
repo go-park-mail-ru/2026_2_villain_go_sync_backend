@@ -2,6 +2,8 @@
 
 BEGIN;
 
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
 SELECT 'CREATE ROLE hirenoon_vacancy'
     WHERE NOT EXISTS (
     SELECT 1 FROM pg_roles
