@@ -30,3 +30,7 @@ scrape_configs:
     scrape_native_histograms: true
     static_configs:
       - targets: ["onlineconf:8081"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: [ "cadvisor:8080" ]
