@@ -36,6 +36,8 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
+const dbAcquireTimeout = 500 * time.Millisecond
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -55,7 +57,11 @@ func run(ctx context.Context) error {
 	}
 	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	pool, err := postgres.NewPostgresPool(startup, cfg.DSN())
+	pool, err := postgres.NewPostgresPoolWithAcquireTimeout(
+		startup,
+		cfg.DSN(),
+		dbAcquireTimeout,
+	)
 	if err != nil {
 		return fmt.Errorf("connect db: %w", err)
 	}

@@ -59,4 +59,10 @@ FROM (VALUES
 WHERE seq IS NOT NULL
     \gexec
 
+ALTER ROLE hirenoon_vacancy
+    SET statement_timeout = '3s';
+
+ALTER ROLE hirenoon_vacancy
+    SET lock_timeout = '1s';
+
 COMMIT;
