@@ -80,6 +80,27 @@ services:
       postgres:
         condition: service_healthy
 
+  vacancy-db-init:
+    image: postgres:17-alpine
+    networks: [ data ]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      VACANCY_DB_PASSWORD: ${VACANCY_DB_PASSWORD:-}
+    volumes:
+      - ./db/vacancy-role.sql:/vacancy-role.sql:ro
+    entrypoint: [ "/bin/sh", "-ec" ]
+    command:
+      - |
+        : "$${VACANCY_DB_PASSWORD:?set VACANCY_DB_PASSWORD}"
+        psql -X -v ON_ERROR_STOP=1 -f /vacancy-role.sql
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   auth:
     build:
       context: .
@@ -103,12 +124,16 @@ services:
       args: { SERVICE: vacancy }
     networks: [rpc, data]
     environment:
-      <<: [*db-env, *s3-env, *onlineconf-client]
+      <<: [ *db-env, *s3-env, *onlineconf-client ]
+      DB_USER: hirenoon_vacancy
+      DB_PASSWORD: ${VACANCY_DB_PASSWORD:-}
       VACANCY_GRPC_PORT: "2903"
     depends_on:
       migrate:
         condition: service_completed_successfully
       minio-init:
+        condition: service_completed_successfully
+      vacancy-db-init:
         condition: service_completed_successfully
     healthcheck:
       <<: *health
