@@ -172,7 +172,7 @@ func TestListVacanciesHTTPFilters(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
 	}
-	for _, invalid := range []string{"category_id=0", "salary_from=unknown"} {
+	for _, invalid := range []string{"category_id=0", "employer_id=abc", "salary_from=abc", "salary_to=abc", "from=abc", "to=abc"} {
 		rec = httptest.NewRecorder()
 		h.ListVacancies(rec, httptest.NewRequest(http.MethodGet, "/api/vacancies?"+invalid, nil))
 		if rec.Code != http.StatusBadRequest {

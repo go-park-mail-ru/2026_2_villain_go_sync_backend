@@ -220,10 +220,10 @@ func TestPostgresRepository_ListByEmployer_EmptyPage(t *testing.T) {
 	cursor := &pagination.Cursor{CreatedAt: time.Now(), ID: 10}
 	mockPool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	mockPool.ExpectQuery(`SELECT COUNT\(\*\).*AND v.employer_id = \$1`).
-		WithArgs(int64(10)).
+		WithArgs(int64(10), "", []string(nil), []string(nil)).
 		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(6)))
-	mockPool.ExpectQuery(`AND v.employer_id = \$1 AND \(v.created_at, v.vacancy_id\) > \(\$2, \$3\) ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT \$4`).
-		WithArgs(int64(10), cursor.CreatedAt, cursor.ID, 5).
+	mockPool.ExpectQuery(`AND v.employer_id = \$1.*\(v.created_at, v.vacancy_id\) > \(\$5, \$6\).*ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT \$7`).
+		WithArgs(int64(10), "", []string(nil), []string(nil), cursor.CreatedAt, cursor.ID, 5).
 		WillReturnRows(pgxmock.NewRows(nil))
 	mockPool.ExpectCommit()
 	mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
@@ -244,17 +244,17 @@ func TestCatalogFiltersApplyToCountAndPage(t *testing.T) {
 	defer pool.Close()
 	from, to := 100000.0, 150000.0
 	filters := dto.CatalogFilters{
-		CategoryIDs: []int64{1, 2}, WorkFormats: []string{"remote", "hybrid"},
+		CategoryIDs: []int64{1, 2}, CategoryNames: []string{"Engineering"}, EmployerID: 7, WorkFormats: []string{"remote", "hybrid"},
 		EmploymentTypes: []string{"full"}, WorkSchedules: []string{"5_2"},
 		Experience: []string{"1_3"}, Cities: []string{"Moscow"}, SalaryFrom: &from, SalaryTo: &to,
 	}
-	predicates := `strpos\(lower\(vh.title\).*lower\(ep.company_name\).*vc.category_id = ANY\(\$2::bigint\[\]\).*vh.work_format = ANY\(\$3::text\[\]\).*vh.employment_type.*vh.work_schedule.*vh.experience_level.*unnest\(\$7::text\[\]\).*vh.currency = \$8.*COALESCE\(vh.salary_to, vh.salary_from\) >= \$9.*COALESCE\(vh.salary_from, vh.salary_to\) <= \$10`
-	args := []any{"go", filters.CategoryIDs, filters.WorkFormats, filters.EmploymentTypes, filters.WorkSchedules, filters.Experience, filters.Cities, "RUB", from, to}
+	predicates := `strpos\(lower\(vh.title\).*lower\(ep.company_name\).*vc.category_id = ANY\(\$2::bigint\[\]\).*unnest\(\$3::text\[\]\).*v.employer_id = \$4.*vh.work_format = ANY\(\$5::text\[\]\).*vh.employment_type.*vh.work_schedule.*vh.experience_level.*unnest\(\$9::text\[\]\).*vh.currency = \$10.*COALESCE\(vh.salary_to, vh.salary_from\) >= \$11.*COALESCE\(vh.salary_from, vh.salary_to\) <= \$12`
+	args := []any{"go", filters.CategoryIDs, filters.CategoryNames, filters.EmployerID, filters.WorkFormats, filters.EmploymentTypes, filters.WorkSchedules, filters.Experience, filters.Cities, "RUB", &from, &to}
 	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	pool.ExpectQuery(`SELECT COUNT\(\*\).*` + predicates).
 		WithArgs(args...).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(0)))
-	pool.ExpectQuery(predicates + `.* ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT \$11$`).
-		WithArgs(append(args, 5)...).WillReturnRows(pgxmock.NewRows(nil))
+	pool.ExpectQuery(predicates + `.* ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT \$15$`).
+		WithArgs(append(args, nil, nil, 5)...).WillReturnRows(pgxmock.NewRows(nil))
 	pool.ExpectCommit()
 	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
@@ -281,7 +281,7 @@ func TestEmployerVacancyFiltersUseLatestStatusAndDescendingCursor(t *testing.T) 
 	pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filterSQL).
 		WithArgs(int64(10), "Go", filters.Applications, filters.Deadline).
 		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(4)))
-	pool.ExpectQuery(filterSQL+`.*\(v.created_at, v.vacancy_id\) < \(\$5, \$6\) ORDER BY v.created_at DESC, v.vacancy_id DESC LIMIT \$7$`).
+	pool.ExpectQuery(filterSQL+`.*\(v.created_at, v.vacancy_id\) < \(\$5, \$6\).*ORDER BY v.created_at DESC, v.vacancy_id DESC LIMIT \$7$`).
 		WithArgs(int64(10), "Go", filters.Applications, filters.Deadline, stamp, int64(9), 3).WillReturnRows(pgxmock.NewRows(nil))
 	pool.ExpectCommit()
 	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
