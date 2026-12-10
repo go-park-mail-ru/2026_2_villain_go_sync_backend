@@ -116,8 +116,8 @@ func TestPostgresRepository_ListBySeekerID_Success(t *testing.T) {
 		AddRow(2, 10, "C++ dev", "desc", "exp", "edu", now, now, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	mockPool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	mockPool.ExpectQuery(`WHERE r.seeker_id = \$1.*lower\(r.title\).*lower\(r.target_position\).*r.updated_at >= NOW\(\).*ORDER BY r.created_at ASC, r.resume_id ASC`).
-		WithArgs(10, "dev", 7).
+	mockPool.ExpectQuery(`WHERE r.seeker_id = \$3.*lower\(r.title\).*lower\(r.target_position\).*r.updated_at >= NOW\(\).*ORDER BY r.created_at ASC, r.resume_id ASC`).
+		WithArgs("dev", 7, 10).
 		WillReturnRows(rows)
 	expectCareerDetails(mockPool, "resume")
 	mockPool.ExpectCommit()
@@ -245,8 +245,8 @@ func TestPostgresRepository_ListApplicantResumes(t *testing.T) {
 	defer pool.Close()
 
 	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	pool.ExpectQuery(`WHERE r.seeker_id = \$1 AND r.deleted_at IS NULL AND EXISTS \( SELECT 1 FROM application a JOIN vacancy v ON a.vacancy_id = v.vacancy_id JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = \$2 \) ORDER BY r.created_at DESC`).
-		WithArgs(10, 20).WillReturnRows(pgxmock.NewRows([]string{"resume_id"}))
+	pool.ExpectQuery(`WHERE r.seeker_id = \$3 AND r.deleted_at IS NULL AND EXISTS \( SELECT 1 FROM application a JOIN vacancy v ON a.vacancy_id = v.vacancy_id JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = \$4 \).*ORDER BY r.created_at DESC`).
+		WithArgs("", 0, 10, 20).WillReturnRows(pgxmock.NewRows([]string{"resume_id"}))
 	pool.ExpectCommit()
 	pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 	items, err := resume.NewPostgresRepository(pool).ListApplicantResumes(t.Context(), 10, 20, dto.ListFilters{})

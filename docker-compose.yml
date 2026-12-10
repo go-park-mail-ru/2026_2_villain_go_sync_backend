@@ -2,8 +2,6 @@ x-db-env: &db-env
   DB_HOST: postgres
   DB_PORT: "5432"
   DB_NAME: ${POSTGRES_DB}
-  DB_USER: ${POSTGRES_USER}
-  DB_PASSWORD: ${POSTGRES_PASSWORD}
 
 x-s3-env: &s3-env
   S3_ENDPOINT: http://minio:9000
@@ -34,6 +32,11 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./db/postgres:/etc/postgresql:ro
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
@@ -80,6 +83,33 @@ services:
       postgres:
         condition: service_healthy
 
+  runtime-db-init:
+    image: postgres:17-alpine
+    networks: [ data ]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-}
+      SEEKER_DB_PASSWORD: ${SEEKER_DB_PASSWORD:-}
+      APPLICATION_DB_PASSWORD: ${APPLICATION_DB_PASSWORD:-}
+      VACANCY_DB_PASSWORD: ${VACANCY_DB_PASSWORD:-}
+    volumes:
+      - ./db/runtime-roles.sql:/runtime-roles.sql:ro
+    entrypoint: [ "/bin/sh", "-ec" ]
+    command:
+      - |
+        : "$${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}"
+        : "$${SEEKER_DB_PASSWORD:?set SEEKER_DB_PASSWORD}"
+        : "$${APPLICATION_DB_PASSWORD:?set APPLICATION_DB_PASSWORD}"
+        : "$${VACANCY_DB_PASSWORD:?set VACANCY_DB_PASSWORD}"
+        psql -X -v ON_ERROR_STOP=1 -f /runtime-roles.sql
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   auth:
     build:
       context: .
@@ -87,11 +117,13 @@ services:
     networks: [rpc, data]
     environment:
       <<: *db-env
+      DB_USER: hirenoon_auth
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:-}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY}
       ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-}
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-}
     depends_on:
-      migrate:
+      runtime-db-init:
         condition: service_completed_successfully
     healthcheck:
       <<: *health
@@ -103,12 +135,14 @@ services:
       args: { SERVICE: vacancy }
     networks: [rpc, data]
     environment:
-      <<: [*db-env, *s3-env, *onlineconf-client]
+      <<: [ *db-env, *s3-env, *onlineconf-client ]
+      DB_USER: hirenoon_vacancy
+      DB_PASSWORD: ${VACANCY_DB_PASSWORD:-}
       VACANCY_GRPC_PORT: "2903"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
       minio-init:
+        condition: service_completed_successfully
+      runtime-db-init:
         condition: service_completed_successfully
     healthcheck:
       <<: *health
@@ -121,9 +155,11 @@ services:
     networks: [rpc, data]
     environment:
       <<: [*db-env, *s3-env]
+      DB_USER: hirenoon_seeker
+      DB_PASSWORD: ${SEEKER_DB_PASSWORD:-}
       SEEKER_GRPC_PORT: "2007"
     depends_on:
-      migrate:
+      runtime-db-init:
         condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
@@ -138,12 +174,14 @@ services:
     networks: [rpc, data]
     environment:
       <<: [*db-env, *onlineconf-client]
+      DB_USER: hirenoon_application
+      DB_PASSWORD: ${APPLICATION_DB_PASSWORD:-}
       APPLICATION_GRPC_PORT: "2008"
       GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
       USER_GRPC_ADDR: seeker:2007
       VACANCY_GRPC_ADDR: vacancy:2903
     depends_on:
-      migrate:
+      runtime-db-init:
         condition: service_completed_successfully
       vacancy:
         condition: service_healthy
@@ -235,7 +273,7 @@ services:
       ONLINECONF_SNAPSHOT_SECRET: ${ONLINECONF_SNAPSHOT_SECRET:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
     depends_on:
-      migrate:
+      runtime-db-init:
         condition: service_completed_successfully
       onlineconf-migrate:
         condition: service_completed_successfully
@@ -262,6 +300,21 @@ services:
     command:
       - --path.rootfs=/host
     pid: host
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.55.1
+    privileged: true
+    cgroup: host
+    networks: [ default ]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=10s
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana

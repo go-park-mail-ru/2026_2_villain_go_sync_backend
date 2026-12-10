@@ -9,7 +9,6 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/structured"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
@@ -55,19 +54,27 @@ const (
 		 WHERE r.resume_id = $1 AND r.deleted_at IS NULL
 	`
 
-	listBySeekerIDQuery = resumeSelectQuery + `
-		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
+	listFilters = `
+		   AND ($1::text = '' OR strpos(lower(r.title), lower($1)) > 0
+		                      OR strpos(lower(r.target_position), lower($1)) > 0)
+		   AND ($2::int <= 0 OR r.updated_at >= NOW() - ($2 * INTERVAL '1 day'))
 	`
+	listAsc  = ` ORDER BY r.created_at ASC, r.resume_id ASC`
+	listDesc = ` ORDER BY r.created_at DESC, r.resume_id DESC`
+
+	listBySeekerIDQuery = resumeSelectQuery + `
+		 WHERE r.seeker_id = $3 AND r.deleted_at IS NULL
+	` + listFilters
 
 	listApplicantResumesQuery = resumeSelectQuery + `
-		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
+		 WHERE r.seeker_id = $3 AND r.deleted_at IS NULL
 		   AND EXISTS (
 		       SELECT 1 FROM application a
 		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
 		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
-		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
+		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $4
 		   )
-	`
+	` + listFilters
 
 	updateQuery = `
 		WITH updated_resume AS (
@@ -193,29 +200,21 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume
 }
 
 func (r *PostgresRepository) ListBySeekerID(ctx context.Context, seekerID int, filters dto.ListFilters) ([]models.Resume, error) {
-	return r.list(ctx, listBySeekerIDQuery, filters, seekerID)
+	return r.list(ctx, listBySeekerIDQuery, filters.Sort, strings.TrimSpace(filters.Query), filters.Days, seekerID)
 }
 
 func (r *PostgresRepository) ListApplicantResumes(ctx context.Context, seekerID, employerID int, filters dto.ListFilters) ([]models.Resume, error) {
-	return r.list(ctx, listApplicantResumesQuery, filters, seekerID, employerID)
+	return r.list(ctx, listApplicantResumesQuery, filters.Sort, strings.TrimSpace(filters.Query), filters.Days, seekerID, employerID)
 }
 
-func (r *PostgresRepository) list(ctx context.Context, query string, filters dto.ListFilters, args ...any) ([]models.Resume, error) {
-	filter := listquery.Filter{Args: args}
-	if search := strings.TrimSpace(filters.Query); search != "" {
-		filter.Add(`(strpos(lower(r.title), lower($%[1]d)) > 0
-			OR strpos(lower(r.target_position), lower($%[1]d)) > 0)`, search)
-	}
-	if filters.Days > 0 {
-		filter.Add("r.updated_at >= NOW() - ($%d::int * INTERVAL '1 day')", filters.Days)
-	}
-	order := " ORDER BY r.created_at DESC, r.resume_id DESC"
-	if filters.Sort == pagination.SortOldest {
-		order = " ORDER BY r.created_at ASC, r.resume_id ASC"
+func (r *PostgresRepository) list(ctx context.Context, query, sort string, args ...any) ([]models.Resume, error) {
+	order := listDesc
+	if sort == pagination.SortOldest {
+		order = listAsc
 	}
 	resumes := make([]models.Resume, 0)
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, query+filter.SQL+order, filter.Args...)
+		rows, err := tx.Query(ctx, query+order, args...)
 		if err != nil {
 			return fmt.Errorf("select resumes: %w", err)
 		}

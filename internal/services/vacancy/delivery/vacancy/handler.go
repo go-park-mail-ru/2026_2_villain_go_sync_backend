@@ -177,6 +177,8 @@ func vacancyRPCError(err error) error {
 		return status.Error(codes.Canceled, "request canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.Error(codes.DeadlineExceeded, "deadline exceeded")
+	case rpcerrors.IsPostgresTimeout(err):
+		return status.Error(codes.DeadlineExceeded, "database timeout")
 	default:
 		return status.Error(codes.Internal, "internal server error")
 	}

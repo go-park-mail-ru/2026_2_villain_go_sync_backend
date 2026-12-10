@@ -2,8 +2,10 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/password"
@@ -52,8 +54,11 @@ func (u *AuthUsecase) Register(ctx context.Context, email, pass string, role mod
 
 func (u *AuthUsecase) Login(ctx context.Context, email, pass string) (*Tokens, error) {
 	user, err := u.users.GetByEmail(ctx, email)
-	if err != nil {
+	if errors.Is(err, apperrors.ErrNotFound) {
 		return nil, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	if err := password.Check(pass, user.PasswordHash); err != nil {

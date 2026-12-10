@@ -8,6 +8,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	authUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -36,7 +37,7 @@ func (h *AuthGRPCHandler) Register(ctx context.Context, req *pb.RegisterRequest)
 		if errors.Is(err, apperrors.ErrEmailTaken) {
 			return nil, status.Error(codes.AlreadyExists, "email already taken")
 		}
-		return nil, status.Error(codes.Internal, "internal error")
+		return nil, authRPCError(err)
 	}
 
 	return &pb.RegisterResponse{
@@ -57,7 +58,7 @@ func (h *AuthGRPCHandler) Login(ctx context.Context, req *pb.LoginRequest) (*pb.
 		if errors.Is(err, authUsecase.ErrInvalidCredentials) {
 			return nil, status.Error(codes.Unauthenticated, "invalid credentials")
 		}
-		return nil, status.Error(codes.Internal, "internal error")
+		return nil, authRPCError(err)
 	}
 
 	return &pb.LoginResponse{
@@ -74,7 +75,7 @@ func (h *AuthGRPCHandler) Refresh(ctx context.Context, req *pb.RefreshRequest) (
 		if errors.Is(err, authUsecase.ErrInvalidToken) {
 			return nil, status.Error(codes.Unauthenticated, "unauthorized")
 		}
-		return nil, status.Error(codes.Internal, "internal error")
+		return nil, authRPCError(err)
 	}
 
 	return &pb.RefreshResponse{
@@ -83,4 +84,15 @@ func (h *AuthGRPCHandler) Refresh(ctx context.Context, req *pb.RefreshRequest) (
 			RefreshToken: tokens.Refresh,
 		},
 	}, nil
+}
+
+func authRPCError(err error) error {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return status.Error(codes.Canceled, "request canceled")
+	case errors.Is(err, context.DeadlineExceeded), rpcerrors.IsPostgresTimeout(err):
+		return status.Error(codes.DeadlineExceeded, "deadline exceeded")
+	default:
+		return status.Error(codes.Internal, "internal error")
+	}
 }
