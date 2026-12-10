@@ -81,3 +81,27 @@ func TestAcquireTimeoutWithExhaustedPool(t *testing.T) {
 		t.Fatalf("query longer than acquire timeout failed: %v", err)
 	}
 }
+
+func TestConfigurePoolTimeouts(t *testing.T) {
+	cfg, err := pgxpool.ParseConfig("postgres://test@localhost/test?sslmode=disable&statement_timeout=0&lock_timeout=0&default_transaction_read_only=on&pool_max_conns=4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ConfigurePoolTimeouts(cfg)
+	for name, want := range map[string]string{
+		"statement_timeout":             "3s",
+		"lock_timeout":                  "1s",
+		"default_transaction_read_only": "on",
+	} {
+		if got := cfg.ConnConfig.RuntimeParams[name]; got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	if cfg.MaxConns != 4 {
+		t.Errorf("MaxConns = %d, want 4", cfg.MaxConns)
+	}
+	tracer, ok := cfg.ConnConfig.Tracer.(acquireTimeoutTracer)
+	if !ok || tracer.timeout != 500*time.Millisecond {
+		t.Fatalf("acquire tracer = %#v, want 500 ms", cfg.ConnConfig.Tracer)
+	}
+}

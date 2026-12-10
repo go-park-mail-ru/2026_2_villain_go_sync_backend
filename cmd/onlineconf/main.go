@@ -15,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/productusers"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/repository"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/usecase"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -119,6 +120,7 @@ func openRuntimePool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 		return nil, errors.New("invalid OnlineConf connection URL")
 	}
 	cfg.MaxConns = runtimePoolSize
+	postgres.ConfigurePoolTimeouts(cfg)
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, errors.New("cannot configure OnlineConf pool")

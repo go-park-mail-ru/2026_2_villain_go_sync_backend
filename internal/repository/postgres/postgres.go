@@ -35,11 +35,7 @@ func NewPostgresPoolWithAcquireTimeout(
 	cfg.MaxConnLifetime = maxConnLifetime
 	cfg.MaxConnIdleTime = maxConnIdleTime
 
-	if acquireTimeout > 0 {
-		cfg.ConnConfig.Tracer = acquireTimeoutTracer{
-			timeout: acquireTimeout,
-		}
-	}
+	configureAcquireTimeout(cfg, acquireTimeout)
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -52,4 +48,16 @@ func NewPostgresPoolWithAcquireTimeout(
 	}
 
 	return pool, nil
+}
+
+func ConfigurePoolTimeouts(cfg *pgxpool.Config) {
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = "3s"
+	cfg.ConnConfig.RuntimeParams["lock_timeout"] = "1s"
+	configureAcquireTimeout(cfg, acquireTimeoutDefault)
+}
+
+func configureAcquireTimeout(cfg *pgxpool.Config, timeout time.Duration) {
+	if timeout > 0 {
+		cfg.ConnConfig.Tracer = acquireTimeoutTracer{timeout: timeout}
+	}
 }
