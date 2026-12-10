@@ -10,7 +10,6 @@ import (
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/applicationhistory"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -162,34 +161,46 @@ const seekerApplicationsFrom = `
 	       LIMIT 1
 	  ) AS latest ON TRUE
 	 WHERE a.seeker_id = $1
+	   AND ($2::text = '' OR strpos(lower(vh.title), lower($2)) > 0
+	                      OR strpos(lower(ep.company_name), lower($2)) > 0)
+	   AND (COALESCE(cardinality($3::text[]), 0) = 0
+	        OR COALESCE(latest.status, 'created') = ANY($3))
 `
 
-const listBySeekerQuery = `
+const (
+	countBySeekerQuery = `SELECT COUNT(*)` + seekerApplicationsFrom
+	listBySeekerQuery  = `
 	SELECT a.application_id, a.seeker_id, a.vacancy_id, a.vacancy_version,
 	       a.cover_letter, a.created_at, a.updated_at, snapshot.source_resume_id,
 	       vh.title, ep.company_name, snapshot.title,
 	       COALESCE(latest.status, 'created'),
 	       latest.reason_code, latest.comment, COALESCE(latest.changed_at, a.created_at)
-`
+` + seekerApplicationsFrom
+
+	pageAsc = ` AND ($4::timestamptz IS NULL OR (a.created_at, a.application_id) > ($4, $5::bigint))
+		ORDER BY a.created_at ASC, a.application_id ASC LIMIT $6`
+	pageDesc = ` AND ($4::timestamptz IS NULL OR (a.created_at, a.application_id) < ($4, $5::bigint))
+		ORDER BY a.created_at DESC, a.application_id DESC LIMIT $6`
+)
 
 func (r *PostgresRepository) ListBySeeker(ctx context.Context, seekerID int64, params pagination.Params, filters dto.SeekerFilters) ([]models.SeekerApplication, int64, error) {
-	filter := listquery.Filter{Args: []any{seekerID}}
-	if search := strings.TrimSpace(filters.Query); search != "" {
-		filter.Add(`(strpos(lower(vh.title), lower($%[1]d)) > 0
-			OR strpos(lower(ep.company_name), lower($%[1]d)) > 0)`, search)
+	args := []any{seekerID, strings.TrimSpace(filters.Query), filters.Statuses}
+	pageSQL := pageAsc
+	if params.Descending(true) {
+		pageSQL = pageDesc
 	}
-	if len(filters.Statuses) > 0 {
-		filter.Add("COALESCE(latest.status, 'created') = ANY($%d::text[])", filters.Statuses)
+	var cursorTime, cursorID any
+	if params.Cursor != nil {
+		cursorTime, cursorID = params.Cursor.CreatedAt, params.Cursor.ID
 	}
-	pageSQL, args := filter.Page(params, "a.created_at", "a.application_id", true)
 	var applications []models.SeekerApplication
 	var total int64
 	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, "SELECT COUNT(*)"+seekerApplicationsFrom+filter.SQL, filter.Args...).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, countBySeekerQuery, args...).Scan(&total); err != nil {
 			return fmt.Errorf("count seeker applications: %w", err)
 		}
 		var err error
-		applications, err = querySeekerApplications(ctx, tx, listBySeekerQuery+seekerApplicationsFrom+pageSQL, args...)
+		applications, err = querySeekerApplications(ctx, tx, listBySeekerQuery+pageSQL, append(args, cursorTime, cursorID, params.Limit)...)
 		if err != nil {
 			return err
 		}
