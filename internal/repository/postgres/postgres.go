@@ -9,14 +9,15 @@ import (
 )
 
 const (
-	maxConns        = 10
-	minConns        = 2
-	maxConnLifetime = time.Hour
-	maxConnIdleTime = 5 * time.Minute
+	acquireTimeoutDefault = 500 * time.Millisecond
+	maxConns              = 10
+	minConns              = 2
+	maxConnLifetime       = time.Hour
+	maxConnIdleTime       = 5 * time.Minute
 )
 
 func NewPostgresPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
-	return NewPostgresPoolWithAcquireTimeout(ctx, dsn, 0)
+	return NewPostgresPoolWithAcquireTimeout(ctx, dsn, acquireTimeoutDefault)
 }
 
 func NewPostgresPoolWithAcquireTimeout(
