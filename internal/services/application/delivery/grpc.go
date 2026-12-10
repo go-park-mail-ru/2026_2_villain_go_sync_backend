@@ -440,7 +440,7 @@ func toGRPCError(err error) error {
 		return grpcstatus.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, context.Canceled):
 		return grpcstatus.Error(codes.Canceled, "request was canceled")
-	case errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, context.DeadlineExceeded), rpcerrors.IsPostgresTimeout(err):
 		return grpcstatus.Error(codes.DeadlineExceeded, "request deadline exceeded")
 	case grpcstatus.Code(err) == codes.Unavailable:
 		return grpcstatus.Error(codes.Unavailable, "dependency unavailable")
