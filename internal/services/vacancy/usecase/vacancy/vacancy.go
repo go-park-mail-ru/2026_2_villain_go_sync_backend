@@ -20,6 +20,11 @@ type VacancyRepository interface {
 	Update(ctx context.Context, vacancy models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
 
+	AddFavorite(ctx context.Context, userID, vacancyID int64) error
+	RemoveFavorite(ctx context.Context, userID, vacancyID int64) error
+	IsFavorite(ctx context.Context, userID, vacancyID int64) (bool, error)
+	ListFavorites(ctx context.Context, userID int64, params pagination.Params) ([]models.FavoriteVacancy, int64, error)
+
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
 
