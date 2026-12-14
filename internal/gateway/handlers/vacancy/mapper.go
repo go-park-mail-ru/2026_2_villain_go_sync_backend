@@ -50,9 +50,13 @@ func newVacancyPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagina
 		result.Items = append(result.Items, newVacancyHTTPResponse(item))
 	}
 	if page != nil {
-		result.Pagination = pagination.Metadata{Limit: int(page.Limit), Total: page.Total, NextCursor: page.NextCursor}
+		result.Pagination = paginationMetadata(page)
 	}
 	return result
+}
+
+func paginationMetadata(page *pb.Pagination) pagination.Metadata {
+	return pagination.Metadata{Limit: int(page.GetLimit()), Total: page.GetTotal(), NextCursor: page.NextCursor}
 }
 
 func timestamp(ts *timestamppb.Timestamp) time.Time {
