@@ -25,6 +25,10 @@ type VacancyUsecase interface {
 	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error)
 	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
 	ListCategories(ctx context.Context) ([]models.Category, error)
+	AddFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
+	RemoveFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
+	IsFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) (bool, error)
+	ListFavorites(ctx context.Context, userID int64, role models.Role, params pagination.Params) (pagination.Response[models.FavoriteVacancy], error)
 }
 
 type Handler struct {
@@ -140,9 +144,7 @@ func vacancyPage(vacancies []models.Vacancy, params pagination.Params, total int
 	for i, vacancy := range page.Items {
 		items[i] = toProtoVacancy(vacancy)
 	}
-	return items, &vacancyv1.Pagination{
-		Limit: int32(page.Pagination.Limit), Total: page.Pagination.Total, NextCursor: page.Pagination.NextCursor,
-	}, nil
+	return items, toProtoPagination(page.Pagination), nil
 }
 
 func (h *Handler) ListCategories(ctx context.Context, req *emptypb.Empty) (*vacancyv1.ListCategoriesResponse, error) {
@@ -184,10 +186,18 @@ func vacancyRPCError(err error) error {
 	}
 }
 
-func employerIdentity(ctx context.Context) (int64, error) {
+func vacancyIdentity(ctx context.Context) (int64, models.Role, error) {
 	id, role, ok := rpcidentity.FromIncomingContext(ctx)
 	if !ok {
-		return 0, status.Error(codes.Unauthenticated, "invalid user identity")
+		return 0, "", status.Error(codes.Unauthenticated, "invalid user identity")
+	}
+	return id, role, nil
+}
+
+func employerIdentity(ctx context.Context) (int64, error) {
+	id, role, err := vacancyIdentity(ctx)
+	if err != nil {
+		return 0, err
 	}
 	if !role.IsEmployer() {
 		return 0, vacancyRPCError(apperrors.ErrForbidden)

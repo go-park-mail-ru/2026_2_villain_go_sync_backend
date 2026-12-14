@@ -5,6 +5,7 @@ import (
 
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/vacancy"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -125,4 +126,10 @@ func salaryUpdate(update *vacancyv1.SalaryUpdate) (dto.OptionalSalary, error) {
 		}
 	}
 	return dto.OptionalSalary{}, fmt.Errorf("%w: invalid salary update", apperrors.ErrInvalidInput)
+}
+
+func toProtoPagination(page pagination.Metadata) *vacancyv1.Pagination {
+	return &vacancyv1.Pagination{
+		Limit: int32(page.Limit), Total: page.Total, NextCursor: page.NextCursor,
+	}
 }
