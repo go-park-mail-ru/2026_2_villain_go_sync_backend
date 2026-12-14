@@ -67,6 +67,9 @@ GRANT SELECT, INSERT, DELETE ON employer_technology, employer_culture, vacancy_c
 GRANT SELECT, INSERT, UPDATE, DELETE ON vacancy TO hirenoon_vacancy;
 GRANT SELECT, INSERT ON vacancy_history, vacancy_version_skill TO hirenoon_vacancy;
 
+GRANT SELECT (user_id, vacancy_id, created_at), INSERT (user_id, vacancy_id), DELETE
+    ON favorite_vacancy TO hirenoon_vacancy;
+
 GRANT SELECT, INSERT, UPDATE ON seeker_profile TO hirenoon_seeker;
 GRANT SELECT, INSERT, DELETE ON seeker_experience, seeker_education, seeker_skill, seeker_project,
     resume_experience, resume_education, resume_skill, resume_project TO hirenoon_seeker;

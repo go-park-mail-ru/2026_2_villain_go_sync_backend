@@ -108,8 +108,7 @@ const selectVacancyCategoriesQuery = `SELECT ` + vacancyCategoriesArray + `
     FROM vacancy v
     WHERE v.vacancy_id = $1`
 
-const vacancySelectQuery = `
-    SELECT
+const vacancyColumns = `
         v.vacancy_id,
         vh.version,
         v.employer_id,
@@ -134,13 +133,19 @@ const vacancySelectQuery = `
         vh.work_hours,
         vh.city,
         vh.office_address,
-        ` + vacancyCategoriesArray + ` AS categories
-` + vacancyListFrom
+        ` + vacancyCategoriesArray + ` AS categories`
 
-const vacancyListFrom = `
+const vacancySelectQuery = `SELECT ` + vacancyColumns + vacancyListFrom
+
+const vacancyListFrom = vacancyFrom + latestVacancyVersion
+
+const vacancyFrom = `
     FROM vacancy v
     JOIN vacancy_history vh ON v.vacancy_id = vh.vacancy_id
     JOIN employer_profile ep ON ep.user_id = v.employer_id
+`
+
+const latestVacancyVersion = `
     WHERE vh.version = (
         SELECT MAX(version)
         FROM vacancy_history
@@ -148,11 +153,11 @@ const vacancyListFrom = `
     )
 `
 
-func scanVacancy(row pgx.Row) (models.Vacancy, error) {
+func scanVacancy(row pgx.Row, extra ...any) (models.Vacancy, error) {
 	var vacancy models.Vacancy
 	var logoKey string
 
-	err := row.Scan(
+	destinations := []any{
 		&vacancy.ID,
 		&vacancy.Version,
 		&vacancy.Company.EmployerID,
@@ -178,8 +183,8 @@ func scanVacancy(row pgx.Row) (models.Vacancy, error) {
 		&vacancy.Location.City,
 		&vacancy.Location.OfficeAddress,
 		&vacancy.Categories,
-	)
-	if err != nil {
+	}
+	if err := row.Scan(append(destinations, extra...)...); err != nil {
 		return models.Vacancy{}, err
 	}
 
