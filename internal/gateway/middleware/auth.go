@@ -5,14 +5,13 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/httputil"
 	authctx "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
-	jwt "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/gateway/security"
 )
 
-func Auth(verifier *jwt.Verifier, next http.Handler) http.Handler {
+func Auth(verifier *authctx.Verifier, next http.Handler) http.Handler {
 	return withIdentity(verifier, next, true)
 }
 
-func OptionalAuth(verifier *jwt.Verifier, next http.Handler) http.Handler {
+func OptionalAuth(verifier *authctx.Verifier, next http.Handler) http.Handler {
 	handler := withIdentity(verifier, next, false)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
@@ -21,7 +20,7 @@ func OptionalAuth(verifier *jwt.Verifier, next http.Handler) http.Handler {
 	})
 }
 
-func withIdentity(verifier *jwt.Verifier, next http.Handler, required bool) http.Handler {
+func withIdentity(verifier *authctx.Verifier, next http.Handler, required bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("access_token")
 		if err == nil {
