@@ -29,7 +29,6 @@ const (
 	VacancyService_ListCategories_FullMethodName        = "/vacancy.v1.VacancyService/ListCategories"
 	VacancyService_AddFavorite_FullMethodName           = "/vacancy.v1.VacancyService/AddFavorite"
 	VacancyService_RemoveFavorite_FullMethodName        = "/vacancy.v1.VacancyService/RemoveFavorite"
-	VacancyService_IsFavorite_FullMethodName            = "/vacancy.v1.VacancyService/IsFavorite"
 	VacancyService_ListFavorites_FullMethodName         = "/vacancy.v1.VacancyService/ListFavorites"
 )
 
@@ -46,7 +45,6 @@ type VacancyServiceClient interface {
 	ListCategories(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListCategoriesResponse, error)
 	AddFavorite(ctx context.Context, in *AddFavoriteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RemoveFavorite(ctx context.Context, in *RemoveFavoriteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	IsFavorite(ctx context.Context, in *IsFavoriteRequest, opts ...grpc.CallOption) (*IsFavoriteResponse, error)
 	ListFavorites(ctx context.Context, in *ListFavoritesRequest, opts ...grpc.CallOption) (*ListFavoritesResponse, error)
 }
 
@@ -148,16 +146,6 @@ func (c *vacancyServiceClient) RemoveFavorite(ctx context.Context, in *RemoveFav
 	return out, nil
 }
 
-func (c *vacancyServiceClient) IsFavorite(ctx context.Context, in *IsFavoriteRequest, opts ...grpc.CallOption) (*IsFavoriteResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(IsFavoriteResponse)
-	err := c.cc.Invoke(ctx, VacancyService_IsFavorite_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *vacancyServiceClient) ListFavorites(ctx context.Context, in *ListFavoritesRequest, opts ...grpc.CallOption) (*ListFavoritesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListFavoritesResponse)
@@ -181,7 +169,6 @@ type VacancyServiceServer interface {
 	ListCategories(context.Context, *emptypb.Empty) (*ListCategoriesResponse, error)
 	AddFavorite(context.Context, *AddFavoriteRequest) (*emptypb.Empty, error)
 	RemoveFavorite(context.Context, *RemoveFavoriteRequest) (*emptypb.Empty, error)
-	IsFavorite(context.Context, *IsFavoriteRequest) (*IsFavoriteResponse, error)
 	ListFavorites(context.Context, *ListFavoritesRequest) (*ListFavoritesResponse, error)
 	mustEmbedUnimplementedVacancyServiceServer()
 }
@@ -219,9 +206,6 @@ func (UnimplementedVacancyServiceServer) AddFavorite(context.Context, *AddFavori
 }
 func (UnimplementedVacancyServiceServer) RemoveFavorite(context.Context, *RemoveFavoriteRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveFavorite not implemented")
-}
-func (UnimplementedVacancyServiceServer) IsFavorite(context.Context, *IsFavoriteRequest) (*IsFavoriteResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method IsFavorite not implemented")
 }
 func (UnimplementedVacancyServiceServer) ListFavorites(context.Context, *ListFavoritesRequest) (*ListFavoritesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListFavorites not implemented")
@@ -409,24 +393,6 @@ func _VacancyService_RemoveFavorite_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _VacancyService_IsFavorite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(IsFavoriteRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(VacancyServiceServer).IsFavorite(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: VacancyService_IsFavorite_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(VacancyServiceServer).IsFavorite(ctx, req.(*IsFavoriteRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _VacancyService_ListFavorites_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListFavoritesRequest)
 	if err := dec(in); err != nil {
@@ -487,10 +453,6 @@ var VacancyService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveFavorite",
 			Handler:    _VacancyService_RemoveFavorite_Handler,
-		},
-		{
-			MethodName: "IsFavorite",
-			Handler:    _VacancyService_IsFavorite_Handler,
 		},
 		{
 			MethodName: "ListFavorites",

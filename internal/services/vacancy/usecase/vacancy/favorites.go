@@ -22,13 +22,6 @@ func (u *VacancyUsecase) RemoveFavorite(ctx context.Context, userID int64, role 
 	return u.vacancies.RemoveFavorite(ctx, userID, vacancyID)
 }
 
-func (u *VacancyUsecase) IsFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) (bool, error) {
-	if err := validateFavoriteTarget(userID, role, vacancyID); err != nil {
-		return false, err
-	}
-	return u.vacancies.IsFavorite(ctx, userID, vacancyID)
-}
-
 func (u *VacancyUsecase) ListFavorites(ctx context.Context, userID int64, role models.Role, params pagination.Params) (pagination.Response[models.FavoriteVacancy], error) {
 	var empty pagination.Response[models.FavoriteVacancy]
 	if !canUseFavorites(userID, role) {

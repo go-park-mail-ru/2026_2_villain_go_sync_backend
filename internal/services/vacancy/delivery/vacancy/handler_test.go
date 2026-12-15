@@ -26,11 +26,11 @@ type vacancyStub struct {
 	categories func(context.Context) ([]models.Category, error)
 }
 
-func (s vacancyStub) GetByID(ctx context.Context, id int64) (models.Vacancy, error) {
+func (s vacancyStub) GetByID(ctx context.Context, id int64, _ *int64) (models.Vacancy, error) {
 	return s.get(ctx, id)
 }
 
-func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params, query string, _ dto.CatalogFilters) ([]models.Vacancy, int64, error) {
+func (s vacancyStub) ListVacancies(ctx context.Context, params pagination.Params, query string, _ dto.CatalogFilters, _ *int64) ([]models.Vacancy, int64, error) {
 	return s.list(ctx, params, query)
 }
 

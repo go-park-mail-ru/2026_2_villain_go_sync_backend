@@ -16,6 +16,7 @@ func toProtoVacancy(v models.Vacancy) *vacancyv1.Vacancy {
 	return &vacancyv1.Vacancy{
 		Id:         v.ID,
 		Version:    int32(v.Version),
+		IsFavorite: v.IsFavorite,
 		Title:      v.Title,
 		ApplyUntil: v.ApplyUntil,
 		CreatedAt:  timestamppb.New(v.CreatedAt),

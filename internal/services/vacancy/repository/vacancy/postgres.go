@@ -135,7 +135,10 @@ const vacancyColumns = `
         vh.office_address,
         ` + vacancyCategoriesArray + ` AS categories`
 
-const vacancySelectQuery = `SELECT ` + vacancyColumns + vacancyListFrom
+const vacancySelectQuery = `SELECT ` + vacancyColumns + `, FALSE AS is_favorite` + vacancyListFrom
+
+const vacancyFavoriteExists = `, EXISTS (
+    SELECT 1 FROM favorite_vacancy f WHERE f.vacancy_id = v.vacancy_id AND f.user_id = `
 
 const vacancyListFrom = vacancyFrom + latestVacancyVersion
 
@@ -183,6 +186,7 @@ func scanVacancy(row pgx.Row, extra ...any) (models.Vacancy, error) {
 		&vacancy.Location.City,
 		&vacancy.Location.OfficeAddress,
 		&vacancy.Categories,
+		&vacancy.IsFavorite,
 	}
 	if err := row.Scan(append(destinations, extra...)...); err != nil {
 		return models.Vacancy{}, err
@@ -291,17 +295,18 @@ const catalogPredicates = `
 `
 
 const (
+	catalogSelectQuery   = `SELECT ` + vacancyColumns + vacancyFavoriteExists + `$16) AS is_favorite` + vacancyListFrom
 	catalogCountQuery    = "SELECT COUNT(*)" + vacancyListFrom + catalogPredicates
-	catalogPageAscending = vacancySelectQuery + catalogPredicates + `
+	catalogPageAscending = catalogSelectQuery + catalogPredicates + `
     AND ($13::timestamptz IS NULL OR (v.created_at, v.vacancy_id) > ($13, $14))
     ORDER BY v.created_at ASC, v.vacancy_id ASC LIMIT $15`
-	catalogPageDescending = vacancySelectQuery + catalogPredicates + `
+	catalogPageDescending = catalogSelectQuery + catalogPredicates + `
     AND ($13::timestamptz IS NULL OR (v.created_at, v.vacancy_id) < ($13, $14))
     ORDER BY v.created_at DESC, v.vacancy_id DESC LIMIT $15`
 )
 
 func (r *PostgresRepository) ListVacancies(
-	ctx context.Context, params pagination.Params, search string, filters dto.CatalogFilters,
+	ctx context.Context, params pagination.Params, search string, filters dto.CatalogFilters, viewerID *int64,
 ) ([]models.Vacancy, int64, error) {
 	currency := filters.Currency
 	if currency == "" && (filters.SalaryFrom != nil || filters.SalaryTo != nil) {
@@ -311,7 +316,7 @@ func (r *PostgresRepository) ListVacancies(
 	if params.Descending(false) {
 		pageQuery = catalogPageDescending
 	}
-	return r.listVacancies(ctx, params, catalogCountQuery, pageQuery,
+	return r.listVacancies(ctx, params, catalogCountQuery, pageQuery, []any{viewerID},
 		strings.TrimSpace(search), filters.CategoryIDs, filters.CategoryNames, filters.EmployerID,
 		filters.WorkFormats, filters.EmploymentTypes, filters.WorkSchedules, filters.Experience,
 		filters.Cities, string(currency), filters.SalaryFrom, filters.SalaryTo,
@@ -338,9 +343,9 @@ func scanVacancies(rows pgx.Rows) ([]models.Vacancy, error) {
 	return vacancies, nil
 }
 
-func (r *PostgresRepository) GetByID(ctx context.Context, id int64) (models.Vacancy, error) {
-	const query = vacancySelectQuery + "\nAND v.vacancy_id = $1"
-	row := r.pool.QueryRow(ctx, query, id)
+func (r *PostgresRepository) GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error) {
+	const query = `SELECT ` + vacancyColumns + vacancyFavoriteExists + `$2) AS is_favorite` + vacancyListFrom + "\nAND v.vacancy_id = $1"
+	row := r.pool.QueryRow(ctx, query, id, viewerID)
 
 	vacancy, err := scanVacancy(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -391,17 +396,18 @@ func (r *PostgresRepository) ListByEmployer(ctx context.Context, employerID int6
 	if params.Descending(false) {
 		pageQuery = employerPageDescending
 	}
-	return r.listVacancies(ctx, params, employerCountQuery, pageQuery,
+	return r.listVacancies(ctx, params, employerCountQuery, pageQuery, nil,
 		employerID, strings.TrimSpace(filters.Query), filters.Applications, filters.Deadline,
 	)
 }
 
-func (r *PostgresRepository) listVacancies(ctx context.Context, params pagination.Params, countQuery, pageQuery string, args ...any) ([]models.Vacancy, int64, error) {
+func (r *PostgresRepository) listVacancies(ctx context.Context, params pagination.Params, countQuery, pageQuery string, pageExtras []any, args ...any) ([]models.Vacancy, int64, error) {
 	var cursorTime, cursorID any
 	if params.Cursor != nil {
 		cursorTime, cursorID = params.Cursor.CreatedAt, params.Cursor.ID
 	}
 	pageArgs := append(args, cursorTime, cursorID, params.Limit)
+	pageArgs = append(pageArgs, pageExtras...)
 	var vacancies []models.Vacancy
 	var total int64
 	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {

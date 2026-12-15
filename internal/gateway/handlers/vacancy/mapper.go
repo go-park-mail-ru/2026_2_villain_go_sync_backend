@@ -42,6 +42,21 @@ func newVacancyHTTPResponse(v *pb.Vacancy) dto.VacancyResponse {
 	return response
 }
 
+func newVacancyWithFavorite(v *pb.Vacancy) dto.VacancyWithFavoriteResponse {
+	return dto.VacancyWithFavoriteResponse{
+		VacancyResponse: newVacancyHTTPResponse(v),
+		IsFavorite:      v.GetIsFavorite(),
+	}
+}
+
+func newCatalogPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagination.Response[dto.VacancyWithFavoriteResponse] {
+	result := make([]dto.VacancyWithFavoriteResponse, len(items))
+	for i, item := range items {
+		result[i] = newVacancyWithFavorite(item)
+	}
+	return pagination.Response[dto.VacancyWithFavoriteResponse]{Items: result, Pagination: paginationMetadata(page)}
+}
+
 func newVacancyPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagination.Response[dto.VacancyResponse] {
 	result := pagination.Response[dto.VacancyResponse]{
 		Items: make([]dto.VacancyResponse, 0, len(items)),

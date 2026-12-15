@@ -26,9 +26,8 @@ func TestVacancyUsecase_FavoritesAccess(t *testing.T) {
 			ctx := t.Context()
 			addErr := uc.AddFavorite(ctx, tc.id, tc.role, vacancyID)
 			removeErr := uc.RemoveFavorite(ctx, tc.id, tc.role, vacancyID)
-			_, checkErr := uc.IsFavorite(ctx, tc.id, tc.role, vacancyID)
 			_, listErr := uc.ListFavorites(ctx, tc.id, tc.role, pagination.Params{Limit: 2})
-			for method, err := range map[string]error{"add": addErr, "remove": removeErr, "check": checkErr, "list": listErr} {
+			for method, err := range map[string]error{"add": addErr, "remove": removeErr, "list": listErr} {
 				if !errors.Is(err, apperrors.ErrForbidden) {
 					t.Errorf("%s: got %v, want ErrForbidden", method, err)
 				}
@@ -47,19 +46,11 @@ func TestVacancyUsecase_FavoriteMembership(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	repo.EXPECT().IsFavorite(ctx, userID, vacancyID).Return(true, nil)
-	if exists, err := uc.IsFavorite(ctx, userID, models.RoleSeeker, vacancyID); err != nil || !exists {
-		t.Fatalf("favorite = %t, err = %v", exists, err)
-	}
 	repo.EXPECT().RemoveFavorite(ctx, userID, vacancyID).Return(nil).Times(2)
 	for range 2 {
 		if err := uc.RemoveFavorite(ctx, userID, models.RoleSeeker, vacancyID); err != nil {
 			t.Fatal(err)
 		}
-	}
-	repo.EXPECT().IsFavorite(ctx, userID, vacancyID).Return(false, nil)
-	if exists, err := uc.IsFavorite(ctx, userID, models.RoleSeeker, vacancyID); err != nil || exists {
-		t.Fatalf("favorite = %t, err = %v", exists, err)
 	}
 }
 
@@ -75,13 +66,11 @@ func TestVacancyUsecase_FavoritesRepositoryErrors(t *testing.T) {
 	}
 	repo.EXPECT().AddFavorite(ctx, userID, vacancyID).Return(repoErr)
 	repo.EXPECT().RemoveFavorite(ctx, userID, vacancyID).Return(repoErr)
-	repo.EXPECT().IsFavorite(ctx, userID, vacancyID).Return(false, repoErr)
 	repo.EXPECT().ListFavorites(ctx, userID, pagination.Params{Limit: 3, Sort: pagination.SortNewest}).Return(nil, int64(0), repoErr)
 	addErr := uc.AddFavorite(ctx, userID, models.RoleSeeker, vacancyID)
 	removeErr := uc.RemoveFavorite(ctx, userID, models.RoleSeeker, vacancyID)
-	_, checkErr := uc.IsFavorite(ctx, userID, models.RoleSeeker, vacancyID)
 	_, listErr := uc.ListFavorites(ctx, userID, models.RoleSeeker, params)
-	for method, err := range map[string]error{"add": addErr, "remove": removeErr, "check": checkErr, "list": listErr} {
+	for method, err := range map[string]error{"add": addErr, "remove": removeErr, "list": listErr} {
 		if !errors.Is(err, repoErr) {
 			t.Errorf("%s: got %v, want %v", method, err, repoErr)
 		}
@@ -94,8 +83,7 @@ func TestVacancyUsecase_FavoritesValidation(t *testing.T) {
 	ctx := t.Context()
 	addErr := uc.AddFavorite(ctx, userID, models.RoleSeeker, 0)
 	removeErr := uc.RemoveFavorite(ctx, userID, models.RoleSeeker, -1)
-	_, checkErr := uc.IsFavorite(ctx, userID, models.RoleSeeker, 0)
-	for method, err := range map[string]error{"add": addErr, "remove": removeErr, "check": checkErr} {
+	for method, err := range map[string]error{"add": addErr, "remove": removeErr} {
 		if !errors.Is(err, apperrors.ErrInvalidInput) {
 			t.Errorf("%s: got %v, want ErrInvalidInput", method, err)
 		}

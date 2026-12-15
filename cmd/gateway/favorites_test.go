@@ -68,7 +68,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 			}
 			return &pb.ListFavoritesResponse{
 				Items: []*pb.FavoriteVacancy{{
-					Vacancy: &pb.Vacancy{Id: 4, Title: "Go", CreatedAt: timestamppb.New(stamp.Add(-time.Hour)),
+					Vacancy: &pb.Vacancy{Id: 4, Title: "Go", IsFavorite: true, CreatedAt: timestamppb.New(stamp.Add(-time.Hour)),
 						Company: &pb.Vacancy_Company{LogoUrl: proto.String(logo)}},
 					FavoritedAt: timestamppb.New(stamp),
 				}},
@@ -175,7 +175,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 		t.Fatalf("page: HTTP %d %q, err = %v", rec.Code, rec.Body.String(), err)
 	}
 	item := body.Data.Items[0]
-	if item.ID != 4 || item.Title != "Go" || item.LogoURL == nil || *item.LogoURL != logo ||
+	if !item.IsFavorite || item.ID != 4 || item.Title != "Go" || item.LogoURL == nil || *item.LogoURL != logo ||
 		!item.FavoritedAt.Equal(stamp) || !item.CreatedAt.Equal(stamp.Add(-time.Hour)) {
 		t.Fatalf("unexpected favorite card: %+v", item)
 	}

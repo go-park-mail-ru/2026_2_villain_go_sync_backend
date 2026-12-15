@@ -30,11 +30,6 @@ func TestPostgresRepository_FavoriteMembership(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	pool.ExpectQuery(`SELECT EXISTS \( SELECT 1 FROM favorite_vacancy WHERE user_id = \$1 AND vacancy_id = \$2 \)`).
-		WithArgs(userID, vacancyID).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
-	if exists, err := repo.IsFavorite(t.Context(), userID, vacancyID); err != nil || !exists {
-		t.Fatalf("favorite = %t, err = %v", exists, err)
-	}
 
 	for _, affected := range []int64{1, 0} {
 		pool.ExpectExec(`DELETE FROM favorite_vacancy WHERE user_id = \$1 AND vacancy_id = \$2$`).
@@ -42,11 +37,6 @@ func TestPostgresRepository_FavoriteMembership(t *testing.T) {
 		if err := repo.RemoveFavorite(t.Context(), userID, vacancyID); err != nil {
 			t.Fatal(err)
 		}
-	}
-	pool.ExpectQuery(`SELECT EXISTS.*WHERE user_id = \$1 AND vacancy_id = \$2`).
-		WithArgs(userID, vacancyID).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
-	if exists, err := repo.IsFavorite(t.Context(), userID, vacancyID); err != nil || exists {
-		t.Fatalf("favorite = %t, err = %v", exists, err)
 	}
 	if err := pool.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)
@@ -101,15 +91,15 @@ func TestPostgresRepository_ListFavorites(t *testing.T) {
 				"vacancy_id", "version", "employer_id", "company_name", "title", "description",
 				"salary_from", "salary_to", "currency", "created_at", "logo_key", "responsibilities",
 				"requirements", "updated_at", "changed_at", "apply_until", "offer", "experience_level",
-				"employment_type", "work_format", "work_schedule", "work_hours", "city", "office_address", "categories", "favorited_at",
+				"employment_type", "work_format", "work_schedule", "work_hours", "city", "office_address", "categories", "is_favorite", "favorited_at",
 			}).AddRow(int64(7), 3, int64(11), "Studio", "Current title", "Body",
 				nil, nil, models.CurrencyRUB, stamp.Add(-time.Hour), "", "", "", stamp, stamp,
-				nil, nil, nil, nil, nil, nil, nil, nil, nil, []string{"Go"}, stamp)
+				nil, nil, nil, nil, nil, nil, nil, nil, nil, []string{"Go"}, true, stamp)
 
 			pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 			pool.ExpectQuery(`SELECT COUNT\(\*\).*` + eligibility + `$`).
 				WithArgs(int64(10)).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(2)))
-			pool.ExpectQuery(`SELECT .*AS categories, f.created_at .*\s`+eligibility+
+			pool.ExpectQuery(`SELECT .*AS categories, TRUE AS is_favorite, f.created_at .*\s`+eligibility+
 				` AND \(\$2::timestamptz IS NULL OR \(f.created_at, f.vacancy_id\) < \(\$2, \$3::bigint\)\) ORDER BY f.created_at DESC, f.vacancy_id DESC LIMIT \$4$`).
 				WithArgs(int64(10), cursorTime, cursorID, 2).WillReturnRows(rows).RowsWillBeClosed()
 			pool.ExpectCommit()
@@ -121,7 +111,7 @@ func TestPostgresRepository_ListFavorites(t *testing.T) {
 				t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
 			}
 			item := items[0]
-			if item.Vacancy.ID != 7 || item.Vacancy.Version != 3 || item.Vacancy.Title != "Current title" || !item.FavoritedAt.Equal(stamp) || item.Vacancy.CreatedAt.Equal(stamp) {
+			if !item.Vacancy.IsFavorite || item.Vacancy.ID != 7 || item.Vacancy.Version != 3 || item.Vacancy.Title != "Current title" || !item.FavoritedAt.Equal(stamp) || item.Vacancy.CreatedAt.Equal(stamp) {
 				t.Fatalf("unexpected favorite: %+v", item)
 			}
 			if err := pool.ExpectationsWereMet(); err != nil {

@@ -22,12 +22,11 @@ type VacancyUsecase interface {
 	Update(ctx context.Context, input dto.UpdateVacancyInput) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
 	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error)
-	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error)
-	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
+	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters, viewerID *int64) ([]models.Vacancy, int64, error)
+	GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error)
 	ListCategories(ctx context.Context) ([]models.Category, error)
 	AddFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
 	RemoveFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
-	IsFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) (bool, error)
 	ListFavorites(ctx context.Context, userID int64, role models.Role, params pagination.Params) (pagination.Response[models.FavoriteVacancy], error)
 }
 
@@ -48,7 +47,7 @@ func (h *Handler) GetVacancy(ctx context.Context, req *vacancyv1.GetVacancyReque
 	if req.GetId() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid vacancy id")
 	}
-	vacancy, err := h.usecase.GetByID(ctx, req.GetId())
+	vacancy, err := h.usecase.GetByID(ctx, req.GetId(), seekerViewerID(ctx))
 	if err != nil {
 		return nil, vacancyRPCError(err)
 	}
@@ -78,7 +77,7 @@ func (h *Handler) ListVacancies(ctx context.Context, req *vacancyv1.ListVacancie
 	vacancies, total, err := h.usecase.ListVacancies(
 		ctx,
 		params.WithLookahead(),
-		strings.TrimSpace(req.GetQuery()), filters,
+		strings.TrimSpace(req.GetQuery()), filters, seekerViewerID(ctx),
 	)
 	if err != nil {
 		return nil, vacancyRPCError(err)
@@ -184,6 +183,14 @@ func vacancyRPCError(err error) error {
 	default:
 		return status.Error(codes.Internal, "internal server error")
 	}
+}
+
+func seekerViewerID(ctx context.Context) *int64 {
+	id, role, ok := rpcidentity.FromIncomingContext(ctx)
+	if ok && role.IsSeeker() {
+		return &id
+	}
+	return nil
 }
 
 func vacancyIdentity(ctx context.Context) (int64, models.Role, error) {

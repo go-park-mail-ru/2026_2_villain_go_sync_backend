@@ -25,12 +25,6 @@ const (
 		DELETE FROM favorite_vacancy
 		WHERE user_id = $1 AND vacancy_id = $2`
 
-	isFavoriteQuery = `
-		SELECT EXISTS (
-		    SELECT 1 FROM favorite_vacancy
-		    WHERE user_id = $1 AND vacancy_id = $2
-		)`
-
 	favoritesFrom = vacancyFrom + `
 		JOIN favorite_vacancy AS f ON f.vacancy_id = v.vacancy_id
 	` + latestVacancyVersion + `
@@ -38,7 +32,7 @@ const (
 
 	countFavoritesQuery = `SELECT COUNT(*)` + favoritesFrom
 
-	listFavoritesQuery = `SELECT ` + vacancyColumns + `, f.created_at` + favoritesFrom + `
+	listFavoritesQuery = `SELECT ` + vacancyColumns + `, TRUE AS is_favorite, f.created_at` + favoritesFrom + `
 		AND ($2::timestamptz IS NULL OR (f.created_at, f.vacancy_id) < ($2, $3::bigint))
 		ORDER BY f.created_at DESC, f.vacancy_id DESC
 		LIMIT $4`
@@ -61,14 +55,6 @@ func (r *PostgresRepository) RemoveFavorite(ctx context.Context, userID, vacancy
 		return fmt.Errorf("remove favorite vacancy: %w", err)
 	}
 	return nil
-}
-
-func (r *PostgresRepository) IsFavorite(ctx context.Context, userID, vacancyID int64) (bool, error) {
-	var exists bool
-	if err := r.pool.QueryRow(ctx, isFavoriteQuery, userID, vacancyID).Scan(&exists); err != nil {
-		return false, fmt.Errorf("check favorite vacancy: %w", err)
-	}
-	return exists, nil
 }
 
 func (r *PostgresRepository) ListFavorites(ctx context.Context, userID int64, params pagination.Params) ([]models.FavoriteVacancy, int64, error) {

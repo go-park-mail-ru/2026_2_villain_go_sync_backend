@@ -34,8 +34,13 @@ type VacancyResponse struct {
 	Categories       []string  `json:"categories"`
 }
 
-type FavoriteVacancyResponse struct {
+type VacancyWithFavoriteResponse struct {
 	VacancyResponse
+	IsFavorite bool `json:"is_favorite"`
+}
+
+type FavoriteVacancyResponse struct {
+	VacancyWithFavoriteResponse
 	FavoritedAt time.Time `json:"favorited_at"`
 }
 

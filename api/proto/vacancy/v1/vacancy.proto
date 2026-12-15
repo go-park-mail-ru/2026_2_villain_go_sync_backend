@@ -27,8 +27,6 @@ service VacancyService {
 
   rpc RemoveFavorite(RemoveFavoriteRequest) returns (google.protobuf.Empty);
 
-  rpc IsFavorite(IsFavoriteRequest) returns (IsFavoriteResponse);
-
   rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse);
 }
 
@@ -181,6 +179,7 @@ message Vacancy {
   Salary salary = 12;
   Conditions conditions = 13;
   Location location = 14;
+  bool is_favorite = 15;
 
   message Company {
     int64 employer_id = 1;
@@ -312,14 +311,6 @@ message AddFavoriteRequest {
 
 message RemoveFavoriteRequest {
   int64 vacancy_id = 1;
-}
-
-message IsFavoriteRequest {
-  int64 vacancy_id = 1;
-}
-
-message IsFavoriteResponse {
-  bool is_favorite = 1;
 }
 
 message ListFavoritesRequest {

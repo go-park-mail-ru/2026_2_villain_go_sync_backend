@@ -30,18 +30,6 @@ func (h *Handler) RemoveFavorite(ctx context.Context, req *vacancyv1.RemoveFavor
 	return &emptypb.Empty{}, nil
 }
 
-func (h *Handler) IsFavorite(ctx context.Context, req *vacancyv1.IsFavoriteRequest) (*vacancyv1.IsFavoriteResponse, error) {
-	userID, role, err := vacancyIdentity(ctx)
-	if err != nil {
-		return nil, err
-	}
-	exists, err := h.usecase.IsFavorite(ctx, userID, role, req.GetVacancyId())
-	if err != nil {
-		return nil, vacancyRPCError(err)
-	}
-	return &vacancyv1.IsFavoriteResponse{IsFavorite: exists}, nil
-}
-
 func (h *Handler) ListFavorites(ctx context.Context, req *vacancyv1.ListFavoritesRequest) (*vacancyv1.ListFavoritesResponse, error) {
 	userID, role, err := vacancyIdentity(ctx)
 	if err != nil {

@@ -40,8 +40,8 @@ func (h *Handler) ListFavorites(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		items = append(items, dto.FavoriteVacancyResponse{
-			VacancyResponse: newVacancyHTTPResponse(item.GetVacancy()),
-			FavoritedAt:     timestamp(item.GetFavoritedAt()),
+			VacancyWithFavoriteResponse: newVacancyWithFavorite(item.GetVacancy()),
+			FavoritedAt:                 timestamp(item.GetFavoritedAt()),
 		})
 	}
 	httputil.WriteOK(w, http.StatusOK, pagination.Response[dto.FavoriteVacancyResponse]{

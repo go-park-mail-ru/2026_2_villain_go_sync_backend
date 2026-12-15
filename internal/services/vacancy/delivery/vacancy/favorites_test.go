@@ -58,7 +58,6 @@ func TestFavoritesOverGRPC(t *testing.T) {
 	}
 	add := &pb.AddFavoriteRequest{VacancyId: vacancyID}
 	remove := &pb.RemoveFavoriteRequest{VacancyId: vacancyID}
-	check := &pb.IsFavoriteRequest{VacancyId: vacancyID}
 	list := &pb.ListFavoritesRequest{Limit: proto.Int32(limit)}
 	for _, identity := range []struct {
 		ctx  context.Context
@@ -71,8 +70,6 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		_, err := client.AddFavorite(identity.ctx, add)
 		checkCode(err, identity.code)
 		_, err = client.RemoveFavorite(identity.ctx, remove)
-		checkCode(err, identity.code)
-		_, err = client.IsFavorite(identity.ctx, check)
 		checkCode(err, identity.code)
 		_, err = client.ListFavorites(identity.ctx, list)
 		checkCode(err, identity.code)
@@ -94,11 +91,6 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		if response == nil {
 			t.Fatal("expected Empty response")
 		}
-	}
-	repo.EXPECT().IsFavorite(gomock.Any(), userID, vacancyID).Return(true, nil)
-	exists, err := client.IsFavorite(seeker, check)
-	if err != nil || !exists.GetIsFavorite() {
-		t.Fatalf("IsFavorite = %v, err = %v", exists, err)
 	}
 
 	stamp := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
@@ -134,10 +126,5 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		if response == nil {
 			t.Fatal("expected Empty response")
 		}
-	}
-	repo.EXPECT().IsFavorite(gomock.Any(), userID, vacancyID).Return(false, nil)
-	exists, err = client.IsFavorite(seeker, check)
-	if err != nil || exists.GetIsFavorite() {
-		t.Fatalf("IsFavorite after removal = %v, err = %v", exists, err)
 	}
 }
