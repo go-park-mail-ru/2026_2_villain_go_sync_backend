@@ -56,7 +56,7 @@ GRANT SELECT (user_id, email, password_hash, role, created_at),
       INSERT (email, password_hash, role) ON app_user TO hirenoon_auth;
 GRANT SELECT (user_id) ON employer_profile TO hirenoon_auth;
 
-GRANT SELECT (user_id, role) ON app_user TO hirenoon_vacancy, hirenoon_seeker;
+GRANT SELECT (user_id, role) ON app_user TO hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
 GRANT SELECT (category_id, name) ON category TO hirenoon_vacancy;
 GRANT SELECT (application_id, vacancy_id) ON application TO hirenoon_vacancy;
 GRANT SELECT (application_id, status, changed_at, status_history_id)
@@ -89,13 +89,26 @@ GRANT SELECT (user_id, first_name, last_name, avatar_key) ON seeker_profile TO h
 GRANT SELECT (resume_id, seeker_id, deleted_at, title, description, target_position, city,
     employment_type, work_format, work_schedule, salary_from, portfolio_url, languages)
     ON resume TO hirenoon_application;
-GRANT SELECT ON resume_legacy_content, resume_experience, resume_education, resume_skill,
-    resume_project, resume_category TO hirenoon_application;
+GRANT SELECT (resume_id, experience_text, education_text) ON resume_legacy_content TO hirenoon_application;
+GRANT SELECT (resume_id, position, company_name, position_title, started_on, ended_on, is_current, achievements)
+    ON resume_experience TO hirenoon_application;
+GRANT SELECT (resume_id, position, record_type, institution, completion_year, specialization)
+    ON resume_education TO hirenoon_application;
+GRANT SELECT (resume_id, position, name) ON resume_skill TO hirenoon_application;
+GRANT SELECT (resume_id, position, title, url, description) ON resume_project TO hirenoon_application;
+GRANT SELECT ON resume_category TO hirenoon_application;
 GRANT SELECT (category_id, name) ON category TO hirenoon_application;
 GRANT UPDATE (updated_at) ON vacancy, resume TO hirenoon_application;
-GRANT SELECT, INSERT ON application, application_status_history, application_resume_snapshot TO hirenoon_application;
-GRANT UPDATE (updated_at) ON application TO hirenoon_application;
-GRANT UPDATE (is_sealed) ON application_resume_snapshot TO hirenoon_application;
+GRANT SELECT, INSERT (vacancy_id, vacancy_version, seeker_id, cover_letter), UPDATE (updated_at)
+    ON application TO hirenoon_application;
+GRANT SELECT, INSERT (application_id, status, reason_code, comment, changed_by, changed_at)
+    ON application_status_history TO hirenoon_application;
+GRANT SELECT (application_id, source_resume_id, title, description, legacy_experience_text, legacy_education_text,
+        target_position, city, employment_type, work_format, work_schedule, salary_from, portfolio_url, languages,
+        captured_at, is_sealed),
+    INSERT (application_id, source_resume_id, title, description, legacy_experience_text, legacy_education_text,
+        target_position, city, employment_type, work_format, work_schedule, salary_from, portfolio_url, languages),
+    UPDATE (is_sealed) ON application_resume_snapshot TO hirenoon_application;
 GRANT SELECT, INSERT ON application_snapshot_experience, application_snapshot_education,
     application_snapshot_skill, application_snapshot_project TO hirenoon_application;
 GRANT INSERT ON application_snapshot_category TO hirenoon_application;
