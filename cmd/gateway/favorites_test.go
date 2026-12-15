@@ -28,6 +28,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 	const (
 		collection = "/api/favorites/vacancies"
 		itemPath   = collection + "/7"
+		notePath   = itemPath + "/note"
 		userID     = 42
 		vacancyID  = 7
 		logo       = "/api/employers/9/logo"
@@ -49,6 +50,8 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 			t.Errorf("unexpected RPC identity: %d, %s, %t", id, role, ok)
 		}
 		switch request := req.(type) {
+		case *pb.UpsertNoteRequest, *pb.DeleteNoteRequest:
+			return &emptypb.Empty{}, nil
 		case *pb.AddFavoriteRequest:
 			if request.GetVacancyId() == 404 {
 				return nil, status.Error(codes.NotFound, "vacancy not found")
@@ -63,6 +66,9 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 			}
 			return &emptypb.Empty{}, nil
 		case *pb.ListFavoritesRequest:
+			if request.GetLimit() == 2 {
+				return &pb.ListFavoritesResponse{Items: []*pb.FavoriteVacancy{{Vacancy: &pb.Vacancy{Id: vacancyID}, FavoritedAt: timestamppb.New(stamp), Note: proto.String("текст")}}, Pagination: &pb.Pagination{Limit: request.GetLimit(), Total: 1}}, nil
+			}
 			if request.Cursor == nil {
 				return &pb.ListFavoritesResponse{Pagination: &pb.Pagination{Limit: request.GetLimit()}}, nil
 			}
@@ -88,7 +94,11 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := func(method, path, access string, csrf bool) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, nil)
+		payload := ""
+		if method == http.MethodPut && path == notePath {
+			payload = `{"body":"текст"}`
+		}
+		req := httptest.NewRequest(method, path, strings.NewReader(payload))
 		req.Header.Set(rpcidentity.UserIDKey, "999")
 		req.Header.Set(rpcidentity.RoleKey, string(models.RoleEmployer))
 		if access != "" {
@@ -105,6 +115,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 
 	for _, route := range []struct{ method, path string }{
 		{http.MethodGet, collection},
+		{http.MethodPut, notePath}, {http.MethodDelete, notePath},
 		{http.MethodPut, itemPath}, {http.MethodDelete, itemPath},
 	} {
 		for _, identity := range []struct {
@@ -118,6 +129,9 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 	}
 
 	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		if got := request(method, notePath, seeker, false).Code; got != http.StatusForbidden {
+			t.Fatalf("note without CSRF: %d", got)
+		}
 		if got := request(method, itemPath, seeker, false).Code; got != http.StatusForbidden {
 			t.Fatalf("%s without CSRF: got %d", method, got)
 		}
@@ -142,6 +156,8 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 		rpc          proto.Message
 		body         string
 	}{
+		{http.MethodPut, notePath, http.StatusNoContent, &pb.UpsertNoteRequest{VacancyId: vacancyID, Body: "текст"}, ""},
+		{http.MethodDelete, notePath, http.StatusNoContent, &pb.DeleteNoteRequest{VacancyId: vacancyID}, ""},
 		{http.MethodPut, itemPath + "?user_id=999", http.StatusNoContent, &pb.AddFavoriteRequest{VacancyId: vacancyID}, ""},
 		{http.MethodPut, itemPath, http.StatusNoContent, &pb.AddFavoriteRequest{VacancyId: vacancyID}, ""},
 		{http.MethodDelete, itemPath, http.StatusNoContent, &pb.RemoveFavoriteRequest{VacancyId: vacancyID}, ""},
@@ -150,6 +166,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 		{http.MethodDelete, collection + "/503", http.StatusServiceUnavailable, &pb.RemoveFavoriteRequest{VacancyId: 503}, ""},
 		{http.MethodDelete, collection + "/504", http.StatusGatewayTimeout, &pb.RemoveFavoriteRequest{VacancyId: 504}, ""},
 		{http.MethodGet, collection + "?limit=1", http.StatusOK, &pb.ListFavoritesRequest{Limit: proto.Int32(1)}, `"items":[]`},
+		{http.MethodGet, collection + "?limit=2", http.StatusOK, &pb.ListFavoritesRequest{Limit: proto.Int32(2)}, `"note":"текст"`},
 	} {
 		rec := request(tc.method, tc.path, seeker, true)
 		if rec.Code != tc.want || !strings.Contains(rec.Body.String(), tc.body) ||
@@ -175,7 +192,7 @@ func TestGatewayFavoriteVacancies(t *testing.T) {
 		t.Fatalf("page: HTTP %d %q, err = %v", rec.Code, rec.Body.String(), err)
 	}
 	item := body.Data.Items[0]
-	if !item.IsFavorite || item.ID != 4 || item.Title != "Go" || item.LogoURL == nil || *item.LogoURL != logo ||
+	if !strings.Contains(rec.Body.String(), `"note":null`) || !item.IsFavorite || item.ID != 4 || item.Title != "Go" || item.LogoURL == nil || *item.LogoURL != logo ||
 		!item.FavoritedAt.Equal(stamp) || !item.CreatedAt.Equal(stamp.Add(-time.Hour)) {
 		t.Fatalf("unexpected favorite card: %+v", item)
 	}

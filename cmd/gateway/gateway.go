@@ -101,6 +101,8 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		ListFavoriteVacancies: http.HandlerFunc(vacancyHTTP.ListFavorites),
 		AddFavoriteVacancy:    http.HandlerFunc(vacancyHTTP.AddFavorite),
 		RemoveFavoriteVacancy: http.HandlerFunc(vacancyHTTP.RemoveFavorite),
+		UpsertVacancyNote:     http.HandlerFunc(vacancyHTTP.UpsertNote),
+		DeleteVacancyNote:     http.HandlerFunc(vacancyHTTP.DeleteNote),
 
 		CreateResume: http.HandlerFunc(resumeHTTP.Create),
 		UpdateResume: http.HandlerFunc(resumeHTTP.Update),

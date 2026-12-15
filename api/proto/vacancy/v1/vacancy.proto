@@ -28,6 +28,8 @@ service VacancyService {
   rpc RemoveFavorite(RemoveFavoriteRequest) returns (google.protobuf.Empty);
 
   rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse);
+  rpc UpsertNote(UpsertNoteRequest) returns (google.protobuf.Empty);
+  rpc DeleteNote(DeleteNoteRequest) returns (google.protobuf.Empty);
 }
 
 service CompanyService {
@@ -313,6 +315,15 @@ message RemoveFavoriteRequest {
   int64 vacancy_id = 1;
 }
 
+message UpsertNoteRequest {
+  int64 vacancy_id = 1;
+  string body = 2;
+}
+
+message DeleteNoteRequest {
+  int64 vacancy_id = 1;
+}
+
 message ListFavoritesRequest {
   optional int32 limit = 1;
   optional string cursor = 2;
@@ -321,6 +332,7 @@ message ListFavoritesRequest {
 message FavoriteVacancy {
   Vacancy vacancy = 1;
   google.protobuf.Timestamp favorited_at = 2;
+  optional string note = 3;
 }
 
 message ListFavoritesResponse {

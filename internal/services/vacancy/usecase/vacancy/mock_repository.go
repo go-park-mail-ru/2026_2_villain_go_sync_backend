@@ -86,6 +86,20 @@ func (mr *MockVacancyRepositoryMockRecorder) Delete(ctx, vacancyID, employerID a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockVacancyRepository)(nil).Delete), ctx, vacancyID, employerID)
 }
 
+// DeleteNote mocks base method.
+func (m *MockVacancyRepository) DeleteNote(ctx context.Context, userID, vacancyID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteNote", ctx, userID, vacancyID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteNote indicates an expected call of DeleteNote.
+func (mr *MockVacancyRepositoryMockRecorder) DeleteNote(ctx, userID, vacancyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockVacancyRepository)(nil).DeleteNote), ctx, userID, vacancyID)
+}
+
 // GetByID mocks base method.
 func (m *MockVacancyRepository) GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error) {
 	m.ctrl.T.Helper()
@@ -191,6 +205,20 @@ func (m *MockVacancyRepository) Update(ctx context.Context, arg1 models.Vacancy,
 func (mr *MockVacancyRepositoryMockRecorder) Update(ctx, arg1, categoryIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockVacancyRepository)(nil).Update), ctx, arg1, categoryIDs)
+}
+
+// UpsertNote mocks base method.
+func (m *MockVacancyRepository) UpsertNote(ctx context.Context, userID, vacancyID int64, body string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpsertNote", ctx, userID, vacancyID, body)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpsertNote indicates an expected call of UpsertNote.
+func (mr *MockVacancyRepositoryMockRecorder) UpsertNote(ctx, userID, vacancyID, body any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertNote", reflect.TypeOf((*MockVacancyRepository)(nil).UpsertNote), ctx, userID, vacancyID, body)
 }
 
 // MockUserRepository is a mock of UserRepository interface.

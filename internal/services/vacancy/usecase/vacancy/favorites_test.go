@@ -2,6 +2,7 @@ package vacancy_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,7 +28,9 @@ func TestVacancyUsecase_FavoritesAccess(t *testing.T) {
 			addErr := uc.AddFavorite(ctx, tc.id, tc.role, vacancyID)
 			removeErr := uc.RemoveFavorite(ctx, tc.id, tc.role, vacancyID)
 			_, listErr := uc.ListFavorites(ctx, tc.id, tc.role, pagination.Params{Limit: 2})
-			for method, err := range map[string]error{"add": addErr, "remove": removeErr, "list": listErr} {
+			upsertErr := uc.UpsertNote(ctx, tc.id, tc.role, vacancyID, "test")
+			deleteErr := uc.DeleteNote(ctx, tc.id, tc.role, vacancyID)
+			for method, err := range map[string]error{"add": addErr, "remove": removeErr, "list": listErr, "upsert note": upsertErr, "delete note": deleteErr} {
 				if !errors.Is(err, apperrors.ErrForbidden) {
 					t.Errorf("%s: got %v, want ErrForbidden", method, err)
 				}
@@ -146,5 +149,26 @@ func TestVacancyUsecase_ListFavoritesEmpty(t *testing.T) {
 	page, err := uc.ListFavorites(ctx, userID, models.RoleSeeker, pagination.Params{Limit: 2})
 	if err != nil || page.Items == nil || len(page.Items) != 0 || page.Pagination.Total != 0 || page.Pagination.NextCursor != nil {
 		t.Fatalf("page = %+v, err = %v", page, err)
+	}
+}
+
+func TestVacancyUsecase_Notes(t *testing.T) {
+	const userID, vacancyID int64 = 10, 7
+	const limit = 1000
+	uc, repo, _ := setupUsecase(t)
+	ctx := t.Context()
+	body := strings.Repeat("я", limit)
+	for _, invalid := range []string{"", " \t\n\u2003", body + "я"} {
+		if err := uc.UpsertNote(ctx, userID, models.RoleSeeker, vacancyID, invalid); !errors.Is(err, apperrors.ErrInvalidInput) {
+			t.Fatalf("invalid note: %v", err)
+		}
+	}
+	repo.EXPECT().UpsertNote(ctx, userID, vacancyID, body).Return(nil)
+	repo.EXPECT().DeleteNote(ctx, userID, vacancyID).Return(nil)
+	if err := uc.UpsertNote(ctx, userID, models.RoleSeeker, vacancyID, body); err != nil {
+		t.Fatalf("upsert note: %v", err)
+	}
+	if err := uc.DeleteNote(ctx, userID, models.RoleSeeker, vacancyID); err != nil {
+		t.Fatal(err)
 	}
 }

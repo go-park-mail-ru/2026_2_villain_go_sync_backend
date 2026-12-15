@@ -2034,6 +2034,102 @@ func (x *RemoveFavoriteRequest) GetVacancyId() int64 {
 	return 0
 }
 
+type UpsertNoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId     int64                  `protobuf:"varint,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	Body          string                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertNoteRequest) Reset() {
+	*x = UpsertNoteRequest{}
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertNoteRequest) ProtoMessage() {}
+
+func (x *UpsertNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertNoteRequest.ProtoReflect.Descriptor instead.
+func (*UpsertNoteRequest) Descriptor() ([]byte, []int) {
+	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *UpsertNoteRequest) GetVacancyId() int64 {
+	if x != nil {
+		return x.VacancyId
+	}
+	return 0
+}
+
+func (x *UpsertNoteRequest) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+type DeleteNoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId     int64                  `protobuf:"varint,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteNoteRequest) Reset() {
+	*x = DeleteNoteRequest{}
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNoteRequest) ProtoMessage() {}
+
+func (x *DeleteNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNoteRequest.ProtoReflect.Descriptor instead.
+func (*DeleteNoteRequest) Descriptor() ([]byte, []int) {
+	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *DeleteNoteRequest) GetVacancyId() int64 {
+	if x != nil {
+		return x.VacancyId
+	}
+	return 0
+}
+
 type ListFavoritesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
@@ -2044,7 +2140,7 @@ type ListFavoritesRequest struct {
 
 func (x *ListFavoritesRequest) Reset() {
 	*x = ListFavoritesRequest{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[29]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2056,7 +2152,7 @@ func (x *ListFavoritesRequest) String() string {
 func (*ListFavoritesRequest) ProtoMessage() {}
 
 func (x *ListFavoritesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[29]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2069,7 +2165,7 @@ func (x *ListFavoritesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFavoritesRequest.ProtoReflect.Descriptor instead.
 func (*ListFavoritesRequest) Descriptor() ([]byte, []int) {
-	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{29}
+	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListFavoritesRequest) GetLimit() int32 {
@@ -2090,13 +2186,14 @@ type FavoriteVacancy struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Vacancy       *Vacancy               `protobuf:"bytes,1,opt,name=vacancy,proto3" json:"vacancy,omitempty"`
 	FavoritedAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=favorited_at,json=favoritedAt,proto3" json:"favorited_at,omitempty"`
+	Note          *string                `protobuf:"bytes,3,opt,name=note,proto3,oneof" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FavoriteVacancy) Reset() {
 	*x = FavoriteVacancy{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[30]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2108,7 +2205,7 @@ func (x *FavoriteVacancy) String() string {
 func (*FavoriteVacancy) ProtoMessage() {}
 
 func (x *FavoriteVacancy) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[30]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2121,7 +2218,7 @@ func (x *FavoriteVacancy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FavoriteVacancy.ProtoReflect.Descriptor instead.
 func (*FavoriteVacancy) Descriptor() ([]byte, []int) {
-	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{30}
+	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *FavoriteVacancy) GetVacancy() *Vacancy {
@@ -2138,6 +2235,13 @@ func (x *FavoriteVacancy) GetFavoritedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *FavoriteVacancy) GetNote() string {
+	if x != nil && x.Note != nil {
+		return *x.Note
+	}
+	return ""
+}
+
 type ListFavoritesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*FavoriteVacancy     `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -2148,7 +2252,7 @@ type ListFavoritesResponse struct {
 
 func (x *ListFavoritesResponse) Reset() {
 	*x = ListFavoritesResponse{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[31]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2160,7 +2264,7 @@ func (x *ListFavoritesResponse) String() string {
 func (*ListFavoritesResponse) ProtoMessage() {}
 
 func (x *ListFavoritesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[31]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2173,7 +2277,7 @@ func (x *ListFavoritesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFavoritesResponse.ProtoReflect.Descriptor instead.
 func (*ListFavoritesResponse) Descriptor() ([]byte, []int) {
-	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{31}
+	return file_vacancy_v1_vacancy_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListFavoritesResponse) GetItems() []*FavoriteVacancy {
@@ -2201,7 +2305,7 @@ type Vacancy_Company struct {
 
 func (x *Vacancy_Company) Reset() {
 	*x = Vacancy_Company{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[32]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2213,7 +2317,7 @@ func (x *Vacancy_Company) String() string {
 func (*Vacancy_Company) ProtoMessage() {}
 
 func (x *Vacancy_Company) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[32]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2260,7 +2364,7 @@ type Vacancy_Content struct {
 
 func (x *Vacancy_Content) Reset() {
 	*x = Vacancy_Content{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[33]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2272,7 +2376,7 @@ func (x *Vacancy_Content) String() string {
 func (*Vacancy_Content) ProtoMessage() {}
 
 func (x *Vacancy_Content) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[33]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2312,7 +2416,7 @@ type Vacancy_Requirements struct {
 
 func (x *Vacancy_Requirements) Reset() {
 	*x = Vacancy_Requirements{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[34]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2324,7 +2428,7 @@ func (x *Vacancy_Requirements) String() string {
 func (*Vacancy_Requirements) ProtoMessage() {}
 
 func (x *Vacancy_Requirements) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[34]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2365,7 +2469,7 @@ type Vacancy_Salary struct {
 
 func (x *Vacancy_Salary) Reset() {
 	*x = Vacancy_Salary{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[35]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2377,7 +2481,7 @@ func (x *Vacancy_Salary) String() string {
 func (*Vacancy_Salary) ProtoMessage() {}
 
 func (x *Vacancy_Salary) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[35]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2427,7 +2531,7 @@ type Vacancy_Conditions struct {
 
 func (x *Vacancy_Conditions) Reset() {
 	*x = Vacancy_Conditions{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[36]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2439,7 +2543,7 @@ func (x *Vacancy_Conditions) String() string {
 func (*Vacancy_Conditions) ProtoMessage() {}
 
 func (x *Vacancy_Conditions) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[36]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2500,7 +2604,7 @@ type Vacancy_Location struct {
 
 func (x *Vacancy_Location) Reset() {
 	*x = Vacancy_Location{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[37]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2512,7 +2616,7 @@ func (x *Vacancy_Location) String() string {
 func (*Vacancy_Location) ProtoMessage() {}
 
 func (x *Vacancy_Location) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[37]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2554,7 +2658,7 @@ type CompanyProfile_Profile struct {
 
 func (x *CompanyProfile_Profile) Reset() {
 	*x = CompanyProfile_Profile{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[38]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2566,7 +2670,7 @@ func (x *CompanyProfile_Profile) String() string {
 func (*CompanyProfile_Profile) ProtoMessage() {}
 
 func (x *CompanyProfile_Profile) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[38]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2623,7 +2727,7 @@ type CompanyProfile_Company struct {
 
 func (x *CompanyProfile_Company) Reset() {
 	*x = CompanyProfile_Company{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[39]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2635,7 +2739,7 @@ func (x *CompanyProfile_Company) String() string {
 func (*CompanyProfile_Company) ProtoMessage() {}
 
 func (x *CompanyProfile_Company) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[39]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2696,7 +2800,7 @@ type CompanyProfile_Contacts struct {
 
 func (x *CompanyProfile_Contacts) Reset() {
 	*x = CompanyProfile_Contacts{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[40]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2708,7 +2812,7 @@ func (x *CompanyProfile_Contacts) String() string {
 func (*CompanyProfile_Contacts) ProtoMessage() {}
 
 func (x *CompanyProfile_Contacts) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[40]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2748,7 +2852,7 @@ type CompanyProfile_Location struct {
 
 func (x *CompanyProfile_Location) Reset() {
 	*x = CompanyProfile_Location{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[41]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2760,7 +2864,7 @@ func (x *CompanyProfile_Location) String() string {
 func (*CompanyProfile_Location) ProtoMessage() {}
 
 func (x *CompanyProfile_Location) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[41]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2800,7 +2904,7 @@ type CompanyProfile_Details struct {
 
 func (x *CompanyProfile_Details) Reset() {
 	*x = CompanyProfile_Details{}
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[42]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2812,7 +2916,7 @@ func (x *CompanyProfile_Details) String() string {
 func (*CompanyProfile_Details) ProtoMessage() {}
 
 func (x *CompanyProfile_Details) ProtoReflect() protoreflect.Message {
-	mi := &file_vacancy_v1_vacancy_proto_msgTypes[42]
+	mi := &file_vacancy_v1_vacancy_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3148,20 +3252,29 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\"6\n" +
 	"\x15RemoveFavoriteRequest\x12\x1d\n" +
 	"\n" +
+	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\"F\n" +
+	"\x11UpsertNoteRequest\x12\x1d\n" +
+	"\n" +
+	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\x12\x12\n" +
+	"\x04body\x18\x02 \x01(\tR\x04body\"2\n" +
+	"\x11DeleteNoteRequest\x12\x1d\n" +
+	"\n" +
 	"vacancy_id\x18\x01 \x01(\x03R\tvacancyId\"c\n" +
 	"\x14ListFavoritesRequest\x12\x19\n" +
 	"\x05limit\x18\x01 \x01(\x05H\x00R\x05limit\x88\x01\x01\x12\x1b\n" +
 	"\x06cursor\x18\x02 \x01(\tH\x01R\x06cursor\x88\x01\x01B\b\n" +
 	"\x06_limitB\t\n" +
-	"\a_cursor\"\x7f\n" +
+	"\a_cursor\"\xa1\x01\n" +
 	"\x0fFavoriteVacancy\x12-\n" +
 	"\avacancy\x18\x01 \x01(\v2\x13.vacancy.v1.VacancyR\avacancy\x12=\n" +
-	"\ffavorited_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vfavoritedAt\"\x82\x01\n" +
+	"\ffavorited_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vfavoritedAt\x12\x17\n" +
+	"\x04note\x18\x03 \x01(\tH\x00R\x04note\x88\x01\x01B\a\n" +
+	"\x05_note\"\x82\x01\n" +
 	"\x15ListFavoritesResponse\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.vacancy.v1.FavoriteVacancyR\x05items\x126\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x16.vacancy.v1.PaginationR\n" +
-	"pagination2\xd0\x06\n" +
+	"pagination2\xda\a\n" +
 	"\x0eVacancyService\x12T\n" +
 	"\rCreateVacancy\x12 .vacancy.v1.CreateVacancyRequest\x1a!.vacancy.v1.CreateVacancyResponse\x12T\n" +
 	"\rUpdateVacancy\x12 .vacancy.v1.UpdateVacancyRequest\x1a!.vacancy.v1.UpdateVacancyResponse\x12K\n" +
@@ -3173,7 +3286,11 @@ const file_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x0eListCategories\x12\x16.google.protobuf.Empty\x1a\".vacancy.v1.ListCategoriesResponse\x12E\n" +
 	"\vAddFavorite\x12\x1e.vacancy.v1.AddFavoriteRequest\x1a\x16.google.protobuf.Empty\x12K\n" +
 	"\x0eRemoveFavorite\x12!.vacancy.v1.RemoveFavoriteRequest\x1a\x16.google.protobuf.Empty\x12T\n" +
-	"\rListFavorites\x12 .vacancy.v1.ListFavoritesRequest\x1a!.vacancy.v1.ListFavoritesResponse2\xce\x03\n" +
+	"\rListFavorites\x12 .vacancy.v1.ListFavoritesRequest\x1a!.vacancy.v1.ListFavoritesResponse\x12C\n" +
+	"\n" +
+	"UpsertNote\x12\x1d.vacancy.v1.UpsertNoteRequest\x1a\x16.google.protobuf.Empty\x12C\n" +
+	"\n" +
+	"DeleteNote\x12\x1d.vacancy.v1.DeleteNoteRequest\x1a\x16.google.protobuf.Empty2\xce\x03\n" +
 	"\x0eCompanyService\x12`\n" +
 	"\x11GetCompanyProfile\x12$.vacancy.v1.GetCompanyProfileRequest\x1a%.vacancy.v1.GetCompanyProfileResponse\x12i\n" +
 	"\x14UpdateCompanyProfile\x12'.vacancy.v1.UpdateCompanyProfileRequest\x1a(.vacancy.v1.UpdateCompanyProfileResponse\x12Q\n" +
@@ -3193,7 +3310,7 @@ func file_vacancy_v1_vacancy_proto_rawDescGZIP() []byte {
 	return file_vacancy_v1_vacancy_proto_rawDescData
 }
 
-var file_vacancy_v1_vacancy_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_vacancy_v1_vacancy_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_vacancy_v1_vacancy_proto_goTypes = []any{
 	(*GetVacancyRequest)(nil),             // 0: vacancy.v1.GetVacancyRequest
 	(*DeleteVacancyRequest)(nil),          // 1: vacancy.v1.DeleteVacancyRequest
@@ -3224,30 +3341,32 @@ var file_vacancy_v1_vacancy_proto_goTypes = []any{
 	(*GetCompanyLogoResponse)(nil),        // 26: vacancy.v1.GetCompanyLogoResponse
 	(*AddFavoriteRequest)(nil),            // 27: vacancy.v1.AddFavoriteRequest
 	(*RemoveFavoriteRequest)(nil),         // 28: vacancy.v1.RemoveFavoriteRequest
-	(*ListFavoritesRequest)(nil),          // 29: vacancy.v1.ListFavoritesRequest
-	(*FavoriteVacancy)(nil),               // 30: vacancy.v1.FavoriteVacancy
-	(*ListFavoritesResponse)(nil),         // 31: vacancy.v1.ListFavoritesResponse
-	(*Vacancy_Company)(nil),               // 32: vacancy.v1.Vacancy.Company
-	(*Vacancy_Content)(nil),               // 33: vacancy.v1.Vacancy.Content
-	(*Vacancy_Requirements)(nil),          // 34: vacancy.v1.Vacancy.Requirements
-	(*Vacancy_Salary)(nil),                // 35: vacancy.v1.Vacancy.Salary
-	(*Vacancy_Conditions)(nil),            // 36: vacancy.v1.Vacancy.Conditions
-	(*Vacancy_Location)(nil),              // 37: vacancy.v1.Vacancy.Location
-	(*CompanyProfile_Profile)(nil),        // 38: vacancy.v1.CompanyProfile.Profile
-	(*CompanyProfile_Company)(nil),        // 39: vacancy.v1.CompanyProfile.Company
-	(*CompanyProfile_Contacts)(nil),       // 40: vacancy.v1.CompanyProfile.Contacts
-	(*CompanyProfile_Location)(nil),       // 41: vacancy.v1.CompanyProfile.Location
-	(*CompanyProfile_Details)(nil),        // 42: vacancy.v1.CompanyProfile.Details
-	(structpb.NullValue)(0),               // 43: google.protobuf.NullValue
-	(*timestamppb.Timestamp)(nil),         // 44: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                 // 45: google.protobuf.Empty
+	(*UpsertNoteRequest)(nil),             // 29: vacancy.v1.UpsertNoteRequest
+	(*DeleteNoteRequest)(nil),             // 30: vacancy.v1.DeleteNoteRequest
+	(*ListFavoritesRequest)(nil),          // 31: vacancy.v1.ListFavoritesRequest
+	(*FavoriteVacancy)(nil),               // 32: vacancy.v1.FavoriteVacancy
+	(*ListFavoritesResponse)(nil),         // 33: vacancy.v1.ListFavoritesResponse
+	(*Vacancy_Company)(nil),               // 34: vacancy.v1.Vacancy.Company
+	(*Vacancy_Content)(nil),               // 35: vacancy.v1.Vacancy.Content
+	(*Vacancy_Requirements)(nil),          // 36: vacancy.v1.Vacancy.Requirements
+	(*Vacancy_Salary)(nil),                // 37: vacancy.v1.Vacancy.Salary
+	(*Vacancy_Conditions)(nil),            // 38: vacancy.v1.Vacancy.Conditions
+	(*Vacancy_Location)(nil),              // 39: vacancy.v1.Vacancy.Location
+	(*CompanyProfile_Profile)(nil),        // 40: vacancy.v1.CompanyProfile.Profile
+	(*CompanyProfile_Company)(nil),        // 41: vacancy.v1.CompanyProfile.Company
+	(*CompanyProfile_Contacts)(nil),       // 42: vacancy.v1.CompanyProfile.Contacts
+	(*CompanyProfile_Location)(nil),       // 43: vacancy.v1.CompanyProfile.Location
+	(*CompanyProfile_Details)(nil),        // 44: vacancy.v1.CompanyProfile.Details
+	(structpb.NullValue)(0),               // 45: google.protobuf.NullValue
+	(*timestamppb.Timestamp)(nil),         // 46: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                 // 47: google.protobuf.Empty
 }
 var file_vacancy_v1_vacancy_proto_depIdxs = []int32{
 	16, // 0: vacancy.v1.CreateVacancyResponse.vacancy:type_name -> vacancy.v1.Vacancy
 	5,  // 1: vacancy.v1.UpdateVacancyRequest.salary_from:type_name -> vacancy.v1.SalaryUpdate
 	5,  // 2: vacancy.v1.UpdateVacancyRequest.salary_to:type_name -> vacancy.v1.SalaryUpdate
 	6,  // 3: vacancy.v1.UpdateVacancyRequest.category_ids:type_name -> vacancy.v1.CategoryIDs
-	43, // 4: vacancy.v1.SalaryUpdate.clear:type_name -> google.protobuf.NullValue
+	45, // 4: vacancy.v1.SalaryUpdate.clear:type_name -> google.protobuf.NullValue
 	16, // 5: vacancy.v1.UpdateVacancyResponse.vacancy:type_name -> vacancy.v1.Vacancy
 	16, // 6: vacancy.v1.GetVacancyResponse.vacancy:type_name -> vacancy.v1.Vacancy
 	16, // 7: vacancy.v1.ListVacanciesResponse.items:type_name -> vacancy.v1.Vacancy
@@ -3255,30 +3374,30 @@ var file_vacancy_v1_vacancy_proto_depIdxs = []int32{
 	16, // 9: vacancy.v1.ListEmployerVacanciesResponse.items:type_name -> vacancy.v1.Vacancy
 	13, // 10: vacancy.v1.ListEmployerVacanciesResponse.pagination:type_name -> vacancy.v1.Pagination
 	15, // 11: vacancy.v1.ListCategoriesResponse.categories:type_name -> vacancy.v1.Category
-	44, // 12: vacancy.v1.Vacancy.created_at:type_name -> google.protobuf.Timestamp
-	44, // 13: vacancy.v1.Vacancy.updated_at:type_name -> google.protobuf.Timestamp
-	44, // 14: vacancy.v1.Vacancy.changed_at:type_name -> google.protobuf.Timestamp
-	32, // 15: vacancy.v1.Vacancy.company:type_name -> vacancy.v1.Vacancy.Company
-	33, // 16: vacancy.v1.Vacancy.content:type_name -> vacancy.v1.Vacancy.Content
-	34, // 17: vacancy.v1.Vacancy.requirements:type_name -> vacancy.v1.Vacancy.Requirements
-	35, // 18: vacancy.v1.Vacancy.salary:type_name -> vacancy.v1.Vacancy.Salary
-	36, // 19: vacancy.v1.Vacancy.conditions:type_name -> vacancy.v1.Vacancy.Conditions
-	37, // 20: vacancy.v1.Vacancy.location:type_name -> vacancy.v1.Vacancy.Location
+	46, // 12: vacancy.v1.Vacancy.created_at:type_name -> google.protobuf.Timestamp
+	46, // 13: vacancy.v1.Vacancy.updated_at:type_name -> google.protobuf.Timestamp
+	46, // 14: vacancy.v1.Vacancy.changed_at:type_name -> google.protobuf.Timestamp
+	34, // 15: vacancy.v1.Vacancy.company:type_name -> vacancy.v1.Vacancy.Company
+	35, // 16: vacancy.v1.Vacancy.content:type_name -> vacancy.v1.Vacancy.Content
+	36, // 17: vacancy.v1.Vacancy.requirements:type_name -> vacancy.v1.Vacancy.Requirements
+	37, // 18: vacancy.v1.Vacancy.salary:type_name -> vacancy.v1.Vacancy.Salary
+	38, // 19: vacancy.v1.Vacancy.conditions:type_name -> vacancy.v1.Vacancy.Conditions
+	39, // 20: vacancy.v1.Vacancy.location:type_name -> vacancy.v1.Vacancy.Location
 	21, // 21: vacancy.v1.GetCompanyProfileResponse.profile:type_name -> vacancy.v1.CompanyProfile
 	22, // 22: vacancy.v1.UpdateCompanyProfileRequest.technologies:type_name -> vacancy.v1.Technology
 	23, // 23: vacancy.v1.UpdateCompanyProfileRequest.culture:type_name -> vacancy.v1.CultureItem
 	21, // 24: vacancy.v1.UpdateCompanyProfileResponse.profile:type_name -> vacancy.v1.CompanyProfile
-	38, // 25: vacancy.v1.CompanyProfile.profile:type_name -> vacancy.v1.CompanyProfile.Profile
-	39, // 26: vacancy.v1.CompanyProfile.company:type_name -> vacancy.v1.CompanyProfile.Company
-	40, // 27: vacancy.v1.CompanyProfile.contacts:type_name -> vacancy.v1.CompanyProfile.Contacts
-	41, // 28: vacancy.v1.CompanyProfile.location:type_name -> vacancy.v1.CompanyProfile.Location
-	42, // 29: vacancy.v1.CompanyProfile.details:type_name -> vacancy.v1.CompanyProfile.Details
+	40, // 25: vacancy.v1.CompanyProfile.profile:type_name -> vacancy.v1.CompanyProfile.Profile
+	41, // 26: vacancy.v1.CompanyProfile.company:type_name -> vacancy.v1.CompanyProfile.Company
+	42, // 27: vacancy.v1.CompanyProfile.contacts:type_name -> vacancy.v1.CompanyProfile.Contacts
+	43, // 28: vacancy.v1.CompanyProfile.location:type_name -> vacancy.v1.CompanyProfile.Location
+	44, // 29: vacancy.v1.CompanyProfile.details:type_name -> vacancy.v1.CompanyProfile.Details
 	16, // 30: vacancy.v1.FavoriteVacancy.vacancy:type_name -> vacancy.v1.Vacancy
-	44, // 31: vacancy.v1.FavoriteVacancy.favorited_at:type_name -> google.protobuf.Timestamp
-	30, // 32: vacancy.v1.ListFavoritesResponse.items:type_name -> vacancy.v1.FavoriteVacancy
+	46, // 31: vacancy.v1.FavoriteVacancy.favorited_at:type_name -> google.protobuf.Timestamp
+	32, // 32: vacancy.v1.ListFavoritesResponse.items:type_name -> vacancy.v1.FavoriteVacancy
 	13, // 33: vacancy.v1.ListFavoritesResponse.pagination:type_name -> vacancy.v1.Pagination
-	44, // 34: vacancy.v1.CompanyProfile.Profile.created_at:type_name -> google.protobuf.Timestamp
-	44, // 35: vacancy.v1.CompanyProfile.Profile.updated_at:type_name -> google.protobuf.Timestamp
+	46, // 34: vacancy.v1.CompanyProfile.Profile.created_at:type_name -> google.protobuf.Timestamp
+	46, // 35: vacancy.v1.CompanyProfile.Profile.updated_at:type_name -> google.protobuf.Timestamp
 	22, // 36: vacancy.v1.CompanyProfile.Details.technologies:type_name -> vacancy.v1.Technology
 	23, // 37: vacancy.v1.CompanyProfile.Details.culture:type_name -> vacancy.v1.CultureItem
 	2,  // 38: vacancy.v1.VacancyService.CreateVacancy:input_type -> vacancy.v1.CreateVacancyRequest
@@ -3287,32 +3406,36 @@ var file_vacancy_v1_vacancy_proto_depIdxs = []int32{
 	1,  // 41: vacancy.v1.VacancyService.DeleteVacancy:input_type -> vacancy.v1.DeleteVacancyRequest
 	9,  // 42: vacancy.v1.VacancyService.ListVacancies:input_type -> vacancy.v1.ListVacanciesRequest
 	11, // 43: vacancy.v1.VacancyService.ListEmployerVacancies:input_type -> vacancy.v1.ListEmployerVacanciesRequest
-	45, // 44: vacancy.v1.VacancyService.ListCategories:input_type -> google.protobuf.Empty
+	47, // 44: vacancy.v1.VacancyService.ListCategories:input_type -> google.protobuf.Empty
 	27, // 45: vacancy.v1.VacancyService.AddFavorite:input_type -> vacancy.v1.AddFavoriteRequest
 	28, // 46: vacancy.v1.VacancyService.RemoveFavorite:input_type -> vacancy.v1.RemoveFavoriteRequest
-	29, // 47: vacancy.v1.VacancyService.ListFavorites:input_type -> vacancy.v1.ListFavoritesRequest
-	17, // 48: vacancy.v1.CompanyService.GetCompanyProfile:input_type -> vacancy.v1.GetCompanyProfileRequest
-	19, // 49: vacancy.v1.CompanyService.UpdateCompanyProfile:input_type -> vacancy.v1.UpdateCompanyProfileRequest
-	24, // 50: vacancy.v1.CompanyService.UploadCompanyLogo:input_type -> vacancy.v1.UploadCompanyLogoRequest
-	25, // 51: vacancy.v1.CompanyService.GetCompanyLogo:input_type -> vacancy.v1.GetCompanyLogoRequest
-	45, // 52: vacancy.v1.CompanyService.DeleteCompanyLogo:input_type -> google.protobuf.Empty
-	3,  // 53: vacancy.v1.VacancyService.CreateVacancy:output_type -> vacancy.v1.CreateVacancyResponse
-	7,  // 54: vacancy.v1.VacancyService.UpdateVacancy:output_type -> vacancy.v1.UpdateVacancyResponse
-	8,  // 55: vacancy.v1.VacancyService.GetVacancy:output_type -> vacancy.v1.GetVacancyResponse
-	45, // 56: vacancy.v1.VacancyService.DeleteVacancy:output_type -> google.protobuf.Empty
-	10, // 57: vacancy.v1.VacancyService.ListVacancies:output_type -> vacancy.v1.ListVacanciesResponse
-	12, // 58: vacancy.v1.VacancyService.ListEmployerVacancies:output_type -> vacancy.v1.ListEmployerVacanciesResponse
-	14, // 59: vacancy.v1.VacancyService.ListCategories:output_type -> vacancy.v1.ListCategoriesResponse
-	45, // 60: vacancy.v1.VacancyService.AddFavorite:output_type -> google.protobuf.Empty
-	45, // 61: vacancy.v1.VacancyService.RemoveFavorite:output_type -> google.protobuf.Empty
-	31, // 62: vacancy.v1.VacancyService.ListFavorites:output_type -> vacancy.v1.ListFavoritesResponse
-	18, // 63: vacancy.v1.CompanyService.GetCompanyProfile:output_type -> vacancy.v1.GetCompanyProfileResponse
-	20, // 64: vacancy.v1.CompanyService.UpdateCompanyProfile:output_type -> vacancy.v1.UpdateCompanyProfileResponse
-	45, // 65: vacancy.v1.CompanyService.UploadCompanyLogo:output_type -> google.protobuf.Empty
-	26, // 66: vacancy.v1.CompanyService.GetCompanyLogo:output_type -> vacancy.v1.GetCompanyLogoResponse
-	45, // 67: vacancy.v1.CompanyService.DeleteCompanyLogo:output_type -> google.protobuf.Empty
-	53, // [53:68] is the sub-list for method output_type
-	38, // [38:53] is the sub-list for method input_type
+	31, // 47: vacancy.v1.VacancyService.ListFavorites:input_type -> vacancy.v1.ListFavoritesRequest
+	29, // 48: vacancy.v1.VacancyService.UpsertNote:input_type -> vacancy.v1.UpsertNoteRequest
+	30, // 49: vacancy.v1.VacancyService.DeleteNote:input_type -> vacancy.v1.DeleteNoteRequest
+	17, // 50: vacancy.v1.CompanyService.GetCompanyProfile:input_type -> vacancy.v1.GetCompanyProfileRequest
+	19, // 51: vacancy.v1.CompanyService.UpdateCompanyProfile:input_type -> vacancy.v1.UpdateCompanyProfileRequest
+	24, // 52: vacancy.v1.CompanyService.UploadCompanyLogo:input_type -> vacancy.v1.UploadCompanyLogoRequest
+	25, // 53: vacancy.v1.CompanyService.GetCompanyLogo:input_type -> vacancy.v1.GetCompanyLogoRequest
+	47, // 54: vacancy.v1.CompanyService.DeleteCompanyLogo:input_type -> google.protobuf.Empty
+	3,  // 55: vacancy.v1.VacancyService.CreateVacancy:output_type -> vacancy.v1.CreateVacancyResponse
+	7,  // 56: vacancy.v1.VacancyService.UpdateVacancy:output_type -> vacancy.v1.UpdateVacancyResponse
+	8,  // 57: vacancy.v1.VacancyService.GetVacancy:output_type -> vacancy.v1.GetVacancyResponse
+	47, // 58: vacancy.v1.VacancyService.DeleteVacancy:output_type -> google.protobuf.Empty
+	10, // 59: vacancy.v1.VacancyService.ListVacancies:output_type -> vacancy.v1.ListVacanciesResponse
+	12, // 60: vacancy.v1.VacancyService.ListEmployerVacancies:output_type -> vacancy.v1.ListEmployerVacanciesResponse
+	14, // 61: vacancy.v1.VacancyService.ListCategories:output_type -> vacancy.v1.ListCategoriesResponse
+	47, // 62: vacancy.v1.VacancyService.AddFavorite:output_type -> google.protobuf.Empty
+	47, // 63: vacancy.v1.VacancyService.RemoveFavorite:output_type -> google.protobuf.Empty
+	33, // 64: vacancy.v1.VacancyService.ListFavorites:output_type -> vacancy.v1.ListFavoritesResponse
+	47, // 65: vacancy.v1.VacancyService.UpsertNote:output_type -> google.protobuf.Empty
+	47, // 66: vacancy.v1.VacancyService.DeleteNote:output_type -> google.protobuf.Empty
+	18, // 67: vacancy.v1.CompanyService.GetCompanyProfile:output_type -> vacancy.v1.GetCompanyProfileResponse
+	20, // 68: vacancy.v1.CompanyService.UpdateCompanyProfile:output_type -> vacancy.v1.UpdateCompanyProfileResponse
+	47, // 69: vacancy.v1.CompanyService.UploadCompanyLogo:output_type -> google.protobuf.Empty
+	26, // 70: vacancy.v1.CompanyService.GetCompanyLogo:output_type -> vacancy.v1.GetCompanyLogoResponse
+	47, // 71: vacancy.v1.CompanyService.DeleteCompanyLogo:output_type -> google.protobuf.Empty
+	55, // [55:72] is the sub-list for method output_type
+	38, // [38:55] is the sub-list for method input_type
 	38, // [38:38] is the sub-list for extension type_name
 	38, // [38:38] is the sub-list for extension extendee
 	0,  // [0:38] is the sub-list for field type_name
@@ -3335,22 +3458,23 @@ func file_vacancy_v1_vacancy_proto_init() {
 	file_vacancy_v1_vacancy_proto_msgTypes[16].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[19].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[23].OneofWrappers = []any{}
-	file_vacancy_v1_vacancy_proto_msgTypes[29].OneofWrappers = []any{}
+	file_vacancy_v1_vacancy_proto_msgTypes[31].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[32].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[34].OneofWrappers = []any{}
-	file_vacancy_v1_vacancy_proto_msgTypes[35].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[36].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[37].OneofWrappers = []any{}
+	file_vacancy_v1_vacancy_proto_msgTypes[38].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[39].OneofWrappers = []any{}
-	file_vacancy_v1_vacancy_proto_msgTypes[40].OneofWrappers = []any{}
 	file_vacancy_v1_vacancy_proto_msgTypes[41].OneofWrappers = []any{}
+	file_vacancy_v1_vacancy_proto_msgTypes[42].OneofWrappers = []any{}
+	file_vacancy_v1_vacancy_proto_msgTypes[43].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vacancy_v1_vacancy_proto_rawDesc), len(file_vacancy_v1_vacancy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   43,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

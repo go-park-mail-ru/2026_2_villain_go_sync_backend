@@ -27,12 +27,17 @@ const (
 
 	favoritesFrom = vacancyFrom + `
 		JOIN favorite_vacancy AS f ON f.vacancy_id = v.vacancy_id
-	` + latestVacancyVersion + `
+	`
+
+	favoritesWhere = latestVacancyVersion + `
 		AND f.user_id = $1`
 
-	countFavoritesQuery = `SELECT COUNT(*)` + favoritesFrom
+	countFavoritesQuery = `SELECT COUNT(*)` + favoritesFrom + favoritesWhere
 
-	listFavoritesQuery = `SELECT ` + vacancyColumns + `, TRUE AS is_favorite, f.created_at` + favoritesFrom + `
+	listFavoritesQuery = `SELECT ` + vacancyColumns + `, TRUE AS is_favorite, f.created_at,
+		n.body` + favoritesFrom + `
+		LEFT JOIN vacancy_note AS n ON n.user_id = f.user_id AND n.vacancy_id = f.vacancy_id
+	` + favoritesWhere + `
 		AND ($2::timestamptz IS NULL OR (f.created_at, f.vacancy_id) < ($2, $3::bigint))
 		ORDER BY f.created_at DESC, f.vacancy_id DESC
 		LIMIT $4`
@@ -78,7 +83,7 @@ func (r *PostgresRepository) ListFavorites(ctx context.Context, userID int64, pa
 
 		for rows.Next() {
 			var favorite models.FavoriteVacancy
-			favorite.Vacancy, err = scanVacancy(rows, &favorite.FavoritedAt)
+			favorite.Vacancy, err = scanVacancy(rows, &favorite.FavoritedAt, &favorite.Note)
 			if err != nil {
 				return fmt.Errorf("scan favorite vacancy: %w", err)
 			}

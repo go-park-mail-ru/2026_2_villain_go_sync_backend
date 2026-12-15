@@ -42,6 +42,7 @@ type VacancyWithFavoriteResponse struct {
 type FavoriteVacancyResponse struct {
 	VacancyWithFavoriteResponse
 	FavoritedAt time.Time `json:"favorited_at"`
+	Note        *string   `json:"note"`
 }
 
 func NewVacancyResponse(v models.Vacancy) VacancyResponse {

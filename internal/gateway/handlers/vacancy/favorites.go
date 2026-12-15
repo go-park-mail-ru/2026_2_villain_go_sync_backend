@@ -42,6 +42,7 @@ func (h *Handler) ListFavorites(w http.ResponseWriter, r *http.Request) {
 		items = append(items, dto.FavoriteVacancyResponse{
 			VacancyWithFavoriteResponse: newVacancyWithFavorite(item.GetVacancy()),
 			FavoritedAt:                 timestamp(item.GetFavoritedAt()),
+			Note:                        item.Note,
 		})
 	}
 	httputil.WriteOK(w, http.StatusOK, pagination.Response[dto.FavoriteVacancyResponse]{
@@ -99,4 +100,32 @@ func favoriteTarget(w http.ResponseWriter, r *http.Request) (context.Context, in
 		return nil, 0, false
 	}
 	return ctx, id, true
+}
+
+func (h *Handler) UpsertNote(w http.ResponseWriter, r *http.Request) {
+	ctx, id, ok := favoriteTarget(w, r)
+	if !ok {
+		return
+	}
+	var request UpsertNoteRequest
+	if !decodeVacancyJSON(w, r, &request) {
+		return
+	}
+	if _, err := h.vacancy.UpsertNote(ctx, &pb.UpsertNoteRequest{VacancyId: id, Body: request.Body}); err != nil {
+		writeVacancyGRPCError(w, err, "failed to save vacancy note")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) DeleteNote(w http.ResponseWriter, r *http.Request) {
+	ctx, id, ok := favoriteTarget(w, r)
+	if !ok {
+		return
+	}
+	if _, err := h.vacancy.DeleteNote(ctx, &pb.DeleteNoteRequest{VacancyId: id}); err != nil {
+		writeVacancyGRPCError(w, err, "failed to delete vacancy note")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

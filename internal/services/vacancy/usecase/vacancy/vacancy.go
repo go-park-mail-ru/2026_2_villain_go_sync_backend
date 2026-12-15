@@ -24,6 +24,9 @@ type VacancyRepository interface {
 	RemoveFavorite(ctx context.Context, userID, vacancyID int64) error
 	ListFavorites(ctx context.Context, userID int64, params pagination.Params) ([]models.FavoriteVacancy, int64, error)
 
+	UpsertNote(ctx context.Context, userID, vacancyID int64, body string) error
+	DeleteNote(ctx context.Context, userID, vacancyID int64) error
+
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
 

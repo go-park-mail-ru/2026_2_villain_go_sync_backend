@@ -58,6 +58,8 @@ func TestFavoritesOverGRPC(t *testing.T) {
 	}
 	add := &pb.AddFavoriteRequest{VacancyId: vacancyID}
 	remove := &pb.RemoveFavoriteRequest{VacancyId: vacancyID}
+	upsert := &pb.UpsertNoteRequest{VacancyId: vacancyID, Body: "test"}
+	removeNote := &pb.DeleteNoteRequest{VacancyId: vacancyID}
 	list := &pb.ListFavoritesRequest{Limit: proto.Int32(limit)}
 	for _, identity := range []struct {
 		ctx  context.Context
@@ -70,6 +72,10 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		_, err := client.AddFavorite(identity.ctx, add)
 		checkCode(err, identity.code)
 		_, err = client.RemoveFavorite(identity.ctx, remove)
+		checkCode(err, identity.code)
+		_, err = client.UpsertNote(identity.ctx, upsert)
+		checkCode(err, identity.code)
+		_, err = client.DeleteNote(identity.ctx, removeNote)
 		checkCode(err, identity.code)
 		_, err = client.ListFavorites(identity.ctx, list)
 		checkCode(err, identity.code)
@@ -93,9 +99,21 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		}
 	}
 
+	_, err = client.UpsertNote(seeker, &pb.UpsertNoteRequest{VacancyId: vacancyID, Body: " "})
+	checkCode(err, codes.InvalidArgument)
+	repo.EXPECT().UpsertNote(gomock.Any(), userID, vacancyID, upsert.Body).Return(apperrors.ErrNotFound)
+	_, err = client.UpsertNote(seeker, upsert)
+	checkCode(err, codes.NotFound)
+	repo.EXPECT().UpsertNote(gomock.Any(), userID, vacancyID, upsert.Body).Return(nil)
+	_, err = client.UpsertNote(seeker, upsert)
+	checkCode(err, codes.OK)
+	repo.EXPECT().DeleteNote(gomock.Any(), userID, vacancyID).Return(nil)
+	_, err = client.DeleteNote(seeker, removeNote)
+	checkCode(err, codes.OK)
+
 	stamp := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 	items := []models.FavoriteVacancy{
-		{Vacancy: models.Vacancy{ID: vacancyID, Title: "Go", CreatedAt: stamp.Add(-time.Hour)}, FavoritedAt: stamp},
+		{Note: &upsert.Body, Vacancy: models.Vacancy{ID: vacancyID, Title: "Go", CreatedAt: stamp.Add(-time.Hour)}, FavoritedAt: stamp},
 		{Vacancy: models.Vacancy{ID: 4, CreatedAt: stamp.Add(-2 * time.Hour)}, FavoritedAt: stamp},
 	}
 	params := pagination.Params{Limit: limit + 1, Sort: pagination.SortNewest}
@@ -106,7 +124,7 @@ func TestFavoritesOverGRPC(t *testing.T) {
 		t.Fatalf("first page = %v, err = %v", first, err)
 	}
 	item := first.GetItems()[0]
-	if item.GetVacancy().GetId() != vacancyID || item.GetVacancy().GetTitle() != "Go" ||
+	if item.GetNote() != upsert.Body || item.GetVacancy().GetId() != vacancyID || item.GetVacancy().GetTitle() != "Go" ||
 		!item.GetFavoritedAt().AsTime().Equal(stamp) || !item.GetVacancy().GetCreatedAt().AsTime().Equal(items[0].Vacancy.CreatedAt) {
 		t.Fatalf("unexpected favorite: %v", item)
 	}
@@ -114,7 +132,7 @@ func TestFavoritesOverGRPC(t *testing.T) {
 	params.Cursor = &pagination.Cursor{Sort: pagination.SortNewest, CreatedAt: stamp, ID: vacancyID}
 	repo.EXPECT().ListFavorites(gomock.Any(), userID, params).Return(items[limit:], int64(len(items)), nil)
 	last, err := client.ListFavorites(seeker, &pb.ListFavoritesRequest{Limit: list.Limit, Cursor: first.GetPagination().NextCursor})
-	if err != nil || len(last.GetItems()) != limit || last.GetItems()[0].GetVacancy().GetId() != items[limit].Vacancy.ID ||
+	if err != nil || len(last.GetItems()) != limit || last.GetItems()[0].Note != nil || last.GetItems()[0].GetVacancy().GetId() != items[limit].Vacancy.ID ||
 		last.GetPagination().GetTotal() != int64(len(items)) || last.GetPagination().NextCursor != nil {
 		t.Fatalf("last page = %v, err = %v", last, err)
 	}

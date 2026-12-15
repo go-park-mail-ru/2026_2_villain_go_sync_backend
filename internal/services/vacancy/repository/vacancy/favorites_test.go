@@ -69,7 +69,8 @@ func TestPostgresRepository_AddFavoriteForeignKeys(t *testing.T) {
 
 func TestPostgresRepository_ListFavorites(t *testing.T) {
 	stamp := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	const eligibility = `JOIN favorite_vacancy AS f ON f.vacancy_id = v.vacancy_id WHERE vh.version = \( SELECT MAX\(version\) FROM vacancy_history WHERE vacancy_id = v.vacancy_id \) AND f.user_id = \$1`
+	const membership = `JOIN favorite_vacancy AS f ON f.vacancy_id = v.vacancy_id`
+	const eligibility = ` WHERE vh.version = \( SELECT MAX\(version\) FROM vacancy_history WHERE vacancy_id = v.vacancy_id \) AND f.user_id = \$1`
 	for _, tc := range []struct {
 		name   string
 		cursor *pagination.Cursor
@@ -87,19 +88,25 @@ func TestPostgresRepository_ListFavorites(t *testing.T) {
 			if tc.cursor != nil {
 				cursorTime, cursorID = tc.cursor.CreatedAt, tc.cursor.ID
 			}
+			var body any
+			if tc.cursor == nil {
+				text := "test"
+				body = &text
+			}
 			rows := pgxmock.NewRows([]string{
 				"vacancy_id", "version", "employer_id", "company_name", "title", "description",
 				"salary_from", "salary_to", "currency", "created_at", "logo_key", "responsibilities",
 				"requirements", "updated_at", "changed_at", "apply_until", "offer", "experience_level",
-				"employment_type", "work_format", "work_schedule", "work_hours", "city", "office_address", "categories", "is_favorite", "favorited_at",
+				"employment_type", "work_format", "work_schedule", "work_hours", "city", "office_address", "categories", "is_favorite", "favorited_at", "body",
 			}).AddRow(int64(7), 3, int64(11), "Studio", "Current title", "Body",
 				nil, nil, models.CurrencyRUB, stamp.Add(-time.Hour), "", "", "", stamp, stamp,
-				nil, nil, nil, nil, nil, nil, nil, nil, nil, []string{"Go"}, true, stamp)
+				nil, nil, nil, nil, nil, nil, nil, nil, nil, []string{"Go"}, true, stamp, body)
 
 			pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-			pool.ExpectQuery(`SELECT COUNT\(\*\).*` + eligibility + `$`).
+			pool.ExpectQuery(`SELECT COUNT\(\*\).*` + membership + eligibility + `$`).
 				WithArgs(int64(10)).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(2)))
-			pool.ExpectQuery(`SELECT .*AS categories, TRUE AS is_favorite, f.created_at .*\s`+eligibility+
+			pool.ExpectQuery(`SELECT .*AS categories, TRUE AS is_favorite, f.created_at, n.body .*\s`+membership+
+				` LEFT JOIN vacancy_note AS n ON n.user_id = f.user_id AND n.vacancy_id = f.vacancy_id`+eligibility+
 				` AND \(\$2::timestamptz IS NULL OR \(f.created_at, f.vacancy_id\) < \(\$2, \$3::bigint\)\) ORDER BY f.created_at DESC, f.vacancy_id DESC LIMIT \$4$`).
 				WithArgs(int64(10), cursorTime, cursorID, 2).WillReturnRows(rows).RowsWillBeClosed()
 			pool.ExpectCommit()
@@ -111,6 +118,13 @@ func TestPostgresRepository_ListFavorites(t *testing.T) {
 				t.Fatalf("items = %v, total = %d, err = %v", items, total, err)
 			}
 			item := items[0]
+			if tc.cursor == nil {
+				if item.Note == nil || *item.Note != "test" {
+					t.Fatal("missing note")
+				}
+			} else if item.Note != nil {
+				t.Fatal("unexpected note")
+			}
 			if !item.Vacancy.IsFavorite || item.Vacancy.ID != 7 || item.Vacancy.Version != 3 || item.Vacancy.Title != "Current title" || !item.FavoritedAt.Equal(stamp) || item.Vacancy.CreatedAt.Equal(stamp) {
 				t.Fatalf("unexpected favorite: %+v", item)
 			}
@@ -118,5 +132,35 @@ func TestPostgresRepository_ListFavorites(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestPostgresRepository_Notes(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	const userID, vacancyID int64 = 10, 7
+	const upsert = `INSERT INTO vacancy_note .* SELECT user_id, vacancy_id, \$3 FROM favorite_vacancy WHERE user_id = \$1 AND vacancy_id = \$2 FOR KEY SHARE ON CONFLICT \(user_id, vacancy_id\) DO UPDATE SET body = EXCLUDED.body, updated_at = NOW\(\)$`
+	repo := vacancy.NewPostgresRepository(pool)
+	ctx := t.Context()
+	const body = "test"
+	pool.ExpectExec(upsert).WithArgs(userID, vacancyID, body).WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	if err := repo.UpsertNote(ctx, userID, vacancyID, body); err != nil {
+		t.Fatal(err)
+	}
+	pool.ExpectExec(upsert).WithArgs(userID, vacancyID, body).WillReturnResult(pgxmock.NewResult("INSERT", 0))
+	if err := repo.UpsertNote(ctx, userID, vacancyID, body); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("missing favorite: %v", err)
+	}
+	for _, affected := range []int64{1, 0} {
+		pool.ExpectExec(`DELETE FROM vacancy_note WHERE user_id = \$1 AND vacancy_id = \$2$`).WithArgs(userID, vacancyID).WillReturnResult(pgxmock.NewResult("DELETE", affected))
+		if err := repo.DeleteNote(ctx, userID, vacancyID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := pool.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }

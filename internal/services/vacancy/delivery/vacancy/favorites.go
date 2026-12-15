@@ -50,7 +50,30 @@ func (h *Handler) ListFavorites(ctx context.Context, req *vacancyv1.ListFavorite
 	for i, item := range page.Items {
 		items[i] = &vacancyv1.FavoriteVacancy{
 			Vacancy: toProtoVacancy(item.Vacancy), FavoritedAt: timestamppb.New(item.FavoritedAt),
+			Note: item.Note,
 		}
 	}
 	return &vacancyv1.ListFavoritesResponse{Items: items, Pagination: toProtoPagination(page.Pagination)}, nil
+}
+
+func (h *Handler) UpsertNote(ctx context.Context, req *vacancyv1.UpsertNoteRequest) (*emptypb.Empty, error) {
+	userID, role, err := vacancyIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.usecase.UpsertNote(ctx, userID, role, req.GetVacancyId(), req.GetBody()); err != nil {
+		return nil, vacancyRPCError(err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *Handler) DeleteNote(ctx context.Context, req *vacancyv1.DeleteNoteRequest) (*emptypb.Empty, error) {
+	userID, role, err := vacancyIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.usecase.DeleteNote(ctx, userID, role, req.GetVacancyId()); err != nil {
+		return nil, vacancyRPCError(err)
+	}
+	return &emptypb.Empty{}, nil
 }

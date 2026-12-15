@@ -27,6 +27,8 @@ type VacancyUsecase interface {
 	ListCategories(ctx context.Context) ([]models.Category, error)
 	AddFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
 	RemoveFavorite(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
+	UpsertNote(ctx context.Context, userID int64, role models.Role, vacancyID int64, body string) error
+	DeleteNote(ctx context.Context, userID int64, role models.Role, vacancyID int64) error
 	ListFavorites(ctx context.Context, userID int64, role models.Role, params pagination.Params) (pagination.Response[models.FavoriteVacancy], error)
 }
 

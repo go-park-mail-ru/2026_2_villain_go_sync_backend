@@ -29,6 +29,8 @@ type Handlers struct {
 	ListFavoriteVacancies http.Handler
 	AddFavoriteVacancy    http.Handler
 	RemoveFavoriteVacancy http.Handler
+	UpsertVacancyNote     http.Handler
+	DeleteVacancyNote     http.Handler
 
 	CreateResume http.Handler
 	UpdateResume http.Handler
@@ -88,6 +90,8 @@ func New(h Handlers, protect Protect) http.Handler {
 	mux.Handle("GET /api/favorites/vacancies", protect(h.ListFavoriteVacancies))
 	mux.Handle("PUT /api/favorites/vacancies/{id}", protect(h.AddFavoriteVacancy))
 	mux.Handle("DELETE /api/favorites/vacancies/{id}", protect(h.RemoveFavoriteVacancy))
+	mux.Handle("PUT /api/favorites/vacancies/{id}/note", protect(h.UpsertVacancyNote))
+	mux.Handle("DELETE /api/favorites/vacancies/{id}/note", protect(h.DeleteVacancyNote))
 
 	mux.Handle("POST /api/resumes", protect(h.CreateResume))
 	mux.Handle("PUT /api/resumes/{id}", protect(h.UpdateResume))
