@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,6 +20,7 @@ func Open(ctx context.Context, dsn string) (*Reader, error) {
 	cfg.MaxConns = 4
 	cfg.MinConns = 0
 	cfg.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
+	postgres.ConfigurePoolTimeouts(cfg)
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, errors.New("cannot configure product reader pool")

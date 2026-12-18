@@ -108,7 +108,7 @@ func TestVacancyRPCOverGRPC(t *testing.T) {
 		t.Fatalf("CreateVacancy: %v, %v", created, err)
 	}
 
-	repo.EXPECT().GetByID(gomock.Any(), int64(7)).Return(saved, nil).Times(3)
+	repo.EXPECT().GetByID(gomock.Any(), int64(7), (*int64)(nil)).Return(saved, nil).Times(3)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any(), (*[]int64)(nil)).
 		DoAndReturn(func(_ context.Context, v models.Vacancy, _ *[]int64) (models.Vacancy, error) {
 			if v.Salary.SalaryFrom == nil || v.Location.City == nil || *v.Location.City != "Moscow" {
@@ -143,7 +143,7 @@ func TestVacancyRPCOverGRPC(t *testing.T) {
 	checkCode(err, codes.FailedPrecondition)
 	notOwned := saved
 	notOwned.Company.EmployerID = 99
-	repo.EXPECT().GetByID(gomock.Any(), int64(8)).Return(notOwned, nil)
+	repo.EXPECT().GetByID(gomock.Any(), int64(8), (*int64)(nil)).Return(notOwned, nil)
 	_, err = client.UpdateVacancy(employer, &pb.UpdateVacancyRequest{VacancyId: 8})
 	checkCode(err, codes.PermissionDenied)
 

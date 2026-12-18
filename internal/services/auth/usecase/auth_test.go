@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	auth "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	authUsecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
@@ -104,7 +105,7 @@ func TestAuthUsecase_Login_UserNotFound(t *testing.T) {
 
 	mockRepo.EXPECT().
 		GetByEmail(gomock.Any(), "test@example.com").
-		Return(models.User{}, errors.New("db error"))
+		Return(models.User{}, apperrors.ErrNotFound)
 
 	_, err := uc.Login(context.Background(), "test@example.com", "Password123")
 

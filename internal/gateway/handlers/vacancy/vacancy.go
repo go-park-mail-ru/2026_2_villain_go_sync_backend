@@ -2,6 +2,7 @@ package vacancy
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
@@ -52,6 +53,13 @@ func parseVacancyID(r *http.Request) (int64, error) {
 		return 0, errors.New("invalid vacancy id")
 	}
 	return id, nil
+}
+
+func vacancyReadContext(ctx context.Context) context.Context {
+	if outgoing, ok := authctx.OutgoingIdentityContext(ctx); ok {
+		return outgoing
+	}
+	return ctx
 }
 
 func vacancyListRequest(r *http.Request, limit int) (*int32, *string) {
@@ -112,7 +120,7 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	resp, err := h.vacancy.ListVacancies(r.Context(), request)
+	resp, err := h.vacancy.ListVacancies(vacancyReadContext(r.Context()), request)
 	if err != nil {
 		writeVacancyGRPCError(w, err, "failed to list vacancies")
 		return
@@ -122,7 +130,7 @@ func (h *Handler) ListVacancies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteOK(w, http.StatusOK, newVacancyPageHTTPResponse(resp.Items, resp.Pagination))
+	httputil.WriteOK(w, http.StatusOK, newCatalogPageHTTPResponse(resp.Items, resp.Pagination))
 }
 
 func (h *Handler) CreateVacancy(w http.ResponseWriter, r *http.Request) {
@@ -174,7 +182,7 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp, err := h.vacancy.GetVacancy(r.Context(), &vacancyv1.GetVacancyRequest{Id: id})
+	resp, err := h.vacancy.GetVacancy(vacancyReadContext(r.Context()), &vacancyv1.GetVacancyRequest{Id: id})
 	if err != nil {
 		writeVacancyGRPCError(w, err, "vacancy not found")
 		return
@@ -184,7 +192,7 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httputil.WriteOK(w, http.StatusOK, newVacancyHTTPResponse(resp.Vacancy))
+	httputil.WriteOK(w, http.StatusOK, newVacancyWithFavorite(resp.Vacancy))
 }
 
 func (h *Handler) ListVacanciesByEmployer(w http.ResponseWriter, r *http.Request) {
