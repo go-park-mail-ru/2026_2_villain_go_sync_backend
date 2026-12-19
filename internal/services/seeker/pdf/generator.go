@@ -5,11 +5,13 @@ import (
 	"embed"
 	"fmt"
 	"html"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-pdf/fpdf"
 )
 
@@ -26,6 +28,12 @@ type color struct {
 	g int
 	b int
 }
+
+const (
+	fieldHeight   = 5.2
+	itemHeight    = 6
+	sectionHeight = 11
+)
 
 var (
 	primaryColor = color{r: 35, g: 55, b: 85}
@@ -51,7 +59,7 @@ func NewGenerator() (*Generator, error) {
 	}, nil
 }
 
-func (g *Generator) GeneratePDF(resume dto.ResumeData) ([]byte, error) {
+func (g *Generator) newDocument() (*fpdf.Fpdf, error) {
 	doc := fpdf.New("P", "mm", "A4", "")
 
 	doc.SetMargins(16, 16, 16)
@@ -65,7 +73,14 @@ func (g *Generator) GeneratePDF(resume dto.ResumeData) ([]byte, error) {
 	}
 
 	doc.AddPage()
+	return doc, nil
+}
 
+func (g *Generator) GeneratePDF(resume dto.ResumeData) ([]byte, error) {
+	doc, err := g.newDocument()
+	if err != nil {
+		return nil, err
+	}
 	g.renderHeader(doc, resume)
 	g.renderDescription(doc, resume)
 	g.renderExperience(doc, resume)
@@ -111,7 +126,7 @@ func (g *Generator) renderHeader(doc *fpdf.Fpdf, r dto.ResumeData) {
 		writeText(
 			doc,
 			"Название резюме: "+cleanText(r.Title),
-			9.5, 5.2, "", mutedColor,
+			9.5, fieldHeight, "", mutedColor,
 		)
 	}
 
@@ -147,7 +162,7 @@ func (g *Generator) renderDescription(doc *fpdf.Fpdf, r dto.ResumeData) {
 		description = cleanText(r.About)
 	}
 
-	writeText(doc, description, 9.5, 5.2, "", textColor)
+	writeText(doc, description, 9.5, fieldHeight, "", textColor)
 }
 
 func (g *Generator) renderExperience(doc *fpdf.Fpdf, r dto.ResumeData) {
@@ -156,7 +171,7 @@ func (g *Generator) renderExperience(doc *fpdf.Fpdf, r dto.ResumeData) {
 	legacy := cleanText(r.Experience)
 
 	if legacy != "" {
-		writeText(doc, legacy, 9.5, 5.2, "", textColor)
+		writeText(doc, legacy, 9.5, fieldHeight, "", textColor)
 		doc.Ln(2)
 	}
 
@@ -171,6 +186,7 @@ func (g *Generator) renderExperience(doc *fpdf.Fpdf, r dto.ResumeData) {
 		if i > 0 {
 			doc.Ln(4)
 		}
+		ensureSpace(doc, itemHeight+fieldHeight)
 
 		heading := joinNonEmpty(
 			" — ",
@@ -181,7 +197,7 @@ func (g *Generator) renderExperience(doc *fpdf.Fpdf, r dto.ResumeData) {
 		writeText(
 			doc,
 			valueOrMissing(heading),
-			10.5, 6, "B", textColor,
+			10.5, itemHeight, "B", textColor,
 		)
 
 		writeField(
@@ -200,7 +216,7 @@ func (g *Generator) renderEducation(doc *fpdf.Fpdf, r dto.ResumeData) {
 	legacy := cleanText(r.Education)
 
 	if legacy != "" {
-		writeText(doc, legacy, 9.5, 5.2, "", textColor)
+		writeText(doc, legacy, 9.5, fieldHeight, "", textColor)
 		doc.Ln(2)
 	}
 
@@ -215,11 +231,12 @@ func (g *Generator) renderEducation(doc *fpdf.Fpdf, r dto.ResumeData) {
 		if i > 0 {
 			doc.Ln(4)
 		}
+		ensureSpace(doc, itemHeight+fieldHeight)
 
 		writeText(
 			doc,
 			valueOrMissing(item.Institution),
-			10.5, 6, "B", textColor,
+			10.5, itemHeight, "B", textColor,
 		)
 
 		writeField(doc, "Тип образования", item.RecordType)
@@ -246,7 +263,7 @@ func (g *Generator) renderSkills(doc *fpdf.Fpdf, r dto.ResumeData) {
 		writeText(
 			doc,
 			"• "+valueOrMissing(skill.Name),
-			9.5, 5.2, "", textColor,
+			9.5, fieldHeight, "", textColor,
 		)
 	}
 }
@@ -263,11 +280,12 @@ func (g *Generator) renderProjects(doc *fpdf.Fpdf, r dto.ResumeData) {
 		if i > 0 {
 			doc.Ln(4)
 		}
+		ensureSpace(doc, itemHeight+fieldHeight)
 
 		writeText(
 			doc,
 			valueOrMissing(project.Title),
-			10.5, 6, "B", textColor,
+			10.5, itemHeight, "B", textColor,
 		)
 
 		writeField(doc, "Ссылка", project.URL)
@@ -283,7 +301,7 @@ func (g *Generator) renderAdditional(doc *fpdf.Fpdf, r dto.ResumeData) {
 }
 
 func writeSection(doc *fpdf.Fpdf, title string) {
-	ensureSpace(doc, 14)
+	ensureSpace(doc, sectionHeight+itemHeight+fieldHeight)
 
 	writeText(doc, title, 12, 7, "B", primaryColor)
 
@@ -299,15 +317,18 @@ func writeSection(doc *fpdf.Fpdf, title string) {
 }
 
 func writeField(doc *fpdf.Fpdf, label, value string) {
+	if strings.TrimSpace(value) == "" {
+		value = "Отсутствует"
+	}
 	writeText(
 		doc,
-		label+": "+valueOrMissing(value),
-		9.5, 5.2, "", textColor,
+		label+": "+value,
+		9.5, fieldHeight, "", textColor,
 	)
 }
 
 func writeMissing(doc *fpdf.Fpdf) {
-	writeText(doc, "Отсутствует", 9.5, 5.2, "", mutedColor)
+	writeText(doc, "Отсутствует", 9.5, fieldHeight, "", mutedColor)
 }
 
 func writeText(
@@ -325,84 +346,103 @@ func writeText(
 		textColor = mutedColor
 	}
 
-	left, top, right, bottom := doc.GetMargins()
-	pageWidth, pageHeight := doc.GetPageSize()
-
+	left, _, right, _ := doc.GetMargins()
+	pageWidth, _ := doc.GetPageSize()
 	maxWidth := pageWidth - left - right
-	y := doc.GetY()
+	doc.SetFont("Roboto", style, fontSize)
+	doc.SetTextColor(textColor.r, textColor.g, textColor.b)
 
-	paragraphs := strings.Split(value, "\n")
-
-	for _, paragraph := range paragraphs {
-		lines := wrapByWords(doc, paragraph, maxWidth, fontSize, style)
-
-		for _, line := range lines {
-			if y+lineHeight > pageHeight-bottom {
-				doc.AddPage()
-				y = top
+	for _, paragraph := range strings.Split(value, "\n") {
+		for _, line := range wrapByWords(doc, paragraph, maxWidth) {
+			ensureSpace(doc, lineHeight)
+			y := doc.GetY()
+			if line.text != "" {
+				doc.Text(left, y+lineHeight*0.8, line.text)
 			}
-
-			if line != "" {
-				doc.SetFont("Roboto", style, fontSize)
-
-				actualSize := fontSize
-				lineWidth := doc.GetStringWidth(line)
-
-				if lineWidth > maxWidth {
-					actualSize = fontSize * maxWidth / lineWidth
-				}
-
-				doc.SetFont("Roboto", style, actualSize)
-				doc.SetTextColor(textColor.r, textColor.g, textColor.b)
-				doc.Text(left, y+lineHeight*0.8, line)
+			for _, link := range line.links {
+				doc.LinkString(left+link.offset, y, link.width, lineHeight, link.target)
 			}
-
-			y += lineHeight
+			doc.SetY(y + lineHeight)
 		}
 	}
-
-	doc.SetY(y)
 }
 
-func wrapByWords(
-	doc *fpdf.Fpdf,
-	value string,
-	maxWidth float64,
-	fontSize float64,
-	style string,
-) []string {
-	doc.SetFont("Roboto", style, fontSize)
+type textLine struct {
+	text  string
+	links []lineLink
+}
 
-	words := strings.Fields(value)
+type lineLink struct {
+	target        string
+	offset, width float64
+}
 
-	if len(words) == 0 {
-		return []string{""}
+func wrapByWords(doc *fpdf.Fpdf, value string, maxWidth float64) []textLine {
+	var lines []textLine
+	var line textLine
+	var width float64
+	space := doc.GetStringWidth(" ")
+
+	flush := func() {
+		lines = append(lines, line)
+		line = textLine{}
+		width = 0
 	}
 
-	var lines []string
-	currentLine := ""
-
-	for _, word := range words {
-		if currentLine == "" {
-			currentLine = word
-			continue
+	for _, word := range strings.Fields(value) {
+		target := linkTarget(word)
+		wordWidth := doc.GetStringWidth(word)
+		if line.text != "" && wordWidth <= maxWidth && width+space+wordWidth > maxWidth {
+			flush()
 		}
 
-		candidate := currentLine + " " + word
-
-		if doc.GetStringWidth(candidate) <= maxWidth {
-			currentLine = candidate
-		} else {
-			lines = append(lines, currentLine)
-			currentLine = word
+		offset := width
+		if line.text != "" {
+			offset += space
 		}
-	}
+		start := 0
+		addPart := func(part string) {
+			if line.text != "" {
+				line.text += " "
+			}
+			line.text += part
+			width = offset + doc.GetStringWidth(part)
+			if target != "" {
+				line.links = append(line.links, lineLink{target: target, offset: offset, width: width - offset})
+			}
+		}
 
-	if currentLine != "" {
-		lines = append(lines, currentLine)
+		if wordWidth > maxWidth {
+			end := offset
+			for i, r := range word {
+				charWidth := doc.GetStringWidth(string(r))
+				if end+charWidth > maxWidth && (i > start || line.text != "") {
+					if i > start {
+						addPart(word[start:i])
+					}
+					flush()
+					start, offset, end = i, 0, 0
+				}
+				end += charWidth
+			}
+		}
+		addPart(word[start:])
 	}
+	return append(lines, line)
+}
 
-	return lines
+func linkTarget(word string) string {
+	if strings.HasPrefix(word, "www.") {
+		word = "https://" + word
+	}
+	if !strings.Contains(word, "://") {
+		return ""
+	}
+	u, err := url.Parse(word)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
+	}
+	return u.String()
 }
 
 func ensureSpace(doc *fpdf.Fpdf, height float64) {
@@ -476,12 +516,16 @@ func workFormatLabel(value string) string {
 }
 
 func scheduleLabel(value string) string {
-	switch strings.ToLower(value) {
-	case "flexible":
+	switch models.WorkSchedule(strings.ToLower(strings.TrimSpace(value))) {
+	case models.WorkScheduleFiveTwo:
+		return "5/2"
+	case models.WorkScheduleTwoTwo:
+		return "2/2"
+	case models.WorkScheduleFlexible:
 		return "Гибкий график"
 	case "full_day":
 		return "Полный день"
-	case "shift":
+	case models.WorkScheduleShift:
 		return "Сменный график"
 	default:
 		return valueOrMissing(value)
