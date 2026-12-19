@@ -201,28 +201,13 @@ func (h *Handler) DownloadPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err := h.client.GenerateResumePDF(
-		ctx,
-		&pb.GenerateResumePDFRequest{
-			ResumeId: id,
-		},
-	)
-
-	switch status.Code(err) {
-	case codes.PermissionDenied:
+	response, err := h.client.GenerateResumePDF(ctx, &pb.GenerateResumePDFRequest{ResumeId: id})
+	if status.Code(err) == codes.PermissionDenied {
 		httputil.WriteError(w, http.StatusForbidden, "access denied")
 		return
-	case codes.NotFound:
-		httputil.WriteError(w, http.StatusNotFound, "resume not found")
-		return
 	}
-
 	if err != nil {
-		httputil.WriteError(
-			w,
-			http.StatusInternalServerError,
-			"failed to generate PDF",
-		)
+		writeError(w, err, "resume not found")
 		return
 	}
 

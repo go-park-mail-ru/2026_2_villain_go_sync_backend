@@ -116,6 +116,22 @@ func (h *Handler) GetResume(ctx context.Context, req *pb.GetResumeRequest) (*pb.
 	return &pb.GetResumeResponse{Resume: seekerrpc.ResumeToProto(result)}, nil
 }
 
+func (h *Handler) GenerateResumePDF(ctx context.Context, req *pb.GenerateResumePDFRequest) (*pb.GenerateResumePDFResponse, error) {
+	userID, role, err := rpcutil.Identity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := rpcutil.ID(req.GetResumeId(), "invalid resume id")
+	if err != nil {
+		return nil, err
+	}
+	data, err := h.usecase.GeneratePDF(ctx, id, userID, role)
+	if err != nil {
+		return nil, rpcutil.Error(err, notFound)
+	}
+	return &pb.GenerateResumePDFResponse{PdfData: data}, nil
+}
+
 func (h *Handler) ListResumes(ctx context.Context, req *pb.ListResumesRequest) (*pb.ListResumesResponse, error) {
 	userID, role, err := rpcutil.Identity(ctx)
 	if err != nil {

@@ -81,6 +81,9 @@ func TestResumeRPCsOverGRPC(t *testing.T) {
 	_, err = client.GetResume(employer, get)
 	check(err, codes.OK)
 
+	_, err = client.GenerateResumePDF(seeker, &pb.GenerateResumePDFRequest{})
+	check(err, codes.InvalidArgument)
+
 	repo.EXPECT().GetOwnerID(gomock.Any(), 7).Return(10, nil).Times(2)
 	update := &pb.UpdateResumeRequest{ResumeId: 7, Resume: &pb.ResumeInput{
 		Title: "Updated", TargetPosition: "Go", City: proto.String(""),
