@@ -3,6 +3,7 @@ package resume
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
@@ -19,6 +20,8 @@ type ResumeRepository interface {
 	Update(ctx context.Context, input dto.UpdateInput, seekerID int) (models.Resume, error)
 	Delete(ctx context.Context, id int, seekerID int) error
 	HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error)
+	GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error)
+	GeneratePDF(resume dto.ResumeData) ([]byte, error)
 }
 
 type ResumeUsecase struct {
@@ -130,4 +133,35 @@ func validatePreferences(preferences models.ResumePreferences) error {
 		return apperrors.ValidationError("invalid work_schedule")
 	}
 	return nil
+}
+
+func (u *ResumeUsecase) GeneratePDF(ctx context.Context, resumeID int, userID int, role models.Role) ([]byte, error) {
+	data, seekerID, err := u.resumes.GetForPDF(ctx, resumeID)
+	if err != nil {
+		return nil, err
+	}
+
+	if role.IsSeeker() {
+		if seekerID != userID {
+			return nil, apperrors.ErrForbidden
+		}
+	} else if role.IsEmployer() {
+		hasAccess, err := u.resumes.HasApplicantResume(ctx, resumeID, userID)
+		if err != nil {
+			return nil, err
+		}
+
+		if !hasAccess {
+			return nil, apperrors.ErrForbidden
+		}
+	} else {
+		return nil, apperrors.ErrForbidden
+	}
+
+	pdfData, err := u.resumes.GeneratePDF(data)
+	if err != nil {
+		return nil, fmt.Errorf("generate resume PDF: %w", err)
+	}
+
+	return pdfData, nil
 }

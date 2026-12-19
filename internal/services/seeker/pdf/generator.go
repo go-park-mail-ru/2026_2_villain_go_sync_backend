@@ -49,7 +49,7 @@ func NewGenerator(fontDir string) (*Generator, error) {
 	}, nil
 }
 
-func (g *Generator) Generate(resume dto.ResumeData) ([]byte, error) {
+func (g *Generator) GeneratePDF(resume dto.ResumeData) ([]byte, error) {
 	doc := fpdf.New("P", "mm", "A4", "")
 
 	doc.SetMargins(16, 16, 16)

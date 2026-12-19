@@ -14,6 +14,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -309,4 +310,245 @@ func (r *PostgresRepository) Delete(ctx context.Context, id int, seekerID int) e
 		return apperrors.ErrNoContent
 	}
 	return nil
+}
+
+func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error) {
+	var data dto.ResumeData
+	var seekerID int
+	var salaryFrom pgtype.Int8
+
+	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+            SELECT
+                r.seeker_id,
+                COALESCE(sp.first_name, ''),
+                COALESCE(sp.last_name, ''),
+                COALESCE(sp.phone, ''),
+                COALESCE(NULLIF(sp.contact_email, ''), u.email, ''),
+                COALESCE(sp.messenger, ''),
+                COALESCE(sp.about, ''),
+
+                COALESCE(r.title, ''),
+                COALESCE(r.description, ''),
+                COALESCE(lc.experience_text, ''),
+                COALESCE(lc.education_text, ''),
+                COALESCE(r.target_position, ''),
+                COALESCE(NULLIF(r.city, ''), sp.city, ''),
+                COALESCE(r.employment_type, ''),
+                COALESCE(r.work_format, ''),
+                COALESCE(r.work_schedule, ''),
+                COALESCE(r.languages, ''),
+                COALESCE(r.portfolio_url, ''),
+                r.salary_from
+            FROM resume r
+            LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id
+            LEFT JOIN app_user u ON u.user_id = r.seeker_id
+            LEFT JOIN resume_legacy_content lc ON lc.resume_id = r.resume_id
+            WHERE r.resume_id = $1
+              AND r.deleted_at IS NULL
+        `, id).Scan(
+			&seekerID,
+			&data.FirstName,
+			&data.LastName,
+			&data.Phone,
+			&data.Email,
+			&data.Messenger,
+			&data.About,
+
+			&data.Title,
+			&data.Description,
+			&data.Experience,
+			&data.Education,
+			&data.TargetPosition,
+			&data.City,
+			&data.EmploymentType,
+			&data.WorkFormat,
+			&data.WorkSchedule,
+			&data.Languages,
+			&data.PortfolioURL,
+			&salaryFrom,
+		)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("select resume for PDF: %w", err)
+		}
+
+		if salaryFrom.Valid {
+			value := salaryFrom.Int64
+			data.SalaryFrom = &value
+		}
+
+		data.ExperienceItems = make([]dto.ExperienceItem, 0)
+		data.EducationItems = make([]dto.EducationItem, 0)
+		data.Skills = make([]dto.Skill, 0)
+		data.Projects = make([]dto.Project, 0)
+
+		if err := loadResumeExperience(ctx, tx, id, &data); err != nil {
+			return fmt.Errorf("load resume experience: %w", err)
+		}
+
+		if err := loadResumeEducation(ctx, tx, id, &data); err != nil {
+			return fmt.Errorf("load resume education: %w", err)
+		}
+
+		if err := loadResumeSkills(ctx, tx, id, &data); err != nil {
+			return fmt.Errorf("load resume skills: %w", err)
+		}
+
+		if err := loadResumeProjects(ctx, tx, id, &data); err != nil {
+			return fmt.Errorf("load resume projects: %w", err)
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return dto.ResumeData{}, 0, err
+	}
+
+	return data, seekerID, nil
+}
+
+func loadResumeExperience(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
+	rows, err := tx.Query(ctx, `
+        SELECT
+            COALESCE(company_name, ''),
+            COALESCE(position_title, ''),
+            COALESCE(started_on::text, ''),
+            ended_on::text,
+            is_current,
+            COALESCE(achievements, '')
+        FROM resume_experience
+        WHERE resume_id = $1
+        ORDER BY "position" NULLS LAST, experience_id
+    `, resumeID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item dto.ExperienceItem
+		var endedOn pgtype.Text
+
+		if err := rows.Scan(
+			&item.CompanyName,
+			&item.PositionTitle,
+			&item.StartedOn,
+			&endedOn,
+			&item.IsCurrent,
+			&item.Achievements,
+		); err != nil {
+			return err
+		}
+
+		if endedOn.Valid {
+			value := endedOn.String
+			item.EndedOn = &value
+		}
+
+		data.ExperienceItems = append(data.ExperienceItems, item)
+	}
+
+	return rows.Err()
+}
+
+func loadResumeEducation(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
+	rows, err := tx.Query(ctx, `
+        SELECT
+            COALESCE(record_type, ''),
+            COALESCE(institution, ''),
+            completion_year,
+            COALESCE(specialization, '')
+        FROM resume_education
+        WHERE resume_id = $1
+        ORDER BY "position" NULLS LAST, education_id
+    `, resumeID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item dto.EducationItem
+		var completionYear pgtype.Int4
+
+		if err := rows.Scan(
+			&item.RecordType,
+			&item.Institution,
+			&completionYear,
+			&item.Specialization,
+		); err != nil {
+			return err
+		}
+
+		if completionYear.Valid {
+			value := int(completionYear.Int32)
+			item.CompletionYear = &value
+		}
+
+		data.EducationItems = append(data.EducationItems, item)
+	}
+
+	return rows.Err()
+}
+
+func loadResumeSkills(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
+	rows, err := tx.Query(ctx, `
+        SELECT COALESCE(name, '')
+        FROM resume_skill
+        WHERE resume_id = $1
+        ORDER BY "position" NULLS LAST, skill_id
+    `, resumeID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item dto.Skill
+
+		if err := rows.Scan(&item.Name); err != nil {
+			return err
+		}
+
+		data.Skills = append(data.Skills, item)
+	}
+
+	return rows.Err()
+}
+
+func loadResumeProjects(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
+	rows, err := tx.Query(ctx, `
+        SELECT
+            COALESCE(title, ''),
+            COALESCE(url, ''),
+            COALESCE(description, '')
+        FROM resume_project
+        WHERE resume_id = $1
+        ORDER BY "position" NULLS LAST, project_id
+    `, resumeID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item dto.Project
+
+		if err := rows.Scan(
+			&item.Title,
+			&item.URL,
+			&item.Description,
+		); err != nil {
+			return err
+		}
+
+		data.Projects = append(data.Projects, item)
+	}
+
+	return rows.Err()
 }

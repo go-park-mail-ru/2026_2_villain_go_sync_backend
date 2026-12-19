@@ -78,7 +78,7 @@ func TestGeneratePreview(t *testing.T) {
 		},
 	}
 
-	result, err := generator.Generate(resume)
+	result, err := generator.GeneratePDF(resume)
 	if err != nil {
 		t.Fatal(err)
 	}
