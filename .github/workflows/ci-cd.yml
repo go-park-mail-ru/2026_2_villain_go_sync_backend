@@ -1,0 +1,125 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Lint
+        run: make lint
+
+      - name: Tests
+        run: make test
+
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - auth
+          - vacancy
+          - seeker
+          - application
+          - gateway
+          - onlineconf
+          - migrations
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and push image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-${SERVICE}:${GITHUB_SHA}"
+
+          TARGET=service
+          if [[ "$SERVICE" == migrations ]]; then
+            TARGET=migrations
+          fi
+
+          docker build \
+            --provenance=false \
+            --target "$TARGET" \
+            --build-arg SERVICE="$SERVICE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE" .
+
+          docker push "$IMAGE"
+          
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish release
+        run: |
+          git fetch origin main
+
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "Skipping outdated release"
+            exit 0
+          fi
+          
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-release"
+
+          TAG=production
+
+          mkdir -p release
+          printf '%s\n' "$GITHUB_SHA" > release/revision
+          printf 'FROM scratch\nCOPY revision /revision\n' > release/Dockerfile
+
+          docker build \
+            --provenance=false \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:$TAG" release
+
+          docker push "$IMAGE:$TAG"
