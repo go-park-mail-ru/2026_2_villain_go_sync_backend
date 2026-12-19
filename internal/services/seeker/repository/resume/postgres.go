@@ -315,7 +315,6 @@ func (r *PostgresRepository) Delete(ctx context.Context, id int, seekerID int) e
 func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error) {
 	var data dto.ResumeData
 	var seekerID int
-	var salaryFrom pgtype.Int8
 
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
@@ -324,7 +323,7 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
                 COALESCE(sp.first_name, ''),
                 COALESCE(sp.last_name, ''),
                 COALESCE(sp.phone, ''),
-                COALESCE(NULLIF(sp.contact_email, ''), u.email, ''),
+                COALESCE(sp.contact_email, ''),
                 COALESCE(sp.messenger, ''),
                 COALESCE(sp.about, ''),
 
@@ -339,10 +338,9 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
                 COALESCE(r.work_schedule, ''),
                 COALESCE(r.languages, ''),
                 COALESCE(r.portfolio_url, ''),
-                r.salary_from
+                r.salary_from::text
             FROM resume r
             LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id
-            LEFT JOIN app_user u ON u.user_id = r.seeker_id
             LEFT JOIN resume_legacy_content lc ON lc.resume_id = r.resume_id
             WHERE r.resume_id = $1
               AND r.deleted_at IS NULL
@@ -366,7 +364,7 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
 			&data.WorkSchedule,
 			&data.Languages,
 			&data.PortfolioURL,
-			&salaryFrom,
+			&data.SalaryFrom,
 		)
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -374,11 +372,6 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
 		}
 		if err != nil {
 			return fmt.Errorf("select resume for PDF: %w", err)
-		}
-
-		if salaryFrom.Valid {
-			value := salaryFrom.Int64
-			data.SalaryFrom = &value
 		}
 
 		data.ExperienceItems = make([]dto.ExperienceItem, 0)

@@ -7,13 +7,27 @@ import (
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
 )
 
+func TestFormatSalary(t *testing.T) {
+	for _, tc := range []struct{ value, want string }{
+		{"0.00", "0"},
+		{"0.01", "0,01"},
+		{"100000.50", "100 000,50"},
+		{"1000000.00", "1 000 000"},
+		{"9999999999.99", "9 999 999 999,99"},
+	} {
+		if got := formatSalary(tc.value); got != tc.want {
+			t.Errorf("formatSalary(%q) = %q, want %q", tc.value, got, tc.want)
+		}
+	}
+}
+
 func TestGeneratePreview(t *testing.T) {
 	generator, err := NewGenerator()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	salary := int64(1000000)
+	salary := "1000000.00"
 	year := 2024
 	endDate := "2025-01-01"
 

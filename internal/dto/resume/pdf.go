@@ -19,7 +19,7 @@ type ResumeData struct {
 	WorkSchedule   string
 	Languages      string
 	PortfolioURL   string
-	SalaryFrom     *int64
+	SalaryFrom     *string
 
 	ExperienceItems []ExperienceItem
 	EducationItems  []EducationItem

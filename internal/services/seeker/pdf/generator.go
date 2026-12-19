@@ -130,7 +130,7 @@ func (g *Generator) renderHeader(doc *fpdf.Fpdf, r dto.ResumeData) {
 
 	salary := "Отсутствует"
 	if r.SalaryFrom != nil {
-		salary = "от " + formatNumber(*r.SalaryFrom)
+		salary = "от " + formatSalary(*r.SalaryFrom)
 	}
 
 	writeField(doc, "Желаемая зарплата", salary)
@@ -488,17 +488,22 @@ func scheduleLabel(value string) string {
 	}
 }
 
-func formatNumber(value int64) string {
-	raw := strconv.FormatInt(value, 10)
+func formatSalary(value string) string {
+	whole, fraction, _ := strings.Cut(value, ".")
 
 	var result strings.Builder
 
-	for i, char := range raw {
-		if i > 0 && (len(raw)-i)%3 == 0 {
+	for i, char := range whole {
+		if i > 0 && (len(whole)-i)%3 == 0 {
 			result.WriteByte(' ')
 		}
 
 		result.WriteRune(char)
+	}
+
+	if fraction != "" && fraction != "00" {
+		result.WriteByte(',')
+		result.WriteString(fraction)
 	}
 
 	return result.String()
