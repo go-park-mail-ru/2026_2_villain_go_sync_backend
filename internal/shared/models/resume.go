@@ -30,3 +30,19 @@ type ResumePreferences struct {
 	WorkSchedule   *WorkSchedule
 	SalaryFrom     *float64
 }
+
+type ResumeViewer struct {
+	UserID int
+	Role   Role
+}
+
+func (v ResumeViewer) CanRead(ownerID int, hasApplication bool) bool {
+	switch v.Role {
+	case RoleSeeker:
+		return v.UserID == ownerID
+	case RoleEmployer:
+		return hasApplication
+	default:
+		return false
+	}
+}

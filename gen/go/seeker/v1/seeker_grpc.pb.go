@@ -274,11 +274,12 @@ var SeekerService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	ResumeService_CreateResume_FullMethodName = "/seeker.v1.ResumeService/CreateResume"
-	ResumeService_UpdateResume_FullMethodName = "/seeker.v1.ResumeService/UpdateResume"
-	ResumeService_DeleteResume_FullMethodName = "/seeker.v1.ResumeService/DeleteResume"
-	ResumeService_GetResume_FullMethodName    = "/seeker.v1.ResumeService/GetResume"
-	ResumeService_ListResumes_FullMethodName  = "/seeker.v1.ResumeService/ListResumes"
+	ResumeService_CreateResume_FullMethodName      = "/seeker.v1.ResumeService/CreateResume"
+	ResumeService_UpdateResume_FullMethodName      = "/seeker.v1.ResumeService/UpdateResume"
+	ResumeService_DeleteResume_FullMethodName      = "/seeker.v1.ResumeService/DeleteResume"
+	ResumeService_GetResume_FullMethodName         = "/seeker.v1.ResumeService/GetResume"
+	ResumeService_ListResumes_FullMethodName       = "/seeker.v1.ResumeService/ListResumes"
+	ResumeService_GenerateResumePDF_FullMethodName = "/seeker.v1.ResumeService/GenerateResumePDF"
 )
 
 // ResumeServiceClient is the client API for ResumeService service.
@@ -290,6 +291,7 @@ type ResumeServiceClient interface {
 	DeleteResume(ctx context.Context, in *DeleteResumeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetResume(ctx context.Context, in *GetResumeRequest, opts ...grpc.CallOption) (*GetResumeResponse, error)
 	ListResumes(ctx context.Context, in *ListResumesRequest, opts ...grpc.CallOption) (*ListResumesResponse, error)
+	GenerateResumePDF(ctx context.Context, in *GenerateResumePDFRequest, opts ...grpc.CallOption) (*GenerateResumePDFResponse, error)
 }
 
 type resumeServiceClient struct {
@@ -350,6 +352,16 @@ func (c *resumeServiceClient) ListResumes(ctx context.Context, in *ListResumesRe
 	return out, nil
 }
 
+func (c *resumeServiceClient) GenerateResumePDF(ctx context.Context, in *GenerateResumePDFRequest, opts ...grpc.CallOption) (*GenerateResumePDFResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateResumePDFResponse)
+	err := c.cc.Invoke(ctx, ResumeService_GenerateResumePDF_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ResumeServiceServer is the server API for ResumeService service.
 // All implementations must embed UnimplementedResumeServiceServer
 // for forward compatibility.
@@ -359,6 +371,7 @@ type ResumeServiceServer interface {
 	DeleteResume(context.Context, *DeleteResumeRequest) (*emptypb.Empty, error)
 	GetResume(context.Context, *GetResumeRequest) (*GetResumeResponse, error)
 	ListResumes(context.Context, *ListResumesRequest) (*ListResumesResponse, error)
+	GenerateResumePDF(context.Context, *GenerateResumePDFRequest) (*GenerateResumePDFResponse, error)
 	mustEmbedUnimplementedResumeServiceServer()
 }
 
@@ -383,6 +396,9 @@ func (UnimplementedResumeServiceServer) GetResume(context.Context, *GetResumeReq
 }
 func (UnimplementedResumeServiceServer) ListResumes(context.Context, *ListResumesRequest) (*ListResumesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListResumes not implemented")
+}
+func (UnimplementedResumeServiceServer) GenerateResumePDF(context.Context, *GenerateResumePDFRequest) (*GenerateResumePDFResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateResumePDF not implemented")
 }
 func (UnimplementedResumeServiceServer) mustEmbedUnimplementedResumeServiceServer() {}
 func (UnimplementedResumeServiceServer) testEmbeddedByValue()                       {}
@@ -495,6 +511,24 @@ func _ResumeService_ListResumes_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ResumeService_GenerateResumePDF_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateResumePDFRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ResumeServiceServer).GenerateResumePDF(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ResumeService_GenerateResumePDF_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ResumeServiceServer).GenerateResumePDF(ctx, req.(*GenerateResumePDFRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ResumeService_ServiceDesc is the grpc.ServiceDesc for ResumeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -521,6 +555,10 @@ var ResumeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListResumes",
 			Handler:    _ResumeService_ListResumes_Handler,
+		},
+		{
+			MethodName: "GenerateResumePDF",
+			Handler:    _ResumeService_GenerateResumePDF_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

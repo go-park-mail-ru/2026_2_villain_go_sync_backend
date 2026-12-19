@@ -1,6 +1,7 @@
 package resume_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -18,7 +19,7 @@ func TestResumeUsecase_Create_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	input := models.Resume{Title: "Go dev"}
 	expectedInRepo := models.Resume{SeekerID: 10, Title: "Go dev"}
@@ -43,7 +44,7 @@ func TestResumeUsecase_Create_Forbidden(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	invalid := models.WorkFormat("unknown")
 	_, err := uc.Create(context.Background(), 10, models.RoleEmployer, models.Resume{
@@ -60,12 +61,12 @@ func TestResumeUsecase_GetByID_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	expected := models.Resume{ID: 1, SeekerID: 10, Title: "Go dev"}
 
 	mockRepo.EXPECT().
-		GetByID(gomock.Any(), 1).
+		GetByID(gomock.Any(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}).
 		Return(expected, nil)
 
 	res, err := uc.GetByID(context.Background(), 1, 10, models.RoleSeeker)
@@ -83,10 +84,10 @@ func TestResumeUsecase_GetByID_NotFound(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	mockRepo.EXPECT().
-		GetByID(gomock.Any(), 1).
+		GetByID(gomock.Any(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}).
 		Return(models.Resume{}, apperrors.ErrNotFound)
 
 	_, err := uc.GetByID(context.Background(), 1, 10, models.RoleSeeker)
@@ -101,7 +102,7 @@ func TestResumeUsecase_Update_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	input := dto.UpdateInput{Resume: models.Resume{ID: 1, Title: "Updated"}, ClearSalaryFrom: true}
 	expected := models.Resume{ID: 1, SeekerID: 10, Title: "Updated"}
@@ -126,7 +127,7 @@ func TestResumeUsecase_Update_Forbidden(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	invalid := models.WorkFormat("unknown")
 	_, err := uc.Update(context.Background(), 10, models.RoleEmployer, dto.UpdateInput{Resume: models.Resume{
@@ -143,7 +144,7 @@ func TestResumeUsecase_Delete_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	mockRepo.EXPECT().
 		Delete(gomock.Any(), 1, 10).
@@ -161,7 +162,7 @@ func TestResumeUsecase_Delete_Forbidden(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	err := uc.Delete(context.Background(), 10, models.RoleEmployer, 1)
 
@@ -175,7 +176,7 @@ func TestResumeUsecase_Delete_NoContent(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockRepo := resume.NewMockResumeRepository(ctrl)
-	uc := resumeUsecase.NewResumeUsecase(mockRepo)
+	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	mockRepo.EXPECT().
 		Delete(gomock.Any(), 1, 10).
@@ -204,7 +205,7 @@ func TestResumePreferenceValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := resume.NewMockResumeRepository(gomock.NewController(t))
-			uc := resumeUsecase.NewResumeUsecase(repo)
+			uc := resumeUsecase.NewResumeUsecase(repo, nil)
 			input := dto.UpdateInput{Resume: models.Resume{
 				ID: 1, Preferences: models.ResumePreferences{WorkFormat: tc.workFormat},
 			}}
@@ -240,7 +241,7 @@ func TestResumeUpdateChecksOwnershipBeforePreferences(t *testing.T) {
 			input := dto.UpdateInput{Resume: models.Resume{
 				ID: 1, Preferences: models.ResumePreferences{WorkFormat: &invalid},
 			}}
-			_, err := resumeUsecase.NewResumeUsecase(repo).Update(context.Background(), 10, models.RoleSeeker, input)
+			_, err := resumeUsecase.NewResumeUsecase(repo, nil).Update(context.Background(), 10, models.RoleSeeker, input)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("got %v, want %v", err, tc.want)
 			}
@@ -262,15 +263,70 @@ func TestResumeUsecase_GetByID_EmployerAccess(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := resume.NewMockResumeRepository(gomock.NewController(t))
-			repo.EXPECT().GetByID(gomock.Any(), 7).Return(models.Resume{ID: 7, SeekerID: 12}, nil)
-			repo.EXPECT().HasApplicantResume(gomock.Any(), 7, 42).Return(tc.allowed, tc.repoErr)
+			viewer := models.ResumeViewer{UserID: 42, Role: models.RoleEmployer}
+			if tc.repoErr == nil && !viewer.CanRead(12, tc.allowed) {
+				tc.repoErr = apperrors.ErrForbidden
+			}
+			repo.EXPECT().GetByID(gomock.Any(), 7, viewer).Return(models.Resume{ID: 7, SeekerID: 12}, tc.repoErr)
 
-			got, err := resumeUsecase.NewResumeUsecase(repo).GetByID(t.Context(), 7, 42, models.RoleEmployer)
+			got, err := resumeUsecase.NewResumeUsecase(repo, nil).GetByID(t.Context(), 7, 42, models.RoleEmployer)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("GetByID() = %v, want %v", err, tc.wantErr)
 			}
 			if tc.wantErr == nil && got.ID != 7 {
 				t.Fatalf("GetByID() returned resume %d, want 7", got.ID)
+			}
+		})
+	}
+}
+
+func TestResumeUsecase_GeneratePDF(t *testing.T) {
+	accessErr := errors.New("access lookup failed")
+	generateErr := errors.New("generation failed")
+	data := dto.ResumeData{Title: "Go dev"}
+	pdf := []byte("%PDF-1.3")
+
+	for _, tc := range []struct {
+		name        string
+		role        models.Role
+		userID      int
+		hasAccess   bool
+		loadErr     error
+		generateErr error
+		wantErr     error
+	}{
+		{name: "owner", role: models.RoleSeeker, userID: 12},
+		{name: "another seeker", role: models.RoleSeeker, userID: 13, wantErr: apperrors.ErrForbidden},
+		{name: "employer with application", role: models.RoleEmployer, userID: 42, hasAccess: true},
+		{name: "employer without application", role: models.RoleEmployer, userID: 42, wantErr: apperrors.ErrForbidden},
+		{name: "unknown role", userID: 12, wantErr: apperrors.ErrForbidden},
+		{name: "missing resume", role: models.RoleSeeker, userID: 12, loadErr: apperrors.ErrNotFound, wantErr: apperrors.ErrNotFound},
+		{name: "access lookup failed", role: models.RoleEmployer, userID: 42, loadErr: accessErr, wantErr: accessErr},
+		{name: "generation failed", role: models.RoleSeeker, userID: 12, generateErr: generateErr, wantErr: generateErr},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			repo := resume.NewMockResumeRepository(ctrl)
+			generator := resume.NewMockPDFGenerator(ctrl)
+			uc := resume.NewResumeUsecase(repo, generator)
+			ctx := t.Context()
+
+			viewer := models.ResumeViewer{UserID: tc.userID, Role: tc.role}
+			if tc.loadErr == nil && !viewer.CanRead(12, tc.hasAccess) {
+				tc.loadErr = apperrors.ErrForbidden
+			}
+			lookup := repo.EXPECT().GetForPDF(ctx, 7, viewer).Return(data, tc.loadErr)
+			var want []byte
+			if tc.wantErr == nil {
+				want = pdf
+			}
+			if tc.wantErr == nil || tc.generateErr != nil {
+				generator.EXPECT().GeneratePDF(data).After(lookup).Return(want, tc.generateErr)
+			}
+
+			got, err := uc.GeneratePDF(ctx, 7, tc.userID, tc.role)
+			if !errors.Is(err, tc.wantErr) || !bytes.Equal(got, want) {
+				t.Fatalf("GeneratePDF() = (%q, %v), want (%q, %v)", got, err, want, tc.wantErr)
 			}
 		})
 	}

@@ -1754,6 +1754,94 @@ func (x *Resume) GetCareer() *CareerDetails {
 	return nil
 }
 
+type GenerateResumePDFRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ResumeId      int64                  `protobuf:"varint,1,opt,name=resume_id,json=resumeId,proto3" json:"resume_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateResumePDFRequest) Reset() {
+	*x = GenerateResumePDFRequest{}
+	mi := &file_seeker_v1_seeker_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateResumePDFRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateResumePDFRequest) ProtoMessage() {}
+
+func (x *GenerateResumePDFRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_seeker_v1_seeker_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateResumePDFRequest.ProtoReflect.Descriptor instead.
+func (*GenerateResumePDFRequest) Descriptor() ([]byte, []int) {
+	return file_seeker_v1_seeker_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GenerateResumePDFRequest) GetResumeId() int64 {
+	if x != nil {
+		return x.ResumeId
+	}
+	return 0
+}
+
+type GenerateResumePDFResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PdfData       []byte                 `protobuf:"bytes,1,opt,name=pdf_data,json=pdfData,proto3" json:"pdf_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateResumePDFResponse) Reset() {
+	*x = GenerateResumePDFResponse{}
+	mi := &file_seeker_v1_seeker_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateResumePDFResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateResumePDFResponse) ProtoMessage() {}
+
+func (x *GenerateResumePDFResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_seeker_v1_seeker_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateResumePDFResponse.ProtoReflect.Descriptor instead.
+func (*GenerateResumePDFResponse) Descriptor() ([]byte, []int) {
+	return file_seeker_v1_seeker_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GenerateResumePDFResponse) GetPdfData() []byte {
+	if x != nil {
+		return x.PdfData
+	}
+	return nil
+}
+
 type SeekerProfile_Profile struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1766,7 +1854,7 @@ type SeekerProfile_Profile struct {
 
 func (x *SeekerProfile_Profile) Reset() {
 	*x = SeekerProfile_Profile{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[29]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1778,7 +1866,7 @@ func (x *SeekerProfile_Profile) String() string {
 func (*SeekerProfile_Profile) ProtoMessage() {}
 
 func (x *SeekerProfile_Profile) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[29]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1834,7 +1922,7 @@ type SeekerProfile_PersonalInfo struct {
 
 func (x *SeekerProfile_PersonalInfo) Reset() {
 	*x = SeekerProfile_PersonalInfo{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[30]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1846,7 +1934,7 @@ func (x *SeekerProfile_PersonalInfo) String() string {
 func (*SeekerProfile_PersonalInfo) ProtoMessage() {}
 
 func (x *SeekerProfile_PersonalInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[30]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1901,7 +1989,7 @@ type SeekerProfile_Contacts struct {
 
 func (x *SeekerProfile_Contacts) Reset() {
 	*x = SeekerProfile_Contacts{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[31]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1913,7 +2001,7 @@ func (x *SeekerProfile_Contacts) String() string {
 func (*SeekerProfile_Contacts) ProtoMessage() {}
 
 func (x *SeekerProfile_Contacts) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[31]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1961,7 +2049,7 @@ type SeekerProfile_Preferences struct {
 
 func (x *SeekerProfile_Preferences) Reset() {
 	*x = SeekerProfile_Preferences{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[32]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1973,7 +2061,7 @@ func (x *SeekerProfile_Preferences) String() string {
 func (*SeekerProfile_Preferences) ProtoMessage() {}
 
 func (x *SeekerProfile_Preferences) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[32]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2023,7 +2111,7 @@ type Resume_Content struct {
 
 func (x *Resume_Content) Reset() {
 	*x = Resume_Content{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[33]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2035,7 +2123,7 @@ func (x *Resume_Content) String() string {
 func (*Resume_Content) ProtoMessage() {}
 
 func (x *Resume_Content) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[33]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2100,7 +2188,7 @@ type Resume_Preferences struct {
 
 func (x *Resume_Preferences) Reset() {
 	*x = Resume_Preferences{}
-	mi := &file_seeker_v1_seeker_proto_msgTypes[34]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2112,7 +2200,7 @@ func (x *Resume_Preferences) String() string {
 func (*Resume_Preferences) ProtoMessage() {}
 
 func (x *Resume_Preferences) ProtoReflect() protoreflect.Message {
-	mi := &file_seeker_v1_seeker_proto_msgTypes[34]
+	mi := &file_seeker_v1_seeker_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2378,19 +2466,24 @@ const file_seeker_v1_seeker_proto_rawDesc = "" +
 	"\x10_employment_typeB\x0e\n" +
 	"\f_work_formatB\x10\n" +
 	"\x0e_work_scheduleB\x0e\n" +
-	"\f_salary_from2\xc6\x03\n" +
+	"\f_salary_from\"7\n" +
+	"\x18GenerateResumePDFRequest\x12\x1b\n" +
+	"\tresume_id\x18\x01 \x01(\x03R\bresumeId\"6\n" +
+	"\x19GenerateResumePDFResponse\x12\x19\n" +
+	"\bpdf_data\x18\x01 \x01(\fR\apdfData2\xc6\x03\n" +
 	"\rSeekerService\x12[\n" +
 	"\x10GetSeekerProfile\x12\".seeker.v1.GetSeekerProfileRequest\x1a#.seeker.v1.GetSeekerProfileResponse\x12d\n" +
 	"\x13UpdateSeekerProfile\x12%.seeker.v1.UpdateSeekerProfileRequest\x1a&.seeker.v1.UpdateSeekerProfileResponse\x12R\n" +
 	"\x12UploadSeekerAvatar\x12$.seeker.v1.UploadSeekerAvatarRequest\x1a\x16.google.protobuf.Empty\x12X\n" +
 	"\x0fGetSeekerAvatar\x12!.seeker.v1.GetSeekerAvatarRequest\x1a\".seeker.v1.GetSeekerAvatarResponse\x12D\n" +
-	"\x12DeleteSeekerAvatar\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty2\x8f\x03\n" +
+	"\x12DeleteSeekerAvatar\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty2\xef\x03\n" +
 	"\rResumeService\x12O\n" +
 	"\fCreateResume\x12\x1e.seeker.v1.CreateResumeRequest\x1a\x1f.seeker.v1.CreateResumeResponse\x12O\n" +
 	"\fUpdateResume\x12\x1e.seeker.v1.UpdateResumeRequest\x1a\x1f.seeker.v1.UpdateResumeResponse\x12F\n" +
 	"\fDeleteResume\x12\x1e.seeker.v1.DeleteResumeRequest\x1a\x16.google.protobuf.Empty\x12F\n" +
 	"\tGetResume\x12\x1b.seeker.v1.GetResumeRequest\x1a\x1c.seeker.v1.GetResumeResponse\x12L\n" +
-	"\vListResumes\x12\x1d.seeker.v1.ListResumesRequest\x1a\x1e.seeker.v1.ListResumesResponseBUZSgithub.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1;seekerv1b\x06proto3"
+	"\vListResumes\x12\x1d.seeker.v1.ListResumesRequest\x1a\x1e.seeker.v1.ListResumesResponse\x12^\n" +
+	"\x11GenerateResumePDF\x12#.seeker.v1.GenerateResumePDFRequest\x1a$.seeker.v1.GenerateResumePDFResponseBUZSgithub.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1;seekerv1b\x06proto3"
 
 var (
 	file_seeker_v1_seeker_proto_rawDescOnce sync.Once
@@ -2404,7 +2497,7 @@ func file_seeker_v1_seeker_proto_rawDescGZIP() []byte {
 	return file_seeker_v1_seeker_proto_rawDescData
 }
 
-var file_seeker_v1_seeker_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_seeker_v1_seeker_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_seeker_v1_seeker_proto_goTypes = []any{
 	(*GetSeekerProfileRequest)(nil),     // 0: seeker.v1.GetSeekerProfileRequest
 	(*GetSeekerProfileResponse)(nil),    // 1: seeker.v1.GetSeekerProfileResponse
@@ -2435,24 +2528,26 @@ var file_seeker_v1_seeker_proto_goTypes = []any{
 	(*ListResumesResponse)(nil),         // 26: seeker.v1.ListResumesResponse
 	(*ResumeInput)(nil),                 // 27: seeker.v1.ResumeInput
 	(*Resume)(nil),                      // 28: seeker.v1.Resume
-	(*SeekerProfile_Profile)(nil),       // 29: seeker.v1.SeekerProfile.Profile
-	(*SeekerProfile_PersonalInfo)(nil),  // 30: seeker.v1.SeekerProfile.PersonalInfo
-	(*SeekerProfile_Contacts)(nil),      // 31: seeker.v1.SeekerProfile.Contacts
-	(*SeekerProfile_Preferences)(nil),   // 32: seeker.v1.SeekerProfile.Preferences
-	(*Resume_Content)(nil),              // 33: seeker.v1.Resume.Content
-	(*Resume_Preferences)(nil),          // 34: seeker.v1.Resume.Preferences
-	(structpb.NullValue)(0),             // 35: google.protobuf.NullValue
-	(*timestamppb.Timestamp)(nil),       // 36: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 37: google.protobuf.Empty
+	(*GenerateResumePDFRequest)(nil),    // 29: seeker.v1.GenerateResumePDFRequest
+	(*GenerateResumePDFResponse)(nil),   // 30: seeker.v1.GenerateResumePDFResponse
+	(*SeekerProfile_Profile)(nil),       // 31: seeker.v1.SeekerProfile.Profile
+	(*SeekerProfile_PersonalInfo)(nil),  // 32: seeker.v1.SeekerProfile.PersonalInfo
+	(*SeekerProfile_Contacts)(nil),      // 33: seeker.v1.SeekerProfile.Contacts
+	(*SeekerProfile_Preferences)(nil),   // 34: seeker.v1.SeekerProfile.Preferences
+	(*Resume_Content)(nil),              // 35: seeker.v1.Resume.Content
+	(*Resume_Preferences)(nil),          // 36: seeker.v1.Resume.Preferences
+	(structpb.NullValue)(0),             // 37: google.protobuf.NullValue
+	(*timestamppb.Timestamp)(nil),       // 38: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),               // 39: google.protobuf.Empty
 }
 var file_seeker_v1_seeker_proto_depIdxs = []int32{
 	4,  // 0: seeker.v1.GetSeekerProfileResponse.profile:type_name -> seeker.v1.SeekerProfile
 	6,  // 1: seeker.v1.UpdateSeekerProfileRequest.career:type_name -> seeker.v1.CareerInput
 	4,  // 2: seeker.v1.UpdateSeekerProfileResponse.profile:type_name -> seeker.v1.SeekerProfile
-	29, // 3: seeker.v1.SeekerProfile.profile:type_name -> seeker.v1.SeekerProfile.Profile
-	30, // 4: seeker.v1.SeekerProfile.personal_info:type_name -> seeker.v1.SeekerProfile.PersonalInfo
-	31, // 5: seeker.v1.SeekerProfile.contacts:type_name -> seeker.v1.SeekerProfile.Contacts
-	32, // 6: seeker.v1.SeekerProfile.preferences:type_name -> seeker.v1.SeekerProfile.Preferences
+	31, // 3: seeker.v1.SeekerProfile.profile:type_name -> seeker.v1.SeekerProfile.Profile
+	32, // 4: seeker.v1.SeekerProfile.personal_info:type_name -> seeker.v1.SeekerProfile.PersonalInfo
+	33, // 5: seeker.v1.SeekerProfile.contacts:type_name -> seeker.v1.SeekerProfile.Contacts
+	34, // 6: seeker.v1.SeekerProfile.preferences:type_name -> seeker.v1.SeekerProfile.Preferences
 	5,  // 7: seeker.v1.SeekerProfile.career:type_name -> seeker.v1.CareerDetails
 	11, // 8: seeker.v1.CareerDetails.experience_items:type_name -> seeker.v1.ExperienceItem
 	12, // 9: seeker.v1.CareerDetails.education_items:type_name -> seeker.v1.EducationItem
@@ -2469,41 +2564,43 @@ var file_seeker_v1_seeker_proto_depIdxs = []int32{
 	27, // 20: seeker.v1.CreateResumeRequest.resume:type_name -> seeker.v1.ResumeInput
 	28, // 21: seeker.v1.CreateResumeResponse.resume:type_name -> seeker.v1.Resume
 	27, // 22: seeker.v1.UpdateResumeRequest.resume:type_name -> seeker.v1.ResumeInput
-	35, // 23: seeker.v1.UpdateResumeRequest.clear_salary_from:type_name -> google.protobuf.NullValue
+	37, // 23: seeker.v1.UpdateResumeRequest.clear_salary_from:type_name -> google.protobuf.NullValue
 	28, // 24: seeker.v1.UpdateResumeResponse.resume:type_name -> seeker.v1.Resume
 	28, // 25: seeker.v1.GetResumeResponse.resume:type_name -> seeker.v1.Resume
 	28, // 26: seeker.v1.ListResumesResponse.items:type_name -> seeker.v1.Resume
-	33, // 27: seeker.v1.ResumeInput.content:type_name -> seeker.v1.Resume.Content
+	35, // 27: seeker.v1.ResumeInput.content:type_name -> seeker.v1.Resume.Content
 	6,  // 28: seeker.v1.ResumeInput.career:type_name -> seeker.v1.CareerInput
-	36, // 29: seeker.v1.Resume.created_at:type_name -> google.protobuf.Timestamp
-	36, // 30: seeker.v1.Resume.updated_at:type_name -> google.protobuf.Timestamp
-	33, // 31: seeker.v1.Resume.content:type_name -> seeker.v1.Resume.Content
-	34, // 32: seeker.v1.Resume.preferences:type_name -> seeker.v1.Resume.Preferences
+	38, // 29: seeker.v1.Resume.created_at:type_name -> google.protobuf.Timestamp
+	38, // 30: seeker.v1.Resume.updated_at:type_name -> google.protobuf.Timestamp
+	35, // 31: seeker.v1.Resume.content:type_name -> seeker.v1.Resume.Content
+	36, // 32: seeker.v1.Resume.preferences:type_name -> seeker.v1.Resume.Preferences
 	5,  // 33: seeker.v1.Resume.career:type_name -> seeker.v1.CareerDetails
-	36, // 34: seeker.v1.SeekerProfile.Profile.created_at:type_name -> google.protobuf.Timestamp
-	36, // 35: seeker.v1.SeekerProfile.Profile.updated_at:type_name -> google.protobuf.Timestamp
+	38, // 34: seeker.v1.SeekerProfile.Profile.created_at:type_name -> google.protobuf.Timestamp
+	38, // 35: seeker.v1.SeekerProfile.Profile.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 36: seeker.v1.SeekerService.GetSeekerProfile:input_type -> seeker.v1.GetSeekerProfileRequest
 	2,  // 37: seeker.v1.SeekerService.UpdateSeekerProfile:input_type -> seeker.v1.UpdateSeekerProfileRequest
 	15, // 38: seeker.v1.SeekerService.UploadSeekerAvatar:input_type -> seeker.v1.UploadSeekerAvatarRequest
 	16, // 39: seeker.v1.SeekerService.GetSeekerAvatar:input_type -> seeker.v1.GetSeekerAvatarRequest
-	37, // 40: seeker.v1.SeekerService.DeleteSeekerAvatar:input_type -> google.protobuf.Empty
+	39, // 40: seeker.v1.SeekerService.DeleteSeekerAvatar:input_type -> google.protobuf.Empty
 	18, // 41: seeker.v1.ResumeService.CreateResume:input_type -> seeker.v1.CreateResumeRequest
 	20, // 42: seeker.v1.ResumeService.UpdateResume:input_type -> seeker.v1.UpdateResumeRequest
 	22, // 43: seeker.v1.ResumeService.DeleteResume:input_type -> seeker.v1.DeleteResumeRequest
 	23, // 44: seeker.v1.ResumeService.GetResume:input_type -> seeker.v1.GetResumeRequest
 	25, // 45: seeker.v1.ResumeService.ListResumes:input_type -> seeker.v1.ListResumesRequest
-	1,  // 46: seeker.v1.SeekerService.GetSeekerProfile:output_type -> seeker.v1.GetSeekerProfileResponse
-	3,  // 47: seeker.v1.SeekerService.UpdateSeekerProfile:output_type -> seeker.v1.UpdateSeekerProfileResponse
-	37, // 48: seeker.v1.SeekerService.UploadSeekerAvatar:output_type -> google.protobuf.Empty
-	17, // 49: seeker.v1.SeekerService.GetSeekerAvatar:output_type -> seeker.v1.GetSeekerAvatarResponse
-	37, // 50: seeker.v1.SeekerService.DeleteSeekerAvatar:output_type -> google.protobuf.Empty
-	19, // 51: seeker.v1.ResumeService.CreateResume:output_type -> seeker.v1.CreateResumeResponse
-	21, // 52: seeker.v1.ResumeService.UpdateResume:output_type -> seeker.v1.UpdateResumeResponse
-	37, // 53: seeker.v1.ResumeService.DeleteResume:output_type -> google.protobuf.Empty
-	24, // 54: seeker.v1.ResumeService.GetResume:output_type -> seeker.v1.GetResumeResponse
-	26, // 55: seeker.v1.ResumeService.ListResumes:output_type -> seeker.v1.ListResumesResponse
-	46, // [46:56] is the sub-list for method output_type
-	36, // [36:46] is the sub-list for method input_type
+	29, // 46: seeker.v1.ResumeService.GenerateResumePDF:input_type -> seeker.v1.GenerateResumePDFRequest
+	1,  // 47: seeker.v1.SeekerService.GetSeekerProfile:output_type -> seeker.v1.GetSeekerProfileResponse
+	3,  // 48: seeker.v1.SeekerService.UpdateSeekerProfile:output_type -> seeker.v1.UpdateSeekerProfileResponse
+	39, // 49: seeker.v1.SeekerService.UploadSeekerAvatar:output_type -> google.protobuf.Empty
+	17, // 50: seeker.v1.SeekerService.GetSeekerAvatar:output_type -> seeker.v1.GetSeekerAvatarResponse
+	39, // 51: seeker.v1.SeekerService.DeleteSeekerAvatar:output_type -> google.protobuf.Empty
+	19, // 52: seeker.v1.ResumeService.CreateResume:output_type -> seeker.v1.CreateResumeResponse
+	21, // 53: seeker.v1.ResumeService.UpdateResume:output_type -> seeker.v1.UpdateResumeResponse
+	39, // 54: seeker.v1.ResumeService.DeleteResume:output_type -> google.protobuf.Empty
+	24, // 55: seeker.v1.ResumeService.GetResume:output_type -> seeker.v1.GetResumeResponse
+	26, // 56: seeker.v1.ResumeService.ListResumes:output_type -> seeker.v1.ListResumesResponse
+	30, // 57: seeker.v1.ResumeService.GenerateResumePDF:output_type -> seeker.v1.GenerateResumePDFResponse
+	47, // [47:58] is the sub-list for method output_type
+	36, // [36:47] is the sub-list for method input_type
 	36, // [36:36] is the sub-list for extension type_name
 	36, // [36:36] is the sub-list for extension extendee
 	0,  // [0:36] is the sub-list for field type_name
@@ -2524,18 +2621,18 @@ func file_seeker_v1_seeker_proto_init() {
 		(*UpdateResumeRequest_ClearSalaryFrom)(nil),
 	}
 	file_seeker_v1_seeker_proto_msgTypes[27].OneofWrappers = []any{}
-	file_seeker_v1_seeker_proto_msgTypes[30].OneofWrappers = []any{}
-	file_seeker_v1_seeker_proto_msgTypes[31].OneofWrappers = []any{}
 	file_seeker_v1_seeker_proto_msgTypes[32].OneofWrappers = []any{}
 	file_seeker_v1_seeker_proto_msgTypes[33].OneofWrappers = []any{}
 	file_seeker_v1_seeker_proto_msgTypes[34].OneofWrappers = []any{}
+	file_seeker_v1_seeker_proto_msgTypes[35].OneofWrappers = []any{}
+	file_seeker_v1_seeker_proto_msgTypes[36].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_seeker_v1_seeker_proto_rawDesc), len(file_seeker_v1_seeker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -22,14 +22,18 @@ const (
 
 	resumeDetailsColumns = `target_position, city, employment_type, work_format, work_schedule, salary_from, portfolio_url, languages`
 
-	resumeSelectQuery = `
+	resumeSelectColumns = `
 		SELECT resume_id, seeker_id, title, COALESCE(description, ''),
 		       COALESCE(l.experience_text, ''), COALESCE(l.education_text, ''),
 		       r.created_at, r.updated_at,
-		       ` + resumeDetailsColumns + `
+		       ` + resumeDetailsColumns
+
+	resumeFrom = `
 		  FROM resume AS r
 		  LEFT JOIN resume_legacy_content AS l USING (resume_id)
 	`
+
+	resumeSelectQuery = resumeSelectColumns + resumeFrom
 
 	createQuery = `
 		WITH created_resume AS (
@@ -51,7 +55,15 @@ const (
 		  FROM created_resume
 	`
 
-	getByIDQuery = resumeSelectQuery + `
+	applicantExists = `EXISTS (
+		       SELECT 1 FROM application a
+		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
+		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
+		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
+		   )`
+	applicationAccess = `CASE WHEN $3::boolean THEN ` + applicantExists + ` ELSE false END`
+
+	getByIDQuery = resumeSelectColumns + ", " + applicationAccess + resumeFrom + `
 		 WHERE r.resume_id = $1 AND r.deleted_at IS NULL
 	`
 
@@ -59,15 +71,7 @@ const (
 		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
 	`
 
-	listApplicantResumesQuery = resumeSelectQuery + `
-		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
-		   AND EXISTS (
-		       SELECT 1 FROM application a
-		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
-		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
-		   )
-	`
+	listApplicantResumesQuery = listBySeekerIDQuery + " AND " + applicantExists
 
 	updateQuery = `
 		WITH updated_resume AS (
@@ -117,24 +121,6 @@ func NewPostgresRepository(pool PgxPool) *PostgresRepository {
 	return &PostgresRepository{pool: pool}
 }
 
-func (r *PostgresRepository) HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error) {
-	query := `
-		SELECT EXISTS(
-			SELECT 1
-			FROM application a
-			JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-			JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
-			WHERE snapshot.source_resume_id = $1 AND v.employer_id = $2
-		)
-	`
-	var exists bool
-	err := r.pool.QueryRow(ctx, query, resumeID, employerID).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("check resume access: %w", err)
-	}
-	return exists, nil
-}
-
 func (r *PostgresRepository) Create(ctx context.Context, resume models.Resume) (models.Resume, error) {
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(
@@ -168,14 +154,15 @@ func (r *PostgresRepository) Create(ctx context.Context, resume models.Resume) (
 	return resume, nil
 }
 
-func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume, error) {
+func (r *PostgresRepository) GetByID(ctx context.Context, id int, viewer models.ResumeViewer) (models.Resume, error) {
 	var res models.Resume
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, getByIDQuery, id).
+		var hasApplication bool
+		err := tx.QueryRow(ctx, getByIDQuery, id, viewer.UserID, viewer.Role.IsEmployer()).
 			Scan(
 				&res.ID, &res.SeekerID, &res.Title, &res.Content.Description, &res.Content.Experience, &res.Content.Education, &res.CreatedAt, &res.UpdatedAt,
 				&res.Preferences.TargetPosition, &res.Preferences.City, &res.Preferences.EmploymentType, &res.Preferences.WorkFormat,
-				&res.Preferences.WorkSchedule, &res.Preferences.SalaryFrom, &res.Content.PortfolioURL, &res.Content.Languages,
+				&res.Preferences.WorkSchedule, &res.Preferences.SalaryFrom, &res.Content.PortfolioURL, &res.Content.Languages, &hasApplication,
 			)
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -184,7 +171,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume
 		if err != nil {
 			return fmt.Errorf("select resume: %w", err)
 		}
-		return structured.Resume.Load(ctx, tx, map[int64]*models.CareerDetails{int64(res.ID): &res.Career})
+		return loadAccessibleCareer(ctx, tx, viewer, id, res.SeekerID, hasApplication, &res.Career)
 	})
 	if err != nil {
 		return models.Resume{}, err
@@ -309,4 +296,83 @@ func (r *PostgresRepository) Delete(ctx context.Context, id int, seekerID int) e
 		return apperrors.ErrNoContent
 	}
 	return nil
+}
+
+func (r *PostgresRepository) GetForPDF(ctx context.Context, id int, viewer models.ResumeViewer) (dto.ResumeData, error) {
+	var data dto.ResumeData
+	var seekerID int
+	var hasApplication bool
+
+	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+            SELECT
+                r.seeker_id,
+                COALESCE(sp.first_name, ''),
+                COALESCE(sp.last_name, ''),
+                COALESCE(sp.phone, ''),
+                COALESCE(sp.contact_email, ''),
+                COALESCE(sp.messenger, ''),
+                COALESCE(sp.about, ''),
+
+                COALESCE(r.title, ''),
+                COALESCE(r.description, ''),
+                COALESCE(lc.experience_text, ''),
+                COALESCE(lc.education_text, ''),
+                COALESCE(r.target_position, ''),
+                COALESCE(NULLIF(r.city, ''), sp.city, ''),
+                COALESCE(r.employment_type, ''),
+                COALESCE(r.work_format, ''),
+                COALESCE(r.work_schedule, ''),
+                COALESCE(r.languages, ''),
+                COALESCE(r.portfolio_url, ''),
+                r.salary_from::text, `+applicationAccess+`
+            FROM resume r
+            LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id
+            LEFT JOIN resume_legacy_content lc ON lc.resume_id = r.resume_id
+            WHERE r.resume_id = $1
+              AND r.deleted_at IS NULL
+        `, id, viewer.UserID, viewer.Role.IsEmployer()).Scan(
+			&seekerID,
+			&data.FirstName,
+			&data.LastName,
+			&data.Phone,
+			&data.Email,
+			&data.Messenger,
+			&data.About,
+
+			&data.Title,
+			&data.Description,
+			&data.Experience,
+			&data.Education,
+			&data.TargetPosition,
+			&data.City,
+			&data.EmploymentType,
+			&data.WorkFormat,
+			&data.WorkSchedule,
+			&data.Languages,
+			&data.PortfolioURL,
+			&data.SalaryFrom,
+			&hasApplication,
+		)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("select resume for PDF: %w", err)
+		}
+
+		return loadAccessibleCareer(ctx, tx, viewer, id, seekerID, hasApplication, &data.CareerDetails)
+	})
+	if err != nil {
+		return dto.ResumeData{}, err
+	}
+	return data, nil
+}
+
+func loadAccessibleCareer(ctx context.Context, tx pgx.Tx, viewer models.ResumeViewer, id, ownerID int, hasApplication bool, career *models.CareerDetails) error {
+	if !viewer.CanRead(ownerID, hasApplication) {
+		return apperrors.ErrForbidden
+	}
+	return structured.Resume.Load(ctx, tx, map[int64]*models.CareerDetails{int64(id): career})
 }

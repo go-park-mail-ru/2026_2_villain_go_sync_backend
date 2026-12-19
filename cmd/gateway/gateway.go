@@ -103,6 +103,7 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		DeleteResume: http.HandlerFunc(resumeHTTP.Delete),
 		GetResume:    http.HandlerFunc(resumeHTTP.GetByID),
 		ListResumes:  http.HandlerFunc(resumeHTTP.ListBySeekerID),
+		DownloadPDF:  http.HandlerFunc(resumeHTTP.DownloadPDF),
 
 		GetSeeker:          http.HandlerFunc(seekerHTTP.GetSeekerByID),
 		GetSeekerAvatar:    http.HandlerFunc(seekerHTTP.GetSeekerAvatar),
