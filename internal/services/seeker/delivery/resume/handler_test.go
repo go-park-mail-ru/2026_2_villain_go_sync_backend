@@ -10,7 +10,7 @@ import (
 )
 
 func TestResumeRPCsRequireIdentity(t *testing.T) {
-	h := NewHandler(resume.NewResumeUsecase(nil))
+	h := NewHandler(resume.NewResumeUsecase(nil, nil))
 	ctx := t.Context()
 	_, createErr := h.CreateResume(ctx, &seekerv1.CreateResumeRequest{})
 	_, updateErr := h.UpdateResume(ctx, &seekerv1.UpdateResumeRequest{})

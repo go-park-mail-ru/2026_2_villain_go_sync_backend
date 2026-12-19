@@ -25,7 +25,7 @@ import (
 func TestResumeRPCsOverGRPC(t *testing.T) {
 	repo := usecase.NewMockResumeRepository(gomock.NewController(t))
 	server := grpc.NewServer()
-	pb.RegisterResumeServiceServer(server, NewHandler(usecase.NewResumeUsecase(repo)))
+	pb.RegisterResumeServiceServer(server, NewHandler(usecase.NewResumeUsecase(repo, nil)))
 	listener := bufconn.Listen(1 << 20)
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(server.Stop)

@@ -2,10 +2,9 @@ package pdf
 
 import (
 	"bytes"
+	"embed"
 	"fmt"
 	"html"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +12,9 @@ import (
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
 	"github.com/go-pdf/fpdf"
 )
+
+//go:embed fonts/*.ttf
+var fonts embed.FS
 
 type Generator struct {
 	regularFont []byte
@@ -32,13 +34,13 @@ var (
 	lineColor    = color{r: 205, g: 215, b: 225}
 )
 
-func NewGenerator(fontDir string) (*Generator, error) {
-	regular, err := os.ReadFile(filepath.Join(fontDir, "Roboto-Regular.ttf"))
+func NewGenerator() (*Generator, error) {
+	regular, err := fonts.ReadFile("fonts/Roboto-Regular.ttf")
 	if err != nil {
 		return nil, fmt.Errorf("read regular font: %w", err)
 	}
 
-	bold, err := os.ReadFile(filepath.Join(fontDir, "Roboto-Bold.ttf"))
+	bold, err := fonts.ReadFile("fonts/Roboto-Bold.ttf")
 	if err != nil {
 		return nil, fmt.Errorf("read bold font: %w", err)
 	}

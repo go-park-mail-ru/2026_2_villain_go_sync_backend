@@ -8,7 +8,7 @@ import (
 )
 
 func TestGeneratePreview(t *testing.T) {
-	generator, err := NewGenerator("fonts")
+	generator, err := NewGenerator()
 	if err != nil {
 		t.Fatal(err)
 	}

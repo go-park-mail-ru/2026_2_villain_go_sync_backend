@@ -71,21 +71,6 @@ func (mr *MockResumeRepositoryMockRecorder) Delete(ctx, id, seekerID any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockResumeRepository)(nil).Delete), ctx, id, seekerID)
 }
 
-// GeneratePDF mocks base method.
-func (m *MockResumeRepository) GeneratePDF(arg0 resume.ResumeData) ([]byte, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GeneratePDF", arg0)
-	ret0, _ := ret[0].([]byte)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GeneratePDF indicates an expected call of GeneratePDF.
-func (mr *MockResumeRepositoryMockRecorder) GeneratePDF(arg0 any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GeneratePDF", reflect.TypeOf((*MockResumeRepository)(nil).GeneratePDF), arg0)
-}
-
 // GetByID mocks base method.
 func (m *MockResumeRepository) GetByID(ctx context.Context, id int) (models.Resume, error) {
 	m.ctrl.T.Helper()
@@ -190,4 +175,37 @@ func (m *MockResumeRepository) Update(ctx context.Context, input resume.UpdateIn
 func (mr *MockResumeRepositoryMockRecorder) Update(ctx, input, seekerID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockResumeRepository)(nil).Update), ctx, input, seekerID)
+}
+
+type MockPDFGenerator struct {
+	ctrl     *gomock.Controller
+	recorder *MockPDFGeneratorMockRecorder
+	isgomock struct{}
+}
+
+type MockPDFGeneratorMockRecorder struct {
+	mock *MockPDFGenerator
+}
+
+func NewMockPDFGenerator(ctrl *gomock.Controller) *MockPDFGenerator {
+	mock := &MockPDFGenerator{ctrl: ctrl}
+	mock.recorder = &MockPDFGeneratorMockRecorder{mock}
+	return mock
+}
+
+func (m *MockPDFGenerator) EXPECT() *MockPDFGeneratorMockRecorder {
+	return m.recorder
+}
+
+func (m *MockPDFGenerator) GeneratePDF(arg0 resume.ResumeData) ([]byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GeneratePDF", arg0)
+	ret0, _ := ret[0].([]byte)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+func (mr *MockPDFGeneratorMockRecorder) GeneratePDF(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GeneratePDF", reflect.TypeOf((*MockPDFGenerator)(nil).GeneratePDF), arg0)
 }

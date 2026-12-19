@@ -21,15 +21,19 @@ type ResumeRepository interface {
 	Delete(ctx context.Context, id int, seekerID int) error
 	HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error)
 	GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error)
+}
+
+type PDFGenerator interface {
 	GeneratePDF(resume dto.ResumeData) ([]byte, error)
 }
 
 type ResumeUsecase struct {
-	resumes ResumeRepository
+	resumes      ResumeRepository
+	pdfGenerator PDFGenerator
 }
 
-func NewResumeUsecase(resumes ResumeRepository) *ResumeUsecase {
-	return &ResumeUsecase{resumes: resumes}
+func NewResumeUsecase(resumes ResumeRepository, pdfGenerator PDFGenerator) *ResumeUsecase {
+	return &ResumeUsecase{resumes: resumes, pdfGenerator: pdfGenerator}
 }
 
 func (u *ResumeUsecase) Create(ctx context.Context, userID int, role models.Role, resume models.Resume) (models.Resume, error) {
@@ -158,7 +162,7 @@ func (u *ResumeUsecase) GeneratePDF(ctx context.Context, resumeID int, userID in
 		return nil, apperrors.ErrForbidden
 	}
 
-	pdfData, err := u.resumes.GeneratePDF(data)
+	pdfData, err := u.pdfGenerator.GeneratePDF(data)
 	if err != nil {
 		return nil, fmt.Errorf("generate resume PDF: %w", err)
 	}
