@@ -1,0 +1,13 @@
+[Unit]
+Description=HireNoon automatic deployment
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=HOME=/home/ubuntu
+ExecStart=/bin/bash /home/ubuntu/deploy-from-registry.sh production
+TimeoutStartSec=20min
+
