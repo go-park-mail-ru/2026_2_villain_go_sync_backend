@@ -42,6 +42,7 @@ jobs:
       packages: write
 
     strategy:
+      fail-fast: false
       matrix:
         service:
           - auth
@@ -73,6 +74,7 @@ jobs:
           fi
 
           docker build \
+            --provenance=false \
             --target "$TARGET" \
             --build-arg SERVICE="$SERVICE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
@@ -111,6 +113,7 @@ jobs:
           printf 'FROM scratch\nCOPY revision /revision\n' > release/Dockerfile
 
           docker build \
+            --provenance=false \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$IMAGE:$TAG" release
