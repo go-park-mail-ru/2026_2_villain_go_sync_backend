@@ -27,4 +27,51 @@ jobs:
 
       - name: Tests
         run: make test
-        
+
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/ci-cd')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        service:
+          - auth
+          - vacancy
+          - seeker
+          - application
+          - gateway
+          - onlineconf
+          - migrations
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and push image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-${SERVICE}:${GITHUB_SHA}"
+
+          TARGET=service
+          if [[ "$SERVICE" == migrations ]]; then
+            TARGET=migrations
+          fi
+
+          docker build \
+            --target "$TARGET" \
+            --build-arg SERVICE="$SERVICE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE" .
+
+          docker push "$IMAGE"
