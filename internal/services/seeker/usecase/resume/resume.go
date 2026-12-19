@@ -13,14 +13,13 @@ import (
 //go:generate mockgen -source=resume.go -destination=mock_repository.go -package=resume
 type ResumeRepository interface {
 	Create(ctx context.Context, resume models.Resume) (models.Resume, error)
-	GetByID(ctx context.Context, id int) (models.Resume, error)
+	GetByID(ctx context.Context, id int, viewer models.ResumeViewer) (models.Resume, error)
 	GetOwnerID(ctx context.Context, id int) (int, error)
 	ListBySeekerID(ctx context.Context, seekerID int, filters dto.ListFilters) ([]models.Resume, error)
 	ListApplicantResumes(ctx context.Context, seekerID, employerID int, filters dto.ListFilters) ([]models.Resume, error)
 	Update(ctx context.Context, input dto.UpdateInput, seekerID int) (models.Resume, error)
 	Delete(ctx context.Context, id int, seekerID int) error
-	HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error)
-	GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error)
+	GetForPDF(ctx context.Context, id int, viewer models.ResumeViewer) (dto.ResumeData, error)
 }
 
 type PDFGenerator interface {
@@ -48,27 +47,7 @@ func (u *ResumeUsecase) Create(ctx context.Context, userID int, role models.Role
 }
 
 func (u *ResumeUsecase) GetByID(ctx context.Context, resumeID int, userID int, role models.Role) (models.Resume, error) {
-	res, err := u.resumes.GetByID(ctx, resumeID)
-	if err != nil {
-		return models.Resume{}, err
-	}
-
-	if role.IsSeeker() {
-		if int64(res.SeekerID) != int64(userID) {
-			return models.Resume{}, apperrors.ErrForbidden
-		}
-	} else if role.IsEmployer() {
-		hasAccess, err := u.resumes.HasApplicantResume(ctx, resumeID, userID)
-		if err != nil {
-			return models.Resume{}, err
-		}
-		if !hasAccess {
-			return models.Resume{}, apperrors.ErrForbidden
-		}
-	} else {
-		return models.Resume{}, apperrors.ErrForbidden
-	}
-	return res, nil
+	return u.resumes.GetByID(ctx, resumeID, models.ResumeViewer{UserID: userID, Role: role})
 }
 
 func (u *ResumeUsecase) ListBySeekerID(ctx context.Context, seekerID int, filters dto.ListFilters) ([]models.Resume, error) {
@@ -140,26 +119,9 @@ func validatePreferences(preferences models.ResumePreferences) error {
 }
 
 func (u *ResumeUsecase) GeneratePDF(ctx context.Context, resumeID int, userID int, role models.Role) ([]byte, error) {
-	data, seekerID, err := u.resumes.GetForPDF(ctx, resumeID)
+	data, err := u.resumes.GetForPDF(ctx, resumeID, models.ResumeViewer{UserID: userID, Role: role})
 	if err != nil {
 		return nil, err
-	}
-
-	if role.IsSeeker() {
-		if seekerID != userID {
-			return nil, apperrors.ErrForbidden
-		}
-	} else if role.IsEmployer() {
-		hasAccess, err := u.resumes.HasApplicantResume(ctx, resumeID, userID)
-		if err != nil {
-			return nil, err
-		}
-
-		if !hasAccess {
-			return nil, apperrors.ErrForbidden
-		}
-	} else {
-		return nil, apperrors.ErrForbidden
 	}
 
 	pdfData, err := u.pdfGenerator.GeneratePDF(data)

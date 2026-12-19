@@ -14,7 +14,6 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -23,14 +22,18 @@ const (
 
 	resumeDetailsColumns = `target_position, city, employment_type, work_format, work_schedule, salary_from, portfolio_url, languages`
 
-	resumeSelectQuery = `
+	resumeSelectColumns = `
 		SELECT resume_id, seeker_id, title, COALESCE(description, ''),
 		       COALESCE(l.experience_text, ''), COALESCE(l.education_text, ''),
 		       r.created_at, r.updated_at,
-		       ` + resumeDetailsColumns + `
+		       ` + resumeDetailsColumns
+
+	resumeFrom = `
 		  FROM resume AS r
 		  LEFT JOIN resume_legacy_content AS l USING (resume_id)
 	`
+
+	resumeSelectQuery = resumeSelectColumns + resumeFrom
 
 	createQuery = `
 		WITH created_resume AS (
@@ -52,7 +55,15 @@ const (
 		  FROM created_resume
 	`
 
-	getByIDQuery = resumeSelectQuery + `
+	applicantExists = `EXISTS (
+		       SELECT 1 FROM application a
+		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
+		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
+		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
+		   )`
+	applicationAccess = `CASE WHEN $3::boolean THEN ` + applicantExists + ` ELSE false END`
+
+	getByIDQuery = resumeSelectColumns + ", " + applicationAccess + resumeFrom + `
 		 WHERE r.resume_id = $1 AND r.deleted_at IS NULL
 	`
 
@@ -60,15 +71,7 @@ const (
 		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
 	`
 
-	listApplicantResumesQuery = resumeSelectQuery + `
-		 WHERE r.seeker_id = $1 AND r.deleted_at IS NULL
-		   AND EXISTS (
-		       SELECT 1 FROM application a
-		       JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-		       JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
-		       WHERE snapshot.source_resume_id = r.resume_id AND v.employer_id = $2
-		   )
-	`
+	listApplicantResumesQuery = listBySeekerIDQuery + " AND " + applicantExists
 
 	updateQuery = `
 		WITH updated_resume AS (
@@ -118,24 +121,6 @@ func NewPostgresRepository(pool PgxPool) *PostgresRepository {
 	return &PostgresRepository{pool: pool}
 }
 
-func (r *PostgresRepository) HasApplicantResume(ctx context.Context, resumeID int, employerID int) (bool, error) {
-	query := `
-		SELECT EXISTS(
-			SELECT 1
-			FROM application a
-			JOIN vacancy v ON a.vacancy_id = v.vacancy_id
-			JOIN application_resume_snapshot snapshot ON snapshot.application_id = a.application_id
-			WHERE snapshot.source_resume_id = $1 AND v.employer_id = $2
-		)
-	`
-	var exists bool
-	err := r.pool.QueryRow(ctx, query, resumeID, employerID).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("check resume access: %w", err)
-	}
-	return exists, nil
-}
-
 func (r *PostgresRepository) Create(ctx context.Context, resume models.Resume) (models.Resume, error) {
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(
@@ -169,14 +154,15 @@ func (r *PostgresRepository) Create(ctx context.Context, resume models.Resume) (
 	return resume, nil
 }
 
-func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume, error) {
+func (r *PostgresRepository) GetByID(ctx context.Context, id int, viewer models.ResumeViewer) (models.Resume, error) {
 	var res models.Resume
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, getByIDQuery, id).
+		var hasApplication bool
+		err := tx.QueryRow(ctx, getByIDQuery, id, viewer.UserID, viewer.Role.IsEmployer()).
 			Scan(
 				&res.ID, &res.SeekerID, &res.Title, &res.Content.Description, &res.Content.Experience, &res.Content.Education, &res.CreatedAt, &res.UpdatedAt,
 				&res.Preferences.TargetPosition, &res.Preferences.City, &res.Preferences.EmploymentType, &res.Preferences.WorkFormat,
-				&res.Preferences.WorkSchedule, &res.Preferences.SalaryFrom, &res.Content.PortfolioURL, &res.Content.Languages,
+				&res.Preferences.WorkSchedule, &res.Preferences.SalaryFrom, &res.Content.PortfolioURL, &res.Content.Languages, &hasApplication,
 			)
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -185,7 +171,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id int) (models.Resume
 		if err != nil {
 			return fmt.Errorf("select resume: %w", err)
 		}
-		return structured.Resume.Load(ctx, tx, map[int64]*models.CareerDetails{int64(res.ID): &res.Career})
+		return loadAccessibleCareer(ctx, tx, viewer, id, res.SeekerID, hasApplication, &res.Career)
 	})
 	if err != nil {
 		return models.Resume{}, err
@@ -312,9 +298,10 @@ func (r *PostgresRepository) Delete(ctx context.Context, id int, seekerID int) e
 	return nil
 }
 
-func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeData, int, error) {
+func (r *PostgresRepository) GetForPDF(ctx context.Context, id int, viewer models.ResumeViewer) (dto.ResumeData, error) {
 	var data dto.ResumeData
 	var seekerID int
+	var hasApplication bool
 
 	err := structured.ReadTransaction(ctx, r.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
@@ -338,13 +325,13 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
                 COALESCE(r.work_schedule, ''),
                 COALESCE(r.languages, ''),
                 COALESCE(r.portfolio_url, ''),
-                r.salary_from::text
+                r.salary_from::text, `+applicationAccess+`
             FROM resume r
             LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id
             LEFT JOIN resume_legacy_content lc ON lc.resume_id = r.resume_id
             WHERE r.resume_id = $1
               AND r.deleted_at IS NULL
-        `, id).Scan(
+        `, id, viewer.UserID, viewer.Role.IsEmployer()).Scan(
 			&seekerID,
 			&data.FirstName,
 			&data.LastName,
@@ -365,6 +352,7 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
 			&data.Languages,
 			&data.PortfolioURL,
 			&data.SalaryFrom,
+			&hasApplication,
 		)
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -374,174 +362,17 @@ func (r *PostgresRepository) GetForPDF(ctx context.Context, id int) (dto.ResumeD
 			return fmt.Errorf("select resume for PDF: %w", err)
 		}
 
-		data.ExperienceItems = make([]dto.ExperienceItem, 0)
-		data.EducationItems = make([]dto.EducationItem, 0)
-		data.Skills = make([]dto.Skill, 0)
-		data.Projects = make([]dto.Project, 0)
-
-		if err := loadResumeExperience(ctx, tx, id, &data); err != nil {
-			return fmt.Errorf("load resume experience: %w", err)
-		}
-
-		if err := loadResumeEducation(ctx, tx, id, &data); err != nil {
-			return fmt.Errorf("load resume education: %w", err)
-		}
-
-		if err := loadResumeSkills(ctx, tx, id, &data); err != nil {
-			return fmt.Errorf("load resume skills: %w", err)
-		}
-
-		if err := loadResumeProjects(ctx, tx, id, &data); err != nil {
-			return fmt.Errorf("load resume projects: %w", err)
-		}
-
-		return nil
+		return loadAccessibleCareer(ctx, tx, viewer, id, seekerID, hasApplication, &data.CareerDetails)
 	})
-
 	if err != nil {
-		return dto.ResumeData{}, 0, err
+		return dto.ResumeData{}, err
 	}
-
-	return data, seekerID, nil
+	return data, nil
 }
 
-func loadResumeExperience(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
-	rows, err := tx.Query(ctx, `
-        SELECT
-            COALESCE(company_name, ''),
-            COALESCE(position_title, ''),
-            COALESCE(started_on::text, ''),
-            ended_on::text,
-            is_current,
-            COALESCE(achievements, '')
-        FROM resume_experience
-        WHERE resume_id = $1
-        ORDER BY "position" NULLS LAST, experience_id
-    `, resumeID)
-	if err != nil {
-		return err
+func loadAccessibleCareer(ctx context.Context, tx pgx.Tx, viewer models.ResumeViewer, id, ownerID int, hasApplication bool, career *models.CareerDetails) error {
+	if !viewer.CanRead(ownerID, hasApplication) {
+		return apperrors.ErrForbidden
 	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var item dto.ExperienceItem
-		var endedOn pgtype.Text
-
-		if err := rows.Scan(
-			&item.CompanyName,
-			&item.PositionTitle,
-			&item.StartedOn,
-			&endedOn,
-			&item.IsCurrent,
-			&item.Achievements,
-		); err != nil {
-			return err
-		}
-
-		if endedOn.Valid {
-			value := endedOn.String
-			item.EndedOn = &value
-		}
-
-		data.ExperienceItems = append(data.ExperienceItems, item)
-	}
-
-	return rows.Err()
-}
-
-func loadResumeEducation(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
-	rows, err := tx.Query(ctx, `
-        SELECT
-            COALESCE(record_type, ''),
-            COALESCE(institution, ''),
-            completion_year,
-            COALESCE(specialization, '')
-        FROM resume_education
-        WHERE resume_id = $1
-        ORDER BY "position" NULLS LAST, education_id
-    `, resumeID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var item dto.EducationItem
-		var completionYear pgtype.Int4
-
-		if err := rows.Scan(
-			&item.RecordType,
-			&item.Institution,
-			&completionYear,
-			&item.Specialization,
-		); err != nil {
-			return err
-		}
-
-		if completionYear.Valid {
-			value := int(completionYear.Int32)
-			item.CompletionYear = &value
-		}
-
-		data.EducationItems = append(data.EducationItems, item)
-	}
-
-	return rows.Err()
-}
-
-func loadResumeSkills(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
-	rows, err := tx.Query(ctx, `
-        SELECT COALESCE(name, '')
-        FROM resume_skill
-        WHERE resume_id = $1
-        ORDER BY "position" NULLS LAST, skill_id
-    `, resumeID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var item dto.Skill
-
-		if err := rows.Scan(&item.Name); err != nil {
-			return err
-		}
-
-		data.Skills = append(data.Skills, item)
-	}
-
-	return rows.Err()
-}
-
-func loadResumeProjects(ctx context.Context, tx pgx.Tx, resumeID int, data *dto.ResumeData) error {
-	rows, err := tx.Query(ctx, `
-        SELECT
-            COALESCE(title, ''),
-            COALESCE(url, ''),
-            COALESCE(description, '')
-        FROM resume_project
-        WHERE resume_id = $1
-        ORDER BY "position" NULLS LAST, project_id
-    `, resumeID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var item dto.Project
-
-		if err := rows.Scan(
-			&item.Title,
-			&item.URL,
-			&item.Description,
-		); err != nil {
-			return err
-		}
-
-		data.Projects = append(data.Projects, item)
-	}
-
-	return rows.Err()
+	return structured.Resume.Load(ctx, tx, map[int64]*models.CareerDetails{int64(id): career})
 }

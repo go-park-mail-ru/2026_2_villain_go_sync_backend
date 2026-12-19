@@ -66,7 +66,7 @@ func TestResumeUsecase_GetByID_Success(t *testing.T) {
 	expected := models.Resume{ID: 1, SeekerID: 10, Title: "Go dev"}
 
 	mockRepo.EXPECT().
-		GetByID(gomock.Any(), 1).
+		GetByID(gomock.Any(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}).
 		Return(expected, nil)
 
 	res, err := uc.GetByID(context.Background(), 1, 10, models.RoleSeeker)
@@ -87,7 +87,7 @@ func TestResumeUsecase_GetByID_NotFound(t *testing.T) {
 	uc := resumeUsecase.NewResumeUsecase(mockRepo, nil)
 
 	mockRepo.EXPECT().
-		GetByID(gomock.Any(), 1).
+		GetByID(gomock.Any(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}).
 		Return(models.Resume{}, apperrors.ErrNotFound)
 
 	_, err := uc.GetByID(context.Background(), 1, 10, models.RoleSeeker)
@@ -263,8 +263,11 @@ func TestResumeUsecase_GetByID_EmployerAccess(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := resume.NewMockResumeRepository(gomock.NewController(t))
-			repo.EXPECT().GetByID(gomock.Any(), 7).Return(models.Resume{ID: 7, SeekerID: 12}, nil)
-			repo.EXPECT().HasApplicantResume(gomock.Any(), 7, 42).Return(tc.allowed, tc.repoErr)
+			viewer := models.ResumeViewer{UserID: 42, Role: models.RoleEmployer}
+			if tc.repoErr == nil && !viewer.CanRead(12, tc.allowed) {
+				tc.repoErr = apperrors.ErrForbidden
+			}
+			repo.EXPECT().GetByID(gomock.Any(), 7, viewer).Return(models.Resume{ID: 7, SeekerID: 12}, tc.repoErr)
 
 			got, err := resumeUsecase.NewResumeUsecase(repo, nil).GetByID(t.Context(), 7, 42, models.RoleEmployer)
 			if !errors.Is(err, tc.wantErr) {
@@ -289,7 +292,6 @@ func TestResumeUsecase_GeneratePDF(t *testing.T) {
 		userID      int
 		hasAccess   bool
 		loadErr     error
-		accessErr   error
 		generateErr error
 		wantErr     error
 	}{
@@ -299,7 +301,7 @@ func TestResumeUsecase_GeneratePDF(t *testing.T) {
 		{name: "employer without application", role: models.RoleEmployer, userID: 42, wantErr: apperrors.ErrForbidden},
 		{name: "unknown role", userID: 12, wantErr: apperrors.ErrForbidden},
 		{name: "missing resume", role: models.RoleSeeker, userID: 12, loadErr: apperrors.ErrNotFound, wantErr: apperrors.ErrNotFound},
-		{name: "access lookup failed", role: models.RoleEmployer, userID: 42, accessErr: accessErr, wantErr: accessErr},
+		{name: "access lookup failed", role: models.RoleEmployer, userID: 42, loadErr: accessErr, wantErr: accessErr},
 		{name: "generation failed", role: models.RoleSeeker, userID: 12, generateErr: generateErr, wantErr: generateErr},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -309,10 +311,11 @@ func TestResumeUsecase_GeneratePDF(t *testing.T) {
 			uc := resume.NewResumeUsecase(repo, generator)
 			ctx := t.Context()
 
-			lookup := repo.EXPECT().GetForPDF(ctx, 7).Return(data, 12, tc.loadErr)
-			if tc.role == models.RoleEmployer {
-				lookup = repo.EXPECT().HasApplicantResume(ctx, 7, tc.userID).After(lookup).Return(tc.hasAccess, tc.accessErr)
+			viewer := models.ResumeViewer{UserID: tc.userID, Role: tc.role}
+			if tc.loadErr == nil && !viewer.CanRead(12, tc.hasAccess) {
+				tc.loadErr = apperrors.ErrForbidden
 			}
+			lookup := repo.EXPECT().GetForPDF(ctx, 7, viewer).Return(data, tc.loadErr)
 			var want []byte
 			if tc.wantErr == nil {
 				want = pdf

@@ -64,18 +64,18 @@ func TestPostgresRepository_GetByID_Success(t *testing.T) {
 	repo := resume.NewPostgresRepository(mockPool)
 	now := time.Now()
 
-	rows := pgxmock.NewRows([]string{"resume_id", "seeker_id", "title", "description", "experience", "education", "created_at", "updated_at", "target_position", "city", "employment_type", "work_format", "work_schedule", "salary_from", "portfolio_url", "languages"}).
-		AddRow(1, 10, "Go dev", "desc", "exp", "edu", now, now, nil, nil, nil, nil, nil, nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"resume_id", "seeker_id", "title", "description", "experience", "education", "created_at", "updated_at", "target_position", "city", "employment_type", "work_format", "work_schedule", "salary_from", "portfolio_url", "languages", "has_application"}).
+		AddRow(1, 10, "Go dev", "desc", "exp", "edu", now, now, nil, nil, nil, nil, nil, nil, nil, nil, false)
 
 	mockPool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	mockPool.ExpectQuery(`SELECT resume_id`).
-		WithArgs(1).
+		WithArgs(1, 10, false).
 		WillReturnRows(rows)
 	expectCareerDetails(mockPool, "resume")
 	mockPool.ExpectCommit()
 	mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
-	res, err := repo.GetByID(context.Background(), 1)
+	res, err := repo.GetByID(context.Background(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker})
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -93,12 +93,12 @@ func TestPostgresRepository_GetByID_NotFound(t *testing.T) {
 
 	mockPool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	mockPool.ExpectQuery(`SELECT resume_id`).
-		WithArgs(1).
+		WithArgs(1, 10, false).
 		WillReturnError(pgx.ErrNoRows)
 	mockPool.ExpectRollback()
 	mockPool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
-	_, err := repo.GetByID(context.Background(), 1)
+	_, err := repo.GetByID(context.Background(), 1, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker})
 
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("expected ErrNotFound, got %v", err)
@@ -128,39 +128,41 @@ func TestPostgresRepository_GetForPDF(t *testing.T) {
 			rows := pgxmock.NewRows([]string{
 				"seeker_id", "first_name", "last_name", "phone", "contact_email", "messenger", "about",
 				"title", "description", "experience_text", "education_text", "target_position", "city",
-				"employment_type", "work_format", "work_schedule", "languages", "portfolio_url", "salary_from",
-			}).AddRow(10, "Иван", "Иванов", "", tc.email, "", "", "CV", "", "", "", "Go", "", "", "", "", "", "", salary)
+				"employment_type", "work_format", "work_schedule", "languages", "portfolio_url", "salary_from", "has_application",
+			}).AddRow(10, "Иван", "Иванов", "", tc.email, "", "", "CV", "", "", "", "Go", "", "", "", "", "", "", salary, false)
 
 			pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-			pool.ExpectQuery(`COALESCE\(sp.contact_email, ''\).*r.salary_from::text FROM resume r LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id LEFT JOIN resume_legacy_content.*r.deleted_at IS NULL`).
-				WithArgs(7).WillReturnRows(rows)
-			pool.ExpectQuery("FROM resume_experience").WithArgs(7).WillReturnRows(pgxmock.NewRows([]string{
-				"company_name", "position_title", "started_on", "ended_on", "is_current", "achievements",
-			}).AddRow("Company", "", "", nil, true, ""))
-			pool.ExpectQuery("FROM resume_education").WithArgs(7).WillReturnRows(pgxmock.NewRows([]string{
-				"record_type", "institution", "completion_year", "specialization",
-			}).AddRow("", "University", nil, ""))
-			pool.ExpectQuery("FROM resume_skill").WithArgs(7).WillReturnRows(pgxmock.NewRows([]string{"name"}).AddRow("Go"))
-			pool.ExpectQuery("FROM resume_project").WithArgs(7).WillReturnRows(pgxmock.NewRows([]string{
-				"title", "url", "description",
-			}).AddRow("Project", "", ""))
+			pool.ExpectQuery(`COALESCE\(sp.contact_email, ''\).*r.salary_from::text, CASE WHEN .*snapshot.source_resume_id = r.resume_id.* FROM resume r LEFT JOIN seeker_profile sp ON sp.user_id = r.seeker_id LEFT JOIN resume_legacy_content.*r.deleted_at IS NULL`).
+				WithArgs(7, 10, false).WillReturnRows(rows)
+			pool.ExpectQuery("FROM resume_experience").WithArgs([]int64{7}).WillReturnRows(pgxmock.NewRows([]string{
+				"resume_id", "company_name", "position_title", "started_on", "ended_on", "is_current", "achievements",
+			}).AddRow(int64(7), new("Company"), nil, nil, nil, true, nil))
+			pool.ExpectQuery("FROM resume_education").WithArgs([]int64{7}).WillReturnRows(pgxmock.NewRows([]string{
+				"resume_id", "record_type", "institution", "completion_year", "specialization",
+			}).AddRow(int64(7), nil, new("University"), nil, nil))
+			pool.ExpectQuery("FROM resume_skill").WithArgs([]int64{7}).WillReturnRows(pgxmock.NewRows([]string{"resume_id", "name"}).AddRow(int64(7), "Go"))
+			pool.ExpectQuery("FROM resume_project").WithArgs([]int64{7}).WillReturnRows(pgxmock.NewRows([]string{
+				"resume_id", "title", "url", "description",
+			}).AddRow(int64(7), new("Project"), nil, nil))
 			pool.ExpectCommit()
 			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 
-			got, owner, err := resume.NewPostgresRepository(pool).GetForPDF(t.Context(), 7)
+			got, err := resume.NewPostgresRepository(pool).GetForPDF(t.Context(), 7, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker})
 			if err != nil {
 				t.Fatal(err)
 			}
 			want := dto.ResumeData{
 				FirstName: "Иван", LastName: "Иванов", Email: tc.email,
 				Title: "CV", TargetPosition: "Go", SalaryFrom: salary,
-				ExperienceItems: []dto.ExperienceItem{{CompanyName: "Company", IsCurrent: true}},
-				EducationItems:  []dto.EducationItem{{Institution: "University"}},
-				Skills:          []dto.Skill{{Name: "Go"}},
-				Projects:        []dto.Project{{Title: "Project"}},
+				CareerDetails: models.CareerDetails{
+					ExperienceItems: []models.ExperienceItem{{CompanyName: new("Company"), IsCurrent: true}},
+					EducationItems:  []models.EducationItem{{Institution: new("University")}},
+					Skills:          []models.NamedItem{{Name: "Go"}},
+					Projects:        []models.ProjectItem{{Title: new("Project")}},
+				},
 			}
-			if owner != 10 || !reflect.DeepEqual(got, want) {
-				t.Fatalf("GetForPDF() = %+v, %d, want %+v, 10", got, owner, want)
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("GetForPDF() = %+v, want %+v", got, want)
 			}
 			if err := pool.ExpectationsWereMet(); err != nil {
 				t.Fatal(err)
@@ -283,22 +285,55 @@ func expectCareerDetails(pool pgxmock.PgxPoolIface, prefix string) {
 	}
 }
 
-func TestPostgresRepository_HasApplicantResume(t *testing.T) {
-	pool, err := pgxmock.NewPool()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-
-	pool.ExpectQuery(`SELECT EXISTS\(.*FROM application a JOIN vacancy v`).
-		WithArgs(7, 42).
-		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
-	allowed, err := resume.NewPostgresRepository(pool).HasApplicantResume(t.Context(), 7, 42)
-	if err != nil || !allowed {
-		t.Fatalf("HasApplicantResume() = %t, %v, want true, nil", allowed, err)
-	}
-	if err := pool.ExpectationsWereMet(); err != nil {
-		t.Fatal(err)
+func TestResumeReadAccessBeforeCareer(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		viewer  models.ResumeViewer
+		applied bool
+		wantErr error
+	}{
+		{"owner", models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}, false, nil},
+		{"other", models.ResumeViewer{UserID: 11, Role: models.RoleSeeker}, false, apperrors.ErrForbidden},
+		{"employer with application", models.ResumeViewer{UserID: 42, Role: models.RoleEmployer}, true, nil},
+		{"employer without application", models.ResumeViewer{UserID: 42, Role: models.RoleEmployer}, false, apperrors.ErrForbidden},
+		{"unknown role", models.ResumeViewer{UserID: 10}, false, apperrors.ErrForbidden},
+	} {
+		for _, method := range []string{"GetByID", "GetForPDF"} {
+			t.Run(method+"/"+tc.name, func(t *testing.T) {
+				pool, err := pgxmock.NewPool()
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer pool.Close()
+				repo := resume.NewPostgresRepository(pool)
+				pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+				values := []any{7, 10, "CV", "", "", "", time.Now(), time.Now(), nil, nil, nil, nil, nil, nil, nil, nil, tc.applied}
+				if method == "GetForPDF" {
+					values = []any{10, "", "", "", "", "", "", "CV", "", "", "", "Go", "", "", "", "", "", "", nil, tc.applied}
+				}
+				pool.ExpectQuery(`CASE WHEN .*EXISTS .*snapshot.source_resume_id = r.resume_id AND v.employer_id = \$2`).
+					WithArgs(7, tc.viewer.UserID, tc.viewer.Role.IsEmployer()).
+					WillReturnRows(pgxmock.NewRows(make([]string, len(values))).AddRow(values...))
+				if tc.wantErr == nil {
+					expectCareerDetails(pool, "resume")
+					pool.ExpectCommit()
+				} else {
+					pool.ExpectRollback()
+				}
+				pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
+				if method == "GetForPDF" {
+					_, err = repo.GetForPDF(t.Context(), 7, tc.viewer)
+				} else {
+					_, err = repo.GetByID(t.Context(), 7, tc.viewer)
+				}
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("got %v, want %v", err, tc.wantErr)
+				}
+				if err := pool.ExpectationsWereMet(); err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
 	}
 }
 

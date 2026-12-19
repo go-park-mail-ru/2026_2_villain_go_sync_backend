@@ -47,10 +47,11 @@ func TestDownloadResumePDF(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := resume.NewMockResumeRepository(gomock.NewController(t))
 			if tc.userID != 0 && tc.id > 0 {
-				repo.EXPECT().GetForPDF(gomock.Any(), tc.id).Return(data, 10, tc.repoErr)
-			}
-			if tc.role == models.RoleEmployer {
-				repo.EXPECT().HasApplicantResume(gomock.Any(), tc.id, int(tc.userID)).Return(tc.code == http.StatusOK, nil)
+				viewer := models.ResumeViewer{UserID: int(tc.userID), Role: tc.role}
+				if tc.repoErr == nil && !viewer.CanRead(10, tc.userID == 20) {
+					tc.repoErr = apperrors.ErrForbidden
+				}
+				repo.EXPECT().GetForPDF(gomock.Any(), tc.id, viewer).Return(data, tc.repoErr)
 			}
 			handler := resumedelivery.NewHandler(resume.NewResumeUsecase(repo, generator))
 			gw := testGatewayWithResumes(t, cfg, nil, handler)

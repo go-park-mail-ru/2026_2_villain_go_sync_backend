@@ -72,34 +72,33 @@ func (mr *MockResumeRepositoryMockRecorder) Delete(ctx, id, seekerID any) *gomoc
 }
 
 // GetByID mocks base method.
-func (m *MockResumeRepository) GetByID(ctx context.Context, id int) (models.Resume, error) {
+func (m *MockResumeRepository) GetByID(ctx context.Context, id int, viewer models.ResumeViewer) (models.Resume, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByID", ctx, id)
+	ret := m.ctrl.Call(m, "GetByID", ctx, id, viewer)
 	ret0, _ := ret[0].(models.Resume)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetByID indicates an expected call of GetByID.
-func (mr *MockResumeRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
+func (mr *MockResumeRepositoryMockRecorder) GetByID(ctx, id, viewer any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockResumeRepository)(nil).GetByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockResumeRepository)(nil).GetByID), ctx, id, viewer)
 }
 
 // GetForPDF mocks base method.
-func (m *MockResumeRepository) GetForPDF(ctx context.Context, id int) (resume.ResumeData, int, error) {
+func (m *MockResumeRepository) GetForPDF(ctx context.Context, id int, viewer models.ResumeViewer) (resume.ResumeData, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetForPDF", ctx, id)
+	ret := m.ctrl.Call(m, "GetForPDF", ctx, id, viewer)
 	ret0, _ := ret[0].(resume.ResumeData)
-	ret1, _ := ret[1].(int)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // GetForPDF indicates an expected call of GetForPDF.
-func (mr *MockResumeRepositoryMockRecorder) GetForPDF(ctx, id any) *gomock.Call {
+func (mr *MockResumeRepositoryMockRecorder) GetForPDF(ctx, id, viewer any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetForPDF", reflect.TypeOf((*MockResumeRepository)(nil).GetForPDF), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetForPDF", reflect.TypeOf((*MockResumeRepository)(nil).GetForPDF), ctx, id, viewer)
 }
 
 // GetOwnerID mocks base method.
@@ -115,21 +114,6 @@ func (m *MockResumeRepository) GetOwnerID(ctx context.Context, id int) (int, err
 func (mr *MockResumeRepositoryMockRecorder) GetOwnerID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOwnerID", reflect.TypeOf((*MockResumeRepository)(nil).GetOwnerID), ctx, id)
-}
-
-// HasApplicantResume mocks base method.
-func (m *MockResumeRepository) HasApplicantResume(ctx context.Context, resumeID, employerID int) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "HasApplicantResume", ctx, resumeID, employerID)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// HasApplicantResume indicates an expected call of HasApplicantResume.
-func (mr *MockResumeRepositoryMockRecorder) HasApplicantResume(ctx, resumeID, employerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HasApplicantResume", reflect.TypeOf((*MockResumeRepository)(nil).HasApplicantResume), ctx, resumeID, employerID)
 }
 
 // ListApplicantResumes mocks base method.

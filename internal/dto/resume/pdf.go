@@ -1,5 +1,7 @@
 package resume
 
+import "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+
 type ResumeData struct {
 	FirstName string
 	LastName  string
@@ -21,34 +23,5 @@ type ResumeData struct {
 	PortfolioURL   string
 	SalaryFrom     *string
 
-	ExperienceItems []ExperienceItem
-	EducationItems  []EducationItem
-	Skills          []Skill
-	Projects        []Project
-}
-
-type ExperienceItem struct {
-	CompanyName   string
-	PositionTitle string
-	StartedOn     string
-	EndedOn       *string
-	IsCurrent     bool
-	Achievements  string
-}
-
-type EducationItem struct {
-	RecordType     string
-	Institution    string
-	CompletionYear *int
-	Specialization string
-}
-
-type Skill struct {
-	Name string
-}
-
-type Project struct {
-	Title       string
-	URL         string
-	Description string
+	models.CareerDetails
 }

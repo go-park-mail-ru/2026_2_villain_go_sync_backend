@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 )
 
 func TestFormatSalary(t *testing.T) {
@@ -66,7 +68,11 @@ func TestWrapLongWords(t *testing.T) {
 		{strings.Repeat("Wm1", 500), "", 9.5},
 	} {
 		doc.SetFont("Roboto", tc.style, tc.size)
-		lines := wrapByWords(doc, tc.word, maxWidth)
+		face := doc.fonts.regularFont
+		if tc.style == "B" {
+			face = doc.fonts.boldFont
+		}
+		lines := face.wrapByWords(doc, tc.word, maxWidth, "")
 		var got strings.Builder
 		for _, line := range lines {
 			if line.text == "" || !utf8.ValidString(line.text) || doc.GetStringWidth(line.text) > maxWidth {
@@ -91,7 +97,7 @@ func TestLinkAcrossPages(t *testing.T) {
 	pageWidth, pageHeight := doc.GetPageSize()
 	maxWidth := pageWidth - left - right
 	doc.SetFont("Roboto", "", 9.5)
-	lines := wrapByWords(doc, label+target, maxWidth)
+	lines := doc.fonts.regularFont.wrapByWords(doc, label+target, maxWidth, "")
 	var got strings.Builder
 	for i, line := range lines {
 		if len(line.links) != 1 || line.links[0].target != target {
@@ -125,10 +131,11 @@ func TestGenerateMultipagePDF(t *testing.T) {
 	portfolio := "https://example.com/" + strings.Repeat("portfolio/", 40)
 	resume := dto.ResumeData{
 		FirstName: "Анна", LastName: "Соколова", TargetPosition: "Разработчик", WorkSchedule: "5_2",
-		Description:     strings.Repeat("Проектирую сервисы и проверяю изменения в нагрузочных тестах. ", 150),
-		ExperienceItems: []dto.ExperienceItem{{CompanyName: "Команда", Achievements: strings.Repeat("Интеграция", 85)}},
-		Projects:        []dto.Project{{Title: "Инструменты разработки", URL: project}},
-		PortfolioURL:    portfolio,
+		Description: strings.Repeat("Проектирую сервисы и проверяю изменения в нагрузочных тестах. ", 150),
+		CareerDetails: models.CareerDetails{
+			ExperienceItems: []models.ExperienceItem{{CompanyName: new("Команда"), Achievements: new(strings.Repeat("Интеграция", 85))}},
+			Projects:        []models.ProjectItem{{Title: new("Инструменты разработки"), URL: &project}}},
+		PortfolioURL: portfolio,
 	}
 	result, err := testGenerator(t).GeneratePDF(resume)
 	if err != nil {
@@ -146,7 +153,7 @@ func TestGenerateMultipagePDF(t *testing.T) {
 
 func TestGeneratePreview(t *testing.T) {
 	salary := "1000000.00"
-	year := 2024
+	year := int16(2024)
 	endDate := "2025-01-01"
 
 	resume := dto.ResumeData{
@@ -168,44 +175,46 @@ func TestGeneratePreview(t *testing.T) {
 		PortfolioURL:   "https://github.com/example",
 		SalaryFrom:     &salary,
 
-		ExperienceItems: []dto.ExperienceItem{
-			{
-				CompanyName:   "Genius",
-				PositionTitle: "Backend Developer",
-				StartedOn:     "2022-01-01",
-				EndedOn:       &endDate,
-				Achievements:  "Разрабатывал backend-сервисы на Go и PostgreSQL.",
+		CareerDetails: models.CareerDetails{
+			ExperienceItems: []models.ExperienceItem{
+				{
+					CompanyName:   new("Genius"),
+					PositionTitle: new("Backend Developer"),
+					StartedOn:     new("2022-01-01"),
+					EndedOn:       &endDate,
+					Achievements:  new("Разрабатывал backend-сервисы на Go и PostgreSQL."),
+				},
+				{
+					CompanyName:   new("Example Company"),
+					PositionTitle: new("Junior Developer"),
+					StartedOn:     new("2020-01-01"),
+					IsCurrent:     true,
+					Achievements:  new("Разрабатывал REST API."),
+				},
 			},
-			{
-				CompanyName:   "Example Company",
-				PositionTitle: "Junior Developer",
-				StartedOn:     "2020-01-01",
-				IsCurrent:     true,
-				Achievements:  "Разрабатывал REST API.",
+
+			EducationItems: []models.EducationItem{
+				{
+					RecordType:     new("Высшее образование"),
+					Institution:    new("МГТУ"),
+					CompletionYear: &year,
+					Specialization: new("Информационные технологии"),
+				},
 			},
-		},
 
-		EducationItems: []dto.EducationItem{
-			{
-				RecordType:     "Высшее образование",
-				Institution:    "МГТУ",
-				CompletionYear: &year,
-				Specialization: "Информационные технологии",
+			Skills: []models.NamedItem{
+				{Name: "Go"},
+				{Name: "PostgreSQL"},
+				{Name: "Docker"},
+				{Name: "gRPC"},
 			},
-		},
 
-		Skills: []dto.Skill{
-			{Name: "Go"},
-			{Name: "PostgreSQL"},
-			{Name: "Docker"},
-			{Name: "gRPC"},
-		},
-
-		Projects: []dto.Project{
-			{
-				Title:       "Backend project",
-				URL:         "https://github.com/example/project",
-				Description: "REST API written in Go.",
+			Projects: []models.ProjectItem{
+				{
+					Title:       new("Backend project"),
+					URL:         new("https://github.com/example/project"),
+					Description: new("REST API written in Go."),
+				},
 			},
 		},
 	}
@@ -222,5 +231,96 @@ func TestGeneratePreview(t *testing.T) {
 	err = os.WriteFile(filepath.Join(t.TempDir(), "resume-preview.pdf"), result, 0600)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGeneratePDFUnsupportedUnicode(t *testing.T) {
+	g := testGenerator(t)
+	const supported = "Ёж № 42 — 123 ₽ • Café Ελληνικά ©"
+	for _, face := range []font{g.regularFont, g.boldFont} {
+		if got := face.displayText(supported); got != supported {
+			t.Fatalf("supported text changed to %q", got)
+		}
+		if got := face.displayText("А🚀東𐀀Б"); got != "А���Б" {
+			t.Fatalf("unsupported text = %q", got)
+		}
+	}
+	for _, data := range []dto.ResumeData{
+		{FirstName: "Анна 👩‍💻", Description: "東京 서울. Запуск проекта 🚀.", TargetPosition: "Разработчик",
+			CareerDetails: models.CareerDetails{Projects: []models.ProjectItem{{Title: new("✨ Проект"), Description: new("Готово ✅")}}}},
+		{FirstName: "Иван", Description: supported},
+	} {
+		result, err := g.GeneratePDF(data)
+		if err != nil || !bytes.HasPrefix(result, []byte("%PDF-")) || !bytes.HasSuffix(bytes.TrimSpace(result), []byte("%%EOF")) {
+			t.Fatalf("invalid PDF, length = %d, err = %v", len(result), err)
+		}
+	}
+}
+
+func TestGeneratePDFRecoversLocally(t *testing.T) {
+	g := testGenerator(t)
+	broken := *g
+	broken.regularFont.face = nil
+	if data, err := broken.GeneratePDF(dto.ResumeData{Title: "Резюме"}); err == nil || data != nil {
+		t.Fatalf("expected a rendering error, got %d bytes, %v", len(data), err)
+	}
+	if data, err := g.GeneratePDF(dto.ResumeData{Title: "Резюме"}); err != nil || len(data) == 0 {
+		t.Fatalf("next document: %v", err)
+	}
+}
+
+func TestLinkTarget(t *testing.T) {
+	for _, tc := range []struct {
+		word  string
+		exact bool
+		want  string
+	}{
+		{"https://example.org/demo.", false, "https://example.org/demo"},
+		{"(https://example.org/a_(b)).", false, "https://example.org/a_(b)"},
+		{"«https://example.org/docs?name=1&copy=2»,", false, "https://example.org/docs?name=1&copy=2"},
+		{"https://example.org/a,b?x=%2F&x=3#page", false, "https://example.org/a,b?x=%2F&x=3#page"},
+		{"https://example.org/a?x=1!", true, "https://example.org/a?x=1!"},
+		{"https://example.org/end.", true, "https://example.org/end."},
+		{"https://[::1]", false, "https://[::1]"},
+		{"www.example.org;", false, "https://www.example.org"},
+		{"file:///tmp/file", false, ""},
+	} {
+		got, _, _ := linkTarget(tc.word, tc.exact)
+		if got != tc.want {
+			t.Errorf("linkTarget(%q) = %q, want %q", tc.word, got, tc.want)
+		}
+	}
+}
+
+func TestWrappedURLWithPunctuation(t *testing.T) {
+	g := testGenerator(t)
+	doc, err := g.newDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.SetFont("Roboto", "", 9.5)
+	target := "https://example.org/" + strings.Repeat("folder/", 60) + "doc?a=%2F&copy=2"
+	visible := "«" + target + "»."
+	lines := g.regularFont.wrapByWords(doc, visible, 175, "")
+	var text strings.Builder
+	var clickable float64
+	for _, line := range lines {
+		text.WriteString(line.text)
+		for _, link := range line.links {
+			if link.target != target {
+				t.Fatalf("URL changed to %q", link.target)
+			}
+			clickable += link.width
+		}
+	}
+	if len(lines) < 2 || text.String() != visible || math.Abs(clickable-doc.GetStringWidth(target)) > 0.001 {
+		t.Fatal("link text or annotation bounds changed")
+	}
+	result, err := g.GeneratePDF(dto.ResumeData{Description: "Ссылка " + visible, PortfolioURL: target + "!"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Count(result, []byte("/URI ("+target+")")) < 2 || bytes.Count(result, []byte("/URI ("+target+"!)")) < 2 {
+		t.Fatal("lost original URL or query parameters")
 	}
 }
