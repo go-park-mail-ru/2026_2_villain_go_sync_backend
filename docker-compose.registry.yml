@@ -1,0 +1,32 @@
+services:
+  auth:
+    image: "${IMAGE_PREFIX}-auth:${RELEASE_SHA}"
+    build: !reset null
+
+  vacancy:
+    image: "${IMAGE_PREFIX}-vacancy:${RELEASE_SHA}"
+    build: !reset null
+
+  seeker:
+    image: "${IMAGE_PREFIX}-seeker:${RELEASE_SHA}"
+    build: !reset null
+
+  application:
+    image: "${IMAGE_PREFIX}-application:${RELEASE_SHA}"
+    build: !reset null
+
+  gateway:
+    image: "${IMAGE_PREFIX}-gateway:${RELEASE_SHA}"
+    build: !reset null
+
+  onlineconf:
+    image: "${IMAGE_PREFIX}-onlineconf:${RELEASE_SHA}"
+    build: !reset null
+
+  migrate:
+    image: "${IMAGE_PREFIX}-migrations:${RELEASE_SHA}"
+    build: !reset null
+
+  onlineconf-migrate:
+    image: "${IMAGE_PREFIX}-migrations:${RELEASE_SHA}"
+    build: !reset null
