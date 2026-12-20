@@ -43,6 +43,20 @@ func (m *MockVacancyRepository) EXPECT() *MockVacancyRepositoryMockRecorder {
 	return m.recorder
 }
 
+// AddFavorite mocks base method.
+func (m *MockVacancyRepository) AddFavorite(ctx context.Context, userID, vacancyID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddFavorite", ctx, userID, vacancyID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddFavorite indicates an expected call of AddFavorite.
+func (mr *MockVacancyRepositoryMockRecorder) AddFavorite(ctx, userID, vacancyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFavorite", reflect.TypeOf((*MockVacancyRepository)(nil).AddFavorite), ctx, userID, vacancyID)
+}
+
 // Create mocks base method.
 func (m *MockVacancyRepository) Create(ctx context.Context, arg1 models.Vacancy, categoryIDs []int64) (models.Vacancy, error) {
 	m.ctrl.T.Helper()
@@ -72,19 +86,33 @@ func (mr *MockVacancyRepositoryMockRecorder) Delete(ctx, vacancyID, employerID a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockVacancyRepository)(nil).Delete), ctx, vacancyID, employerID)
 }
 
-// GetByID mocks base method.
-func (m *MockVacancyRepository) GetByID(ctx context.Context, id int64) (models.Vacancy, error) {
+// DeleteNote mocks base method.
+func (m *MockVacancyRepository) DeleteNote(ctx context.Context, userID, vacancyID int64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetByID", ctx, id)
+	ret := m.ctrl.Call(m, "DeleteNote", ctx, userID, vacancyID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteNote indicates an expected call of DeleteNote.
+func (mr *MockVacancyRepositoryMockRecorder) DeleteNote(ctx, userID, vacancyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockVacancyRepository)(nil).DeleteNote), ctx, userID, vacancyID)
+}
+
+// GetByID mocks base method.
+func (m *MockVacancyRepository) GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetByID", ctx, id, viewerID)
 	ret0, _ := ret[0].(models.Vacancy)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetByID indicates an expected call of GetByID.
-func (mr *MockVacancyRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) GetByID(ctx, id, viewerID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockVacancyRepository)(nil).GetByID), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockVacancyRepository)(nil).GetByID), ctx, id, viewerID)
 }
 
 // ListByEmployer mocks base method.
@@ -118,10 +146,26 @@ func (mr *MockVacancyRepositoryMockRecorder) ListCategories(ctx any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCategories", reflect.TypeOf((*MockVacancyRepository)(nil).ListCategories), ctx)
 }
 
-// ListVacancies mocks base method.
-func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagination.Params, query string, filters vacancy.CatalogFilters) ([]models.Vacancy, int64, error) {
+// ListFavorites mocks base method.
+func (m *MockVacancyRepository) ListFavorites(ctx context.Context, userID int64, params pagination.Params) ([]models.FavoriteVacancy, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListVacancies", ctx, params, query, filters)
+	ret := m.ctrl.Call(m, "ListFavorites", ctx, userID, params)
+	ret0, _ := ret[0].([]models.FavoriteVacancy)
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// ListFavorites indicates an expected call of ListFavorites.
+func (mr *MockVacancyRepositoryMockRecorder) ListFavorites(ctx, userID, params any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListFavorites", reflect.TypeOf((*MockVacancyRepository)(nil).ListFavorites), ctx, userID, params)
+}
+
+// ListVacancies mocks base method.
+func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagination.Params, query string, filters vacancy.CatalogFilters, viewerID *int64) ([]models.Vacancy, int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListVacancies", ctx, params, query, filters, viewerID)
 	ret0, _ := ret[0].([]models.Vacancy)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
@@ -129,9 +173,23 @@ func (m *MockVacancyRepository) ListVacancies(ctx context.Context, params pagina
 }
 
 // ListVacancies indicates an expected call of ListVacancies.
-func (mr *MockVacancyRepositoryMockRecorder) ListVacancies(ctx, params, query, filters any) *gomock.Call {
+func (mr *MockVacancyRepositoryMockRecorder) ListVacancies(ctx, params, query, filters, viewerID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancies", reflect.TypeOf((*MockVacancyRepository)(nil).ListVacancies), ctx, params, query, filters)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVacancies", reflect.TypeOf((*MockVacancyRepository)(nil).ListVacancies), ctx, params, query, filters, viewerID)
+}
+
+// RemoveFavorite mocks base method.
+func (m *MockVacancyRepository) RemoveFavorite(ctx context.Context, userID, vacancyID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoveFavorite", ctx, userID, vacancyID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RemoveFavorite indicates an expected call of RemoveFavorite.
+func (mr *MockVacancyRepositoryMockRecorder) RemoveFavorite(ctx, userID, vacancyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveFavorite", reflect.TypeOf((*MockVacancyRepository)(nil).RemoveFavorite), ctx, userID, vacancyID)
 }
 
 // Update mocks base method.
@@ -147,6 +205,20 @@ func (m *MockVacancyRepository) Update(ctx context.Context, arg1 models.Vacancy,
 func (mr *MockVacancyRepositoryMockRecorder) Update(ctx, arg1, categoryIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockVacancyRepository)(nil).Update), ctx, arg1, categoryIDs)
+}
+
+// UpsertNote mocks base method.
+func (m *MockVacancyRepository) UpsertNote(ctx context.Context, userID, vacancyID int64, body string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpsertNote", ctx, userID, vacancyID, body)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpsertNote indicates an expected call of UpsertNote.
+func (mr *MockVacancyRepositoryMockRecorder) UpsertNote(ctx, userID, vacancyID, body any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertNote", reflect.TypeOf((*MockVacancyRepository)(nil).UpsertNote), ctx, userID, vacancyID, body)
 }
 
 // MockUserRepository is a mock of UserRepository interface.

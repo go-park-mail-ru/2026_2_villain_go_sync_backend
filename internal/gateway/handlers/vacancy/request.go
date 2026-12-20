@@ -43,3 +43,7 @@ type UpdateVacancyRequest struct {
 	OfficeAddress    *sanitizer.SafeString `json:"office_address"`
 	CategoryIDs      *[]int64              `json:"category_ids"`
 }
+
+type UpsertNoteRequest struct {
+	Body string `json:"body"`
+}

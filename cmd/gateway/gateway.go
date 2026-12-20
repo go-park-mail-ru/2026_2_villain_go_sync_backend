@@ -90,13 +90,19 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		Logout:          http.HandlerFunc(authHTTP.Logout),
 		Me:              http.HandlerFunc(authHTTP.Me),
 
-		ListVacancies:         http.HandlerFunc(vacancyHTTP.ListVacancies),
-		GetVacancy:            http.HandlerFunc(vacancyHTTP.GetByID),
+		ListVacancies:         middleware.OptionalAuth(verifier, http.HandlerFunc(vacancyHTTP.ListVacancies)),
+		GetVacancy:            middleware.OptionalAuth(verifier, http.HandlerFunc(vacancyHTTP.GetByID)),
 		CreateVacancy:         http.HandlerFunc(vacancyHTTP.CreateVacancy),
 		ListEmployerVacancies: http.HandlerFunc(vacancyHTTP.ListVacanciesByEmployer),
 		UpdateVacancy:         http.HandlerFunc(vacancyHTTP.UpdateVacancy),
 		DeleteVacancy:         http.HandlerFunc(vacancyHTTP.Delete),
 		ListCategories:        http.HandlerFunc(vacancyHTTP.ListCategories),
+
+		ListFavoriteVacancies: http.HandlerFunc(vacancyHTTP.ListFavorites),
+		AddFavoriteVacancy:    http.HandlerFunc(vacancyHTTP.AddFavorite),
+		RemoveFavoriteVacancy: http.HandlerFunc(vacancyHTTP.RemoveFavorite),
+		UpsertVacancyNote:     http.HandlerFunc(vacancyHTTP.UpsertNote),
+		DeleteVacancyNote:     http.HandlerFunc(vacancyHTTP.DeleteNote),
 
 		CreateResume: http.HandlerFunc(resumeHTTP.Create),
 		UpdateResume: http.HandlerFunc(resumeHTTP.Update),

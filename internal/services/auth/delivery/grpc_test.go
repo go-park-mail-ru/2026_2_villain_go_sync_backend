@@ -3,6 +3,7 @@ package delivery
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/security"
 	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/auth/usecase"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
+	"github.com/jackc/pgx/v5/pgconn"
+	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -101,6 +104,28 @@ func TestRegisterRejectsInvalidCredentials(t *testing.T) {
 			})
 			if status.Code(err) != codes.InvalidArgument {
 				t.Fatalf("error = %v, want InvalidArgument", err)
+			}
+		})
+	}
+}
+
+func TestLoginDatabaseTimeout(t *testing.T) {
+	const email = "test@example.com"
+	for _, tc := range []struct {
+		name string
+		code string
+	}{
+		{name: "statement timeout", code: "57014"},
+		{name: "lock timeout", code: "55P03"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := usecase.NewMockUserRepository(gomock.NewController(t))
+			repo.EXPECT().GetByEmail(gomock.Any(), email).
+				Return(models.User{}, fmt.Errorf("select user: %w", &pgconn.PgError{Code: tc.code}))
+			h := NewAuthGRPCHandler(usecase.NewAuthUsecase(repo, nil))
+			_, err := h.Login(t.Context(), &pb.LoginRequest{Email: email, Password: "Password123"})
+			if status.Code(err) != codes.DeadlineExceeded {
+				t.Fatalf("error = %v, want DeadlineExceeded", err)
 			}
 		})
 	}

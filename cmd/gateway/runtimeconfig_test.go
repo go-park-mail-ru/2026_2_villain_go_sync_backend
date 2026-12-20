@@ -231,7 +231,9 @@ func TestOnlineConfUpdatesProductRoutesWithoutRestart(t *testing.T) {
 		Content: models.VacancyContent{Responsibilities: "Work"}, Requirements: models.VacancyRequirements{Description: "Go"},
 		Salary: models.VacancySalary{Currency: models.CurrencyRUB}, Categories: []string{"a", "b", "c", "d", "e"},
 	}
-	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID).Return(existing, nil).Times(3)
+	viewerID := seekerID
+	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID, &viewerID).Return(existing, nil)
+	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID, (*int64)(nil)).Return(existing, nil).Times(2)
 	vacancies.EXPECT().Update(gomock.Any(), gomock.Any(), (*[]int64)(nil)).Return(existing, nil)
 	requireStatus(t, productRequest(handler, "GET", "/api/vacancies/7", "", seekerToken), http.StatusOK)
 	requireStatus(t, productRequest(handler, "PATCH", "/api/vacancies/7", `{"title":"Renamed"}`, employerToken), http.StatusOK)

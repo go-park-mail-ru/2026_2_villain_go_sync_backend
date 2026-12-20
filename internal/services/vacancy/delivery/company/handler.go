@@ -10,6 +10,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/profileimage"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -94,6 +95,8 @@ func companyRPCError(err error, notFoundMessage string) error {
 		return status.Error(codes.Aborted, "company logo changed")
 	case errors.Is(err, apperrors.ErrNotFound):
 		return status.Error(codes.NotFound, notFoundMessage)
+	case rpcerrors.IsPostgresTimeout(err):
+		return status.Error(codes.DeadlineExceeded, "database timeout")
 	default:
 		return status.Error(codes.Internal, "internal server error")
 	}

@@ -18,24 +18,6 @@ type collection[T any] struct {
 	values    func(T) []any
 }
 
-func newCollection[T any](table, ownerColumn, columns, projection, placeholders string,
-	scan func(*T) []any, values func(T) []any,
-) collection[T] {
-	if projection == "" {
-		projection = columns
-	}
-	return collection[T]{
-		table: table,
-		selectSQL: fmt.Sprintf("SELECT %s, %s FROM %s WHERE %s = ANY($1::bigint[]) ORDER BY %s, position",
-			ownerColumn, projection, table, ownerColumn, ownerColumn),
-		deleteSQL: fmt.Sprintf("DELETE FROM %s WHERE %s = $1", table, ownerColumn),
-		insertSQL: fmt.Sprintf("INSERT INTO %s (%s, position, %s) VALUES ($1, $2, %s)",
-			table, ownerColumn, columns, placeholders),
-		scan:   scan,
-		values: values,
-	}
-}
-
 func (c collection[T]) read(ctx context.Context, tx pgx.Tx, ids []int64, target func(int64) *[]T) error {
 	rows, err := tx.Query(ctx, c.selectSQL, ids)
 	if err != nil {
@@ -85,64 +67,59 @@ func ReadTransaction(ctx context.Context, pool interface {
 	}, fn)
 }
 
-func newExperienceCollection(table, owner string) collection[models.ExperienceItem] {
-	return newCollection(table, owner, "company_name, position_title, started_on, ended_on, is_current, achievements",
-		"company_name, position_title, to_char(started_on, 'YYYY-MM-DD'), to_char(ended_on, 'YYYY-MM-DD'), is_current, achievements", "$3, $4, $5::text::date, $6::text::date, $7, $8",
-		func(item *models.ExperienceItem) []any {
+func newExperienceCollection(table, selectSQL, deleteSQL, insertSQL string) collection[models.ExperienceItem] {
+	return collection[models.ExperienceItem]{table: table, selectSQL: selectSQL, deleteSQL: deleteSQL, insertSQL: insertSQL,
+		scan: func(item *models.ExperienceItem) []any {
 			return []any{&item.CompanyName, &item.PositionTitle, &item.StartedOn, &item.EndedOn, &item.IsCurrent, &item.Achievements}
 		},
-		func(item models.ExperienceItem) []any {
+		values: func(item models.ExperienceItem) []any {
 			return []any{item.CompanyName, item.PositionTitle, item.StartedOn, item.EndedOn, item.IsCurrent, item.Achievements}
 		},
-	)
+	}
 }
 
-func newEducationCollection(table, owner string) collection[models.EducationItem] {
-	return newCollection(table, owner, "record_type, institution, completion_year, specialization",
-		"", "$3, $4, $5, $6",
-		func(item *models.EducationItem) []any {
+func newEducationCollection(table, selectSQL, deleteSQL, insertSQL string) collection[models.EducationItem] {
+	return collection[models.EducationItem]{table: table, selectSQL: selectSQL, deleteSQL: deleteSQL, insertSQL: insertSQL,
+		scan: func(item *models.EducationItem) []any {
 			return []any{&item.RecordType, &item.Institution, &item.CompletionYear, &item.Specialization}
 		},
-		func(item models.EducationItem) []any {
+		values: func(item models.EducationItem) []any {
 			return []any{item.RecordType, item.Institution, item.CompletionYear, item.Specialization}
 		},
-	)
+	}
 }
 
-func newNamedCollection(table, owner string) collection[models.NamedItem] {
-	return newCollection(table, owner, "name",
-		"", "$3",
-		func(item *models.NamedItem) []any {
+func newNamedCollection(table, selectSQL, deleteSQL, insertSQL string) collection[models.NamedItem] {
+	return collection[models.NamedItem]{table: table, selectSQL: selectSQL, deleteSQL: deleteSQL, insertSQL: insertSQL,
+		scan: func(item *models.NamedItem) []any {
 			return []any{&item.Name}
 		},
-		func(item models.NamedItem) []any {
+		values: func(item models.NamedItem) []any {
 			return []any{strings.TrimSpace(item.Name)}
 		},
-	)
+	}
 }
 
-func newProjectCollection(table, owner string) collection[models.ProjectItem] {
-	return newCollection(table, owner, "title, url, description",
-		"", "$3, $4, $5",
-		func(item *models.ProjectItem) []any {
+func newProjectCollection(table, selectSQL, deleteSQL, insertSQL string) collection[models.ProjectItem] {
+	return collection[models.ProjectItem]{table: table, selectSQL: selectSQL, deleteSQL: deleteSQL, insertSQL: insertSQL,
+		scan: func(item *models.ProjectItem) []any {
 			return []any{&item.Title, &item.URL, &item.Description}
 		},
-		func(item models.ProjectItem) []any {
+		values: func(item models.ProjectItem) []any {
 			return []any{item.Title, item.URL, item.Description}
 		},
-	)
+	}
 }
 
-func newCultureCollection(table, owner string) collection[models.CultureItem] {
-	return newCollection(table, owner, "title, short_description, description",
-		"", "$3, $4, $5",
-		func(item *models.CultureItem) []any {
+func newCultureCollection(table, selectSQL, deleteSQL, insertSQL string) collection[models.CultureItem] {
+	return collection[models.CultureItem]{table: table, selectSQL: selectSQL, deleteSQL: deleteSQL, insertSQL: insertSQL,
+		scan: func(item *models.CultureItem) []any {
 			return []any{&item.Title, &item.ShortDescription, &item.Description}
 		},
-		func(item models.CultureItem) []any {
+		values: func(item models.CultureItem) []any {
 			return []any{item.Title, item.ShortDescription, item.Description}
 		},
-	)
+	}
 }
 
 type CareerCollections struct {
@@ -154,25 +131,105 @@ type CareerCollections struct {
 
 var (
 	Seeker = CareerCollections{
-		experience: newExperienceCollection("seeker_experience", "seeker_id"),
-		education:  newEducationCollection("seeker_education", "seeker_id"),
-		skills:     newNamedCollection("seeker_skill", "seeker_id"),
-		projects:   newProjectCollection("seeker_project", "seeker_id"),
+		experience: newExperienceCollection("seeker_experience",
+			`SELECT seeker_id, company_name, position_title, to_char(started_on, 'YYYY-MM-DD'), to_char(ended_on, 'YYYY-MM-DD'), is_current, achievements
+ FROM seeker_experience WHERE seeker_id = ANY($1::bigint[]) ORDER BY seeker_id, position`,
+			`DELETE FROM seeker_experience WHERE seeker_id = $1`,
+			`INSERT INTO seeker_experience (seeker_id, position, company_name, position_title, started_on, ended_on, is_current, achievements)
+ VALUES ($1, $2, $3, $4, $5::text::date, $6::text::date, $7, $8)`,
+		),
+		education: newEducationCollection("seeker_education",
+			`SELECT seeker_id, record_type, institution, completion_year, specialization
+ FROM seeker_education WHERE seeker_id = ANY($1::bigint[]) ORDER BY seeker_id, position`,
+			`DELETE FROM seeker_education WHERE seeker_id = $1`,
+			`INSERT INTO seeker_education (seeker_id, position, record_type, institution, completion_year, specialization)
+ VALUES ($1, $2, $3, $4, $5, $6)`,
+		),
+		skills: newNamedCollection("seeker_skill",
+			`SELECT seeker_id, name
+ FROM seeker_skill WHERE seeker_id = ANY($1::bigint[]) ORDER BY seeker_id, position`,
+			`DELETE FROM seeker_skill WHERE seeker_id = $1`,
+			`INSERT INTO seeker_skill (seeker_id, position, name)
+ VALUES ($1, $2, $3)`,
+		),
+		projects: newProjectCollection("seeker_project",
+			`SELECT seeker_id, title, url, description
+ FROM seeker_project WHERE seeker_id = ANY($1::bigint[]) ORDER BY seeker_id, position`,
+			`DELETE FROM seeker_project WHERE seeker_id = $1`,
+			`INSERT INTO seeker_project (seeker_id, position, title, url, description)
+ VALUES ($1, $2, $3, $4, $5)`,
+		),
 	}
 	Resume = CareerCollections{
-		experience: newExperienceCollection("resume_experience", "resume_id"),
-		education:  newEducationCollection("resume_education", "resume_id"),
-		skills:     newNamedCollection("resume_skill", "resume_id"),
-		projects:   newProjectCollection("resume_project", "resume_id"),
+		experience: newExperienceCollection("resume_experience",
+			`SELECT resume_id, company_name, position_title, to_char(started_on, 'YYYY-MM-DD'), to_char(ended_on, 'YYYY-MM-DD'), is_current, achievements
+ FROM resume_experience WHERE resume_id = ANY($1::bigint[]) ORDER BY resume_id, position`,
+			`DELETE FROM resume_experience WHERE resume_id = $1`,
+			`INSERT INTO resume_experience (resume_id, position, company_name, position_title, started_on, ended_on, is_current, achievements)
+ VALUES ($1, $2, $3, $4, $5::text::date, $6::text::date, $7, $8)`,
+		),
+		education: newEducationCollection("resume_education",
+			`SELECT resume_id, record_type, institution, completion_year, specialization
+ FROM resume_education WHERE resume_id = ANY($1::bigint[]) ORDER BY resume_id, position`,
+			`DELETE FROM resume_education WHERE resume_id = $1`,
+			`INSERT INTO resume_education (resume_id, position, record_type, institution, completion_year, specialization)
+ VALUES ($1, $2, $3, $4, $5, $6)`,
+		),
+		skills: newNamedCollection("resume_skill",
+			`SELECT resume_id, name
+ FROM resume_skill WHERE resume_id = ANY($1::bigint[]) ORDER BY resume_id, position`,
+			`DELETE FROM resume_skill WHERE resume_id = $1`,
+			`INSERT INTO resume_skill (resume_id, position, name)
+ VALUES ($1, $2, $3)`,
+		),
+		projects: newProjectCollection("resume_project",
+			`SELECT resume_id, title, url, description
+ FROM resume_project WHERE resume_id = ANY($1::bigint[]) ORDER BY resume_id, position`,
+			`DELETE FROM resume_project WHERE resume_id = $1`,
+			`INSERT INTO resume_project (resume_id, position, title, url, description)
+ VALUES ($1, $2, $3, $4, $5)`,
+		),
 	}
 	applicationSnapshot = CareerCollections{
-		experience: newExperienceCollection("application_snapshot_experience", "application_id"),
-		education:  newEducationCollection("application_snapshot_education", "application_id"),
-		skills:     newNamedCollection("application_snapshot_skill", "application_id"),
-		projects:   newProjectCollection("application_snapshot_project", "application_id"),
+		experience: newExperienceCollection("application_snapshot_experience",
+			`SELECT application_id, company_name, position_title, to_char(started_on, 'YYYY-MM-DD'), to_char(ended_on, 'YYYY-MM-DD'), is_current, achievements
+ FROM application_snapshot_experience WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position`,
+			"",
+			"",
+		),
+		education: newEducationCollection("application_snapshot_education",
+			`SELECT application_id, record_type, institution, completion_year, specialization
+ FROM application_snapshot_education WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position`,
+			"",
+			"",
+		),
+		skills: newNamedCollection("application_snapshot_skill",
+			`SELECT application_id, name
+ FROM application_snapshot_skill WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position`,
+			"",
+			"",
+		),
+		projects: newProjectCollection("application_snapshot_project",
+			`SELECT application_id, title, url, description
+ FROM application_snapshot_project WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position`,
+			"",
+			"",
+		),
 	}
-	technology = newNamedCollection("employer_technology", "employer_id")
-	culture    = newCultureCollection("employer_culture", "employer_id")
+	technology = newNamedCollection("employer_technology",
+		`SELECT employer_id, name
+ FROM employer_technology WHERE employer_id = ANY($1::bigint[]) ORDER BY employer_id, position`,
+		`DELETE FROM employer_technology WHERE employer_id = $1`,
+		`INSERT INTO employer_technology (employer_id, position, name)
+ VALUES ($1, $2, $3)`,
+	)
+	culture = newCultureCollection("employer_culture",
+		`SELECT employer_id, title, short_description, description
+ FROM employer_culture WHERE employer_id = ANY($1::bigint[]) ORDER BY employer_id, position`,
+		`DELETE FROM employer_culture WHERE employer_id = $1`,
+		`INSERT INTO employer_culture (employer_id, position, title, short_description, description)
+ VALUES ($1, $2, $3, $4, $5)`,
+	)
 )
 
 func (c CareerCollections) Load(ctx context.Context, tx pgx.Tx, targets map[int64]*models.CareerDetails) error {

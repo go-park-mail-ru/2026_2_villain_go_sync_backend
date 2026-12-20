@@ -119,7 +119,7 @@ func TestVacancyUsecase_Update_WrongOwner(t *testing.T) {
 		Return(true, nil)
 
 	mockVacancyRepo.EXPECT().
-		GetByID(gomock.Any(), int64(1)).
+		GetByID(gomock.Any(), int64(1), (*int64)(nil)).
 		Return(models.Vacancy{ID: 1, Company: models.VacancyCompany{EmployerID: 99}}, nil)
 
 	_, err := uc.Update(context.Background(), dto.UpdateVacancyInput{

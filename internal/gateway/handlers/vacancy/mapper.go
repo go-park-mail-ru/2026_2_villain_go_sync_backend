@@ -42,6 +42,21 @@ func newVacancyHTTPResponse(v *pb.Vacancy) dto.VacancyResponse {
 	return response
 }
 
+func newVacancyWithFavorite(v *pb.Vacancy) dto.VacancyWithFavoriteResponse {
+	return dto.VacancyWithFavoriteResponse{
+		VacancyResponse: newVacancyHTTPResponse(v),
+		IsFavorite:      v.GetIsFavorite(),
+	}
+}
+
+func newCatalogPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagination.Response[dto.VacancyWithFavoriteResponse] {
+	result := make([]dto.VacancyWithFavoriteResponse, len(items))
+	for i, item := range items {
+		result[i] = newVacancyWithFavorite(item)
+	}
+	return pagination.Response[dto.VacancyWithFavoriteResponse]{Items: result, Pagination: paginationMetadata(page)}
+}
+
 func newVacancyPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagination.Response[dto.VacancyResponse] {
 	result := pagination.Response[dto.VacancyResponse]{
 		Items: make([]dto.VacancyResponse, 0, len(items)),
@@ -50,9 +65,13 @@ func newVacancyPageHTTPResponse(items []*pb.Vacancy, page *pb.Pagination) pagina
 		result.Items = append(result.Items, newVacancyHTTPResponse(item))
 	}
 	if page != nil {
-		result.Pagination = pagination.Metadata{Limit: int(page.Limit), Total: page.Total, NextCursor: page.NextCursor}
+		result.Pagination = paginationMetadata(page)
 	}
 	return result
+}
+
+func paginationMetadata(page *pb.Pagination) pagination.Metadata {
+	return pagination.Metadata{Limit: int(page.GetLimit()), Total: page.GetTotal(), NextCursor: page.NextCursor}
 }
 
 func timestamp(ts *timestamppb.Timestamp) time.Time {
