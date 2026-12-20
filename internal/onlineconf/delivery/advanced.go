@@ -76,9 +76,7 @@ func (h handler) startRollout(r *http.Request, actor int64) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	input, err := httputil.DecodeJSON[struct {
-		PolicyID int64 `json:"policy_id"`
-	}](r)
+	input, err := httputil.DecodeJSON[startRolloutInput](r)
 	if err != nil {
 		return nil, err
 	}
@@ -93,10 +91,7 @@ func (h handler) approveRollout(r *http.Request, actor int64) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	input, err := httputil.DecodeJSON[struct {
-		RunID int64 `json:"run_id"`
-		Step  *int  `json:"step"`
-	}](r)
+	input, err := httputil.DecodeJSON[approveRolloutInput](r)
 	if err != nil {
 		return nil, err
 	}
@@ -111,9 +106,7 @@ func (h handler) cancelRollout(r *http.Request, actor int64) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	input, err := httputil.DecodeJSON[struct {
-		RunID int64 `json:"run_id"`
-	}](r)
+	input, err := httputil.DecodeJSON[cancelRolloutInput](r)
 	if err != nil {
 		return nil, err
 	}
@@ -121,4 +114,17 @@ func (h handler) cancelRollout(r *http.Request, actor int64) (any, error) {
 		return nil, apperrors.ValidationError("run_id is required")
 	}
 	return h.usecases.Rollouts.Cancel(r.Context(), actor, keyID, input.RunID)
+}
+
+type startRolloutInput struct {
+	PolicyID int64 `json:"policy_id"`
+}
+
+type approveRolloutInput struct {
+	RunID int64 `json:"run_id"`
+	Step  *int  `json:"step"`
+}
+
+type cancelRolloutInput struct {
+	RunID int64 `json:"run_id"`
 }

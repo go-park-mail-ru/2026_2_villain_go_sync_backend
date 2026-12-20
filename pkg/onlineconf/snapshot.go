@@ -3,6 +3,7 @@ package onlineconf
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 )
 
 type key struct {
@@ -81,7 +82,7 @@ func configValue[T bool | string](s Snapshot, scope, name string, fallback T) T 
 		return fallback
 	}
 	var value *T
-	if err := json.Unmarshal(raw, &value); err != nil || value == nil {
+	if err := jsoncodec.Unmarshal(raw, &value); err != nil || value == nil {
 		return fallback
 	}
 	return *value

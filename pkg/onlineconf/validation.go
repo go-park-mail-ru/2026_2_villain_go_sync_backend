@@ -1,6 +1,9 @@
 package onlineconf
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
+)
 
 func (r snapshotResponse) snapshot() (Snapshot, error) {
 	if r.Configs == nil || r.Flags == nil || r.Overrides == nil {
@@ -33,7 +36,7 @@ func (s Snapshot) addConfigs(configs []configResponse) error {
 		}
 		s.configs[k] = config.Value
 		var integer *int
-		if json.Unmarshal(config.Value, &integer) == nil && integer != nil {
+		if jsoncodec.Unmarshal(config.Value, &integer) == nil && integer != nil {
 			s.integers[k] = *integer
 		}
 	}

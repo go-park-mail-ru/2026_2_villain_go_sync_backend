@@ -2,9 +2,9 @@ package application
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"net/http"
 	"net/url"
@@ -50,10 +50,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 
 	var request CreateApplicationRequest
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
 
-	if err := decoder.Decode(&request); err != nil {
+	if err := jsoncodec.Decode(r.Body, &request); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
@@ -98,10 +96,7 @@ func (h *Handler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	if err := decoder.Decode(&request); err != nil {
+	if err := jsoncodec.Decode(r.Body, &request); err != nil {
 		var maxBytes *http.MaxBytesError
 		if errors.As(err, &maxBytes) {
 			httputil.WriteError(w, http.StatusRequestEntityTooLarge, "request too large")

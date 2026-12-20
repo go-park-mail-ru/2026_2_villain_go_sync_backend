@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"math"
 	"net/http"
@@ -32,9 +33,7 @@ func NewHandler(vacancyClient vacancyv1.VacancyServiceClient) *Handler {
 
 func decodeVacancyJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(dst); err != nil {
+	if err := jsoncodec.Decode(r.Body, dst); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
 			httputil.WriteError(w, http.StatusRequestEntityTooLarge, "request too large")
@@ -232,7 +231,7 @@ func salaryUpdateFromRaw(raw json.RawMessage) (*vacancyv1.SalaryUpdate, error) {
 	}
 
 	var value float64
-	if err := json.Unmarshal(trimmed, &value); err != nil {
+	if err := jsoncodec.Unmarshal(trimmed, &value); err != nil {
 		return nil, errors.New("salary must be a number or null")
 	}
 	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {

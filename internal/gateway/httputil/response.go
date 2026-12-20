@@ -2,9 +2,9 @@ package httputil
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"log/slog"
 	"net/http"
 
@@ -22,7 +22,7 @@ func WriteJSON(w http.ResponseWriter, status int, payload any) {
 }
 
 func writeJSON(ctx context.Context, w http.ResponseWriter, status int, payload any, limit int) {
-	encoded, err := json.Marshal(payload)
+	encoded, err := jsoncodec.Marshal(payload)
 	if err != nil {
 		logResponseError(ctx, "serialize HTTP response", err)
 		WriteError(w, http.StatusInternalServerError, "internal error")

@@ -2,9 +2,9 @@ package onlineconf
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"io"
 	"net"
 	"net/http"
@@ -93,14 +93,8 @@ func (c *Client) FetchSnapshot(ctx context.Context) (Snapshot, error) {
 	}
 
 	body := &io.LimitedReader{R: resp.Body, N: MaxSnapshotBytes + 1}
-	decoder := json.NewDecoder(body)
-	var envelope struct {
-		Data *snapshotResponse `json:"data"`
-	}
-	if err := decoder.Decode(&envelope); err != nil {
-		return Snapshot{}, decodeSnapshotError(body, err)
-	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
+	var envelope snapshotEnvelope
+	if err := jsoncodec.Decode(body, &envelope); err != nil {
 		return Snapshot{}, decodeSnapshotError(body, err)
 	}
 	if body.N == 0 {
@@ -131,4 +125,8 @@ func decodeSnapshotError(body *io.LimitedReader, err error) error {
 		return requestError(err)
 	}
 	return ErrInvalidSnapshot
+}
+
+type snapshotEnvelope struct {
+	Data *snapshotResponse `json:"data"`
 }

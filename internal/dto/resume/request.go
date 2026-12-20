@@ -3,6 +3,7 @@ package resume
 import (
 	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"math"
 	"strings"
 
@@ -35,7 +36,7 @@ func (r UpsertRequest) Model() (models.Resume, error) {
 
 	var salary *float64
 	if r.SalaryFrom != nil {
-		if err := json.Unmarshal(r.SalaryFrom, &salary); err != nil {
+		if err := jsoncodec.Unmarshal(r.SalaryFrom, &salary); err != nil {
 			return models.Resume{}, errors.New("salary_from must be a number or null")
 		}
 		if err := ValidateSalary(salary); err != nil {

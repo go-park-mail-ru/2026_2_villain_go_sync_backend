@@ -1,8 +1,8 @@
 package resume
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"mime"
 	"net/http"
 	"strconv"
@@ -151,7 +151,7 @@ func readID(w http.ResponseWriter, raw, message string) (int64, bool) {
 
 func readResume(w http.ResponseWriter, r *http.Request) (dto.UpsertRequest, bool) {
 	var req dto.UpsertRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := jsoncodec.Decode(r.Body, &req); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return req, false
 	}
