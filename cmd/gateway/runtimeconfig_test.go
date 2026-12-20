@@ -88,7 +88,8 @@ func TestRuntimeConfigUsesDefaultsWithoutOnlineConf(t *testing.T) {
 
 	token := accessToken(t, tokens, 27, models.RoleSeeker)
 	res := productRequest(handler, "GET", runtimePath, "", token)
-	if res.Header().Get("Cache-Control") != "private, no-store" || !strings.Contains(res.Header().Get("Vary"), "Cookie") {
+	vary := strings.Join(res.Header().Values("Vary"), ",")
+	if res.Header().Get("Cache-Control") != "private, no-store" || !strings.Contains(vary, "Cookie") || !strings.Contains(vary, "Origin") {
 		t.Fatal("authenticated runtime response allowed caching")
 	}
 	assertPublicConfig(t, readRuntimeConfig(t, res), 5, true, true)
