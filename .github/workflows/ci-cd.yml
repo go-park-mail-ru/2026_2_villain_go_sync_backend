@@ -52,6 +52,9 @@ jobs:
           GOFLAGS: -count=1
         run: make test
 
+      - name: Notification integration with PostgreSQL
+        run: bash scripts/test-notifications.sh
+
   publish:
     needs: [lint, test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -69,6 +72,7 @@ jobs:
           - vacancy
           - seeker
           - application
+          - notification
           - gateway
           - onlineconf
           - migrations

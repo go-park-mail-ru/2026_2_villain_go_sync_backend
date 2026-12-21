@@ -10,6 +10,7 @@ func CORS(next http.Handler) http.Handler {
 		if r.Header.Get("Origin") == localFrontendOrigin {
 			w.Header().Set("Access-Control-Allow-Origin", localFrontendOrigin)
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Read-At")
 			w.Header().Set(
 				"Access-Control-Allow-Methods",
 				"GET, POST, PUT, PATCH, DELETE, OPTIONS",

@@ -267,7 +267,7 @@ func testConfig(t *testing.T) (*tokens.TokenManager, *config.GatewayConfig) {
 	}
 	return manager, &config.GatewayConfig{
 		AuthGRPCAddr: "passthrough:///auth", VacancyGRPCAddr: "passthrough:///vacancy",
-		UserGRPCAddr: "passthrough:///seeker", ApplicationGRPCAddr: "passthrough:///application",
+		UserGRPCAddr: "passthrough:///seeker", ApplicationGRPCAddr: "passthrough:///application", NotificationGRPCAddr: "passthrough:///notification",
 		JWTPublicKey: &key.PublicKey, GRPCTimeout: 5 * time.Second,
 	}
 }

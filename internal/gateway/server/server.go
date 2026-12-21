@@ -51,6 +51,14 @@ type Handlers struct {
 	UploadEmployerLogo http.Handler
 	DeleteEmployerLogo http.Handler
 
+	ListNotifications       http.Handler
+	UnreadCount             http.Handler
+	NotificationStream      http.Handler
+	DismissNotification     http.Handler
+	MarkNotificationRead    http.Handler
+	MarkNotificationsRead   http.Handler
+	Indicators              http.Handler
+	MarkApplicationSeen     http.Handler
 	CreateApplication       http.Handler
 	UpdateApplicationStatus http.Handler
 	ListMyApplications      http.Handler
@@ -115,6 +123,14 @@ func New(h Handlers, protect Protect) http.Handler {
 	mux.Handle("PUT /api/me/logo", protect(h.UploadEmployerLogo))
 	mux.Handle("DELETE /api/me/logo", protect(h.DeleteEmployerLogo))
 
+	mux.Handle("GET /api/notifications", protect(h.ListNotifications))
+	mux.Handle("GET /api/notifications/unread-count", protect(h.UnreadCount))
+	mux.Handle("GET /api/notifications/stream", protect(h.NotificationStream))
+	mux.Handle("PATCH /api/notifications/{id}/dismiss", protect(h.DismissNotification))
+	mux.Handle("PATCH /api/notifications/{id}/read", protect(h.MarkNotificationRead))
+	mux.Handle("PATCH /api/notifications/read-all", protect(h.MarkNotificationsRead))
+	mux.Handle("GET /api/me/indicators", protect(h.Indicators))
+	mux.Handle("PATCH /api/applications/{id}/seen", protect(h.MarkApplicationSeen))
 	mux.Handle("POST /api/vacancies/{id}/applications", protect(h.CreateApplication))
 	mux.Handle("GET /api/employer/applications", protect(h.ListEmployerApplicants))
 	mux.Handle("PATCH /api/employer/applications/{id}/status", protect(h.UpdateApplicationStatus))

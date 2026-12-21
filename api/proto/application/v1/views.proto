@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package application.v1;
+
+option go_package = "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1;applicationv1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service ApplicationViewService {
+  rpc GetIndicators(google.protobuf.Empty) returns (ApplicationIndicators);
+  rpc MarkApplicationSeen(MarkApplicationSeenRequest) returns (google.protobuf.Empty);
+}
+
+message ApplicationIndicators {
+  int64 unseen_application_updates_count = 1;
+  int64 new_applications_count = 2;
+}
+
+message MarkApplicationSeenRequest {
+  int64 application_id = 1;
+  google.protobuf.Timestamp through = 2;
+}

@@ -1,4 +1,4 @@
-SERVICES := auth vacancy seeker application gateway onlineconf healthcheck
+SERVICES := auth vacancy seeker application notification gateway onlineconf healthcheck
 SERVICE_COMMANDS := $(addprefix ./cmd/,$(SERVICES))
 
 COMPOSE_ENV_FILE ?= /dev/null
@@ -19,7 +19,7 @@ test-all: test
 
 coverage:
 	go test ./... -coverpkg=./... -coverprofile=coverage.out
-	awk 'NR==1 || ($$1 !~ /\/mock_[^/]*\.go:/ && $$1 !~ /\/gen\/go\//)' coverage.out > coverage_filtered.out
+	awk 'NR==1 || ($$1 !~ /\/mock_[^/]*\.go:/ && $$1 !~ /\/gen\/go\// && $$1 !~ /_easyjson\.go:/)' coverage.out > coverage_filtered.out
 	go tool cover -func=coverage_filtered.out | grep total
 
 lint:
@@ -38,7 +38,7 @@ docker-stop:
 	$(COMPOSE) stop
 
 docker-logs:
-	$(COMPOSE) logs -f gateway auth vacancy seeker application
+	$(COMPOSE) logs -f gateway auth vacancy seeker application notification
 
 MIGRATE := $(shell go env GOPATH)/bin/migrate
 DATABASE_URL ?= postgres://villain@127.0.0.1:5432/villain?sslmode=disable
@@ -95,6 +95,9 @@ onlineconf-admin-bootstrap:
 
 onlineconf-run:
 	go run ./cmd/onlineconf
+
+.PHONY: generate
+generate: proto easyjson
 
 .PHONY: easyjson
 

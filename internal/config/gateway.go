@@ -13,14 +13,15 @@ import (
 )
 
 type GatewayConfig struct {
-	HTTPPort            string
-	AuthGRPCAddr        string
-	UserGRPCAddr        string
-	VacancyGRPCAddr     string
-	ApplicationGRPCAddr string
-	GRPCTimeout         time.Duration
-	JWTPublicKey        *rsa.PublicKey
-	OnlineConfURL       string
+	HTTPPort             string
+	AuthGRPCAddr         string
+	UserGRPCAddr         string
+	VacancyGRPCAddr      string
+	ApplicationGRPCAddr  string
+	NotificationGRPCAddr string
+	GRPCTimeout          time.Duration
+	JWTPublicKey         *rsa.PublicKey
+	OnlineConfURL        string
 }
 
 func LoadGateway() (*GatewayConfig, error) {
@@ -60,6 +61,11 @@ func LoadGateway() (*GatewayConfig, error) {
 		*service.target = address
 	}
 
+	notification, err := notificationAddress()
+	if err != nil {
+		return nil, err
+	}
+	cfg.NotificationGRPCAddr = notification
 	keyPEM := os.Getenv("JWT_PUBLIC_KEY")
 	if keyPEM == "" {
 		return nil, fmt.Errorf("JWT_PUBLIC_KEY is required")
@@ -75,4 +81,16 @@ func LoadGateway() (*GatewayConfig, error) {
 func validPort(value string) bool {
 	port, err := strconv.ParseUint(value, 10, 16)
 	return err == nil && port > 0
+}
+
+func notificationAddress() (string, error) {
+	addr := os.Getenv("NOTIFICATION_GRPC_ADDR")
+	if addr == "" {
+		return "127.0.0.1:2009", nil
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil || host == "" || strings.ContainsAny(host, " /\t\r\n") || !validPort(port) {
+		return "", fmt.Errorf("NOTIFICATION_GRPC_ADDR must be a host:port address")
+	}
+	return addr, nil
 }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Уведомления HireNoon</title>
+<link rel="stylesheet" href="./notifications.css">
+<style>
+  body { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; font: 16px/1.5 system-ui; color: #233757; background: #f5f8fc; }
+  nav { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+  dialog { max-width: 28rem; border: 0; border-radius: 16px; }
+  dialog::backdrop { background: #182e5055; }
+</style>
+<nav>
+  <span><svg aria-label="Уведомления" role="img" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 20a2.5 2.5 0 0 0 4 0M12 2v1"/></svg> <b class="hn-dot" id="bell" hidden></b></span>
+  <span hidden>Мои отклики <b class="hn-dot" id="updates" hidden></b></span>
+  <span hidden>Отклики <b class="hn-dot" id="new" hidden></b></span>
+</nav>
+<h1>Последние уведомления</h1>
+<p id="error" role="status"></p>
+<section id="history"></section>
+<aside id="alerts" class="hn-alerts" aria-live="polite"></aside>
+<dialog id="application">
+  <h2></h2>
+  <p></p>
+  <form method="dialog"><button>Закрыть</button></form>
+</dialog>
+<script type="module">
+  import { connectNotifications } from './notifications.js';
+
+  const get = id => document.getElementById(id);
+  const onError = error => { get('error').textContent = error.message; };
+  let refresh;
+
+  async function request(path, method = 'GET', retry = true) {
+    const csrf = document.cookie.split('; ').find(s => s.startsWith('csrf_token='));
+    const headers = method === 'PATCH' ? { 'X-CSRF-Token': csrf?.slice(11) ?? '' } : {};
+    const res = await fetch('/api' + path, { method, headers, cache: 'no-store' });
+    if (res.status === 401 && retry) {
+      refresh ??= fetch('/api/refresh', { method: 'POST' }).finally(() => { refresh = null; });
+      if ((await refresh).ok) return request(path, method, false);
+    }
+    if (!res.ok) throw new Error('Ошибка запроса ' + res.status);
+    if (res.status === 204) return res.headers.get('X-Read-At');
+    return (await res.json()).data;
+  }
+
+  async function start() {
+    const user = await request('/me');
+    const employer = user.role === 'employer';
+    get(employer ? 'new' : 'updates').parentElement.hidden = false;
+
+    async function openApplication(id) {
+      const path = employer ? '/employer/applications' : '/seeker/applications';
+      let cursor;
+      do {
+        const page = await request(path + '?limit=50' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+        const item = page.items.find(row => (row.application_id ?? row.id) === id);
+        if (item) {
+          const modal = get('application');
+          modal.querySelector('h2').textContent = item.vacancy_title;
+          modal.querySelector('p').textContent = [item.resume_title, item.status, item.status_comment].filter(Boolean).join(' · ');
+          modal.showModal();
+          return item;
+        }
+        cursor = page.pagination.next_cursor;
+      } while (cursor);
+      throw new Error('Отклик больше недоступен');
+    }
+
+    const client = connectNotifications({
+      userId: user.id, request, openApplication, onError,
+      history: get('history'), alerts: get('alerts'),
+      indicators: {
+        unread_notifications_count: get('bell'),
+        unseen_application_updates_count: get('updates'),
+        new_applications_count: get('new'),
+      },
+    });
+    await client.openHistory();
+    window.addEventListener('pagehide', client.disconnect, { once: true });
+  }
+  start().catch(onError);
+</script>
+</html>

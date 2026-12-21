@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	applicationpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
+	notificationpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/notification/v1"
 	seekerpb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	vacancypb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
@@ -83,6 +85,16 @@ func run(ctx context.Context) error {
 	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 	grpcdelivery.Register(server, application)
+	applicationpb.RegisterApplicationViewServiceServer(server, &grpcdelivery.ViewServer{Views: &usecase.Views{Repo: repo}})
+	notification, err := grpc.NewClient(cfg.NotificationGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("configure notification client: %w", err)
+	}
+	defer notification.Close()
+	dispatcher := usecase.Dispatcher{Queue: repo, Publisher: clients.Notifications{Client: notificationpb.NewNotificationServiceClient(notification)}}
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	defer stopWorker()
+	go dispatcher.Run(workerCtx)
 
 	metricsListener, err := net.Listen("tcp", ":9104")
 	if err != nil {

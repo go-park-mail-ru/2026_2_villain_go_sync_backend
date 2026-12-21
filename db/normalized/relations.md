@@ -494,16 +494,16 @@
 
 ### APPLICATION_STATUS_HISTORY
 
-Неизменяемые события статусов, включая обязательный код причины отказа и необязательный комментарий для кандидата.
+События смены статуса и время их просмотра. Для отказа обязателен код причины, комментарий для кандидата необязателен.
 
-**Атрибуты:** `status_history_id`, `application_id`, `status`, `comment`, `changed_at`, `reason_code`, `changed_by`.
+**Атрибуты:** `status_history_id`, `application_id`, `status`, `comment`, `changed_at`, `reason_code`, `changed_by`, `seen_at`.
 
 **Потенциальные ключи:** `(status_history_id)`.
 
 **Функциональные зависимости:**
 
 ```text
-{status_history_id} -> application_id, status, comment, changed_at, reason_code, changed_by
+{status_history_id} -> application_id, status, comment, changed_at, reason_code, changed_by, seen_at
 ```
 
 **Внешние ключи:** `application_id` → `APPLICATION(application_id)` (`ON DELETE CASCADE`); `changed_by` → `APP_USER(user_id)` (`ON DELETE SET NULL`).
@@ -713,23 +713,33 @@
 
 ---
 
+### APPLICATION_EVENT_OUTBOX
+
+Исходящие события Application до подтверждения доставки по gRPC. Идентификатор события сохраняется при повторных попытках.
+
+**Атрибуты** — `event_id` (первичный ключ), `recipient_id`, `code`, `vacancy_title`, `status_history_id`, `occurred_at`.
+
+При удалении пользователя запись удаляется каскадно. При удалении записи истории статуса обнуляется `status_history_id`.
+
+---
+
 ### NOTIFICATION
 
-Созданные уведомления получателя и состояние прочтения.
+Уведомления получателя и состояние прочтения. Для событий из очереди уникален `event_id`. В старых записях сохранена уникальность пары `(status_history_id, topic_id)`.
 
-**Атрибуты:** `notification_id`, `user_id`, `topic_id`, `rendered_text`, `is_read`, `created_at`, `updated_at`.
+**Атрибуты:** `notification_id`, `user_id`, `topic_id`, `rendered_text`, `is_read`, `read_at`, `dismissed_at`, `event_id`, `application_id`, `vacancy_id`, `status_history_id`, `created_at`, `updated_at`.
 
 **Потенциальные ключи:** `(notification_id)`.
 
 **Функциональные зависимости:**
 
 ```text
-{notification_id} -> user_id, topic_id, rendered_text, is_read, created_at, updated_at
+{notification_id} -> user_id, topic_id, rendered_text, is_read, read_at, dismissed_at, event_id, application_id, vacancy_id, status_history_id, created_at, updated_at
 ```
 
-**Внешние ключи:** `user_id` → `APP_USER(user_id)` (`ON DELETE CASCADE`); `topic_id` → `NOTIFICATION_TOPIC(topic_id)` (`ON DELETE NO ACTION`).
+**Внешние ключи:** `user_id` → `APP_USER(user_id)` (`ON DELETE CASCADE`); `topic_id` → `NOTIFICATION_TOPIC(topic_id)` (`ON DELETE NO ACTION`). Ссылки на `APPLICATION_STATUS_HISTORY`, `APPLICATION` и `VACANCY` обнуляются при удалении соответствующих записей (`ON DELETE SET NULL`).
 
-**Нормальные формы:** 1НФ, 2НФ, 3НФ и НФБК; все нетривиальные зависимости определяются кандидатными ключами.
+Для совместимости сохранён флаг `is_read`. Ограничение `notification_read_check` проверяет его соответствие наличию `read_at`.
 
 ---
 
