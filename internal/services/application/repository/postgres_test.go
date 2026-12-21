@@ -99,9 +99,9 @@ func TestVacancyApplicantsUsesOneReadSnapshot(t *testing.T) {
 			WithArgs(int64(7), int64(20)).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(owned))
 		if owned {
 			pool.ExpectQuery(`SELECT COUNT\(\*\).*WHERE a.vacancy_id = \$1`).
-				WithArgs(int64(7)).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(2)))
-			pool.ExpectQuery(`JOIN application_resume_snapshot.*WHERE a.vacancy_id = \$1 AND \(a.created_at, a.application_id\) < \(\$2, \$3\) ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$4`).
-				WithArgs(int64(7), now, int64(9), 4).WillReturnRows(pgxmock.NewRows([]string{"application_id"}))
+				WithArgs(int64(7), "", (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil)).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(2)))
+			pool.ExpectQuery(`JOIN application_resume_snapshot.*WHERE a.vacancy_id = \$1.*\(a.created_at, a.application_id\) < \(\$6, \$7::bigint\)\) ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$8`).
+				WithArgs(int64(7), "", (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil), now, int64(9), 4).WillReturnRows(pgxmock.NewRows([]string{"application_id"}))
 			pool.ExpectCommit()
 			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
 		} else {
@@ -150,18 +150,18 @@ func TestApplicantSearchFiltersCountAndPage(t *testing.T) {
 				pool.ExpectQuery(`SELECT EXISTS.*vacancy_id = \$1 AND employer_id = \$2`).
 					WithArgs(id, int64(20)).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
 			}
-			filter := `WHERE ` + tc.scope + ` = \$1 AND \(` + search
+			filter := `WHERE ` + tc.scope + ` = \$1 AND \(\$2::text = .*\(` + search
 			pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filter).
-				WithArgs(id, tc.seek).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(tc.total))
+				WithArgs(id, tc.seek, (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil)).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(tc.total))
 			order := `ORDER BY a.created_at DESC, a.application_id DESC`
 			rows := pgxmock.NewRows([]string{"application_id"})
 			if tc.cursor == nil {
-				pool.ExpectQuery(`JOIN application_resume_snapshot.*`+filter+`.*`+order+` LIMIT \$3$`).
-					WithArgs(id, tc.seek, 2).WillReturnRows(rows)
+				pool.ExpectQuery(`JOIN application_resume_snapshot.*`+filter+`.*`+order+` LIMIT \$8$`).
+					WithArgs(id, tc.seek, (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil), nil, nil, 2).WillReturnRows(rows)
 			} else {
 				pool.ExpectQuery(`JOIN application_resume_snapshot.*`+filter+
-					`.*AND \(a.created_at, a.application_id\) < \(\$3, \$4\) `+order+` LIMIT \$5$`).
-					WithArgs(id, tc.seek, tc.cursor.CreatedAt, tc.cursor.ID, 2).WillReturnRows(rows)
+					`.*\(a.created_at, a.application_id\) < \(\$6, \$7::bigint\)\) `+order+` LIMIT \$8$`).
+					WithArgs(id, tc.seek, (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil), tc.cursor.CreatedAt, tc.cursor.ID, 2).WillReturnRows(rows)
 			}
 			pool.ExpectCommit()
 			pool.ExpectRollback().WillReturnError(pgx.ErrTxClosed)
@@ -243,12 +243,12 @@ func TestSeekerApplicationsFilteredHistoryPage(t *testing.T) {
 		AddRow(int64(21), models.ApplicationCreated, nil, nil, stamp).
 		AddRow(int64(21), models.ApplicationRejected, &reason, &explanation, changedAt).
 		AddRow(int64(22), models.ApplicationOffer, nil, nil, changedAt)
-	filter := `WHERE a.seeker_id = \$1.*lower\(vh.title\).*lower\(ep.company_name\).*COALESCE\(latest.status, 'created'\) = ANY\(\$3::text\[\]\)`
+	filter := `WHERE a.seeker_id = \$1.*lower\(vh.title\).*lower\(ep.company_name\).*COALESCE\(latest.status, 'created'\) = ANY\(\$3\)`
 	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	pool.ExpectQuery(`SELECT COUNT\(\*\).*`+filter).
 		WithArgs(int64(7), "studio", statuses).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(9)))
 	pool.ExpectQuery(`latest.reason_code, latest.comment.*`+filter+
-		`.*\(a.created_at, a.application_id\) > \(\$4, \$5\) ORDER BY a.created_at ASC, a.application_id ASC LIMIT \$6$`).
+		`.*\(a.created_at, a.application_id\) > \(\$4, \$5::bigint\)\) ORDER BY a.created_at ASC, a.application_id ASC LIMIT \$6$`).
 		WithArgs(int64(7), "studio", statuses, stamp, int64(20), 3).WillReturnRows(rows)
 	pool.ExpectQuery(`SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY\(\$1::bigint\[\]\) ORDER BY application_id, changed_at, status_history_id`).
 		WithArgs([]int64{21, 22}).WillReturnRows(history)
@@ -307,13 +307,14 @@ func TestEmployerApplicantsPeriodAndHistory(t *testing.T) {
 	}).AddRow("Anna", "Example", models.ApplicationRejected, stamp, "CV", int64(11), vacancyID, "Go",
 		int64(10), nil, nil, "", changed, 1, &historyID, &comment, &changed, &employerID, &reason,
 		stamp, "Submitted description", "Prior work", "", nil, nil, nil, nil, nil, nil, nil, nil)
-	filter := `WHERE v.employer_id = \$1.*snapshot.target_position.*AND a.vacancy_id = \$3 AND a.created_at >= \$4 AND a.created_at < \$5`
-	args := []any{int64(20), "anna", vacancyID, *filters.AppliedFrom, filters.AppliedTo.AddDate(0, 0, 1)}
+	filter := `WHERE v.employer_id = \$1.*snapshot.target_position.*a.vacancy_id = \$3\).*a.created_at >= \$4\).*a.created_at < \$5\)`
+	appliedBefore := filters.AppliedTo.AddDate(0, 0, 1)
+	args := []any{int64(20), "anna", filters.VacancyID, filters.AppliedFrom, &appliedBefore}
 	pool.ExpectBeginTx(pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	pool.ExpectQuery(`SELECT COUNT\(\*\).*` + filter).
 		WithArgs(args...).WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(1)))
-	pool.ExpectQuery(filter + ` ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$6$`).
-		WithArgs(append(args, 2)...).WillReturnRows(rows)
+	pool.ExpectQuery(filter + `.*ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$8$`).
+		WithArgs(append(args, nil, nil, 2)...).WillReturnRows(rows)
 	pool.ExpectQuery(`SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY\(\$1::bigint\[\]\) ORDER BY application_id, changed_at, status_history_id`).
 		WithArgs([]int64{11}).
 		WillReturnRows(pgxmock.NewRows([]string{"application_id", "status", "reason_code", "comment", "changed_at"}).
@@ -409,11 +410,11 @@ func TestPostgresRepository_ApplicantAvatarURL(t *testing.T) {
 					WithArgs(int64(1), int64(20)).
 					WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
 			}
-			mockPool.ExpectQuery(`SELECT COUNT\(\*\).*WHERE ` + filter).
-				WithArgs(int64(1)).
+			mockPool.ExpectQuery(`SELECT COUNT\(\*\).*WHERE `+filter).
+				WithArgs(int64(1), "", (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil)).
 				WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(int64(8)))
-			mockPool.ExpectQuery(`WHERE `+filter+` AND \(a.created_at, a.application_id\) < \(\$2, \$3\) ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$4`).
-				WithArgs(int64(1), now, int64(9), 4).
+			mockPool.ExpectQuery(`WHERE `+filter+`.*\(a.created_at, a.application_id\) < \(\$6, \$7::bigint\)\) ORDER BY a.created_at DESC, a.application_id DESC LIMIT \$8`).
+				WithArgs(int64(1), "", (*int64)(nil), (*time.Time)(nil), (*time.Time)(nil), now, int64(9), 4).
 				WillReturnRows(rows)
 			mockPool.ExpectQuery(`FROM application_status_history WHERE application_id = ANY`).
 				WithArgs([]int64{5}).WillReturnRows(pgxmock.NewRows([]string{"application_id"}))

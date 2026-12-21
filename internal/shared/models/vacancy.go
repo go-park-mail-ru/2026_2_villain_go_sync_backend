@@ -8,6 +8,7 @@ import (
 type Vacancy struct {
 	ID         int64
 	Version    int
+	IsFavorite bool
 	Title      string
 	ApplyUntil *string
 	CreatedAt  time.Time
