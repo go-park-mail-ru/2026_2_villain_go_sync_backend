@@ -10,8 +10,11 @@ concurrency:
   group: ci-cd-${{ github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  checks:
+  lint:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,17 +26,34 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Download dependencies
-        run: go mod download
-
-      - name: Lint
+      - name: Go vet
         run: make lint
 
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          args: --timeout=5m ./...
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
       - name: Tests
+        env:
+          GOFLAGS: -count=1
         run: make test
 
   publish:
-    needs: checks
+    needs: [lint, test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
@@ -81,7 +101,7 @@ jobs:
             -t "$IMAGE" .
 
           docker push "$IMAGE"
-          
+
   release:
     needs: publish
     runs-on: ubuntu-latest
@@ -107,7 +127,7 @@ jobs:
             echo "Skipping outdated release"
             exit 0
           fi
-          
+
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-release"
 
           TAG=production
