@@ -31,6 +31,8 @@ service ResumeService {
   rpc GetResume(GetResumeRequest) returns (GetResumeResponse);
 
   rpc ListResumes(ListResumesRequest) returns (ListResumesResponse);
+
+  rpc GenerateResumePDF(GenerateResumePDFRequest) returns (GenerateResumePDFResponse);
 }
 
 message GetSeekerProfileRequest {
@@ -246,4 +248,12 @@ message Resume {
     optional string work_schedule = 5;
     optional double salary_from = 6;
   }
+}
+
+message GenerateResumePDFRequest {
+    int64 resume_id = 1;
+}
+
+message GenerateResumePDFResponse {
+    bytes pdf_data = 1;
 }

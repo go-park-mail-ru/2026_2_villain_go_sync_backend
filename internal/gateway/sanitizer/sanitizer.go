@@ -1,7 +1,7 @@
 package sanitizer
 
 import (
-	"encoding/json"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 
 	"github.com/microcosm-cc/bluemonday"
 )
@@ -12,7 +12,7 @@ type SafeString string
 
 func (s *SafeString) UnmarshalJSON(data []byte) error {
 	var raw string
-	if err := json.Unmarshal(data, &raw); err != nil {
+	if err := jsoncodec.Unmarshal(data, &raw); err != nil {
 		return err
 	}
 	*s = SafeString(policy.Sanitize(raw))

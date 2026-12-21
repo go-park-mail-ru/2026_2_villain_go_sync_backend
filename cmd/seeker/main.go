@@ -21,6 +21,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/postgres"
 	profiledelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/profile"
 	resumedelivery "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/delivery/resume"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/pdf"
 	profilerepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/repository/profile"
 	resumerepo "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/repository/resume"
 	profileusecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/seeker/usecase/profile"
@@ -71,7 +72,11 @@ func run(ctx context.Context) error {
 	storage := s3.NewLoggingAdapter(s3.NewAdapter(client, s3cfg.Bucket))
 	loggingPool := postgres.NewLoggingPool(pool)
 	profiles := profileusecase.NewProfileUsecase(profilerepo.NewPostgresRepository(loggingPool), storage)
-	resumes := resumeusecase.NewResumeUsecase(resumerepo.NewPostgresRepository(loggingPool))
+	pdfGenerator, err := pdf.NewGenerator()
+	if err != nil {
+		return fmt.Errorf("initialize resume PDF generator: %w", err)
+	}
+	resumes := resumeusecase.NewResumeUsecase(resumerepo.NewPostgresRepository(loggingPool), pdfGenerator)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPCPort))
 	if err != nil {

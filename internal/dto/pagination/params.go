@@ -2,8 +2,8 @@ package pagination
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 )
 
 type Params struct {
@@ -35,7 +35,7 @@ func NewParams(limit *int, token *string) (Params, error) {
 		}
 		data, err := base64.RawURLEncoding.DecodeString(*token)
 		var cursor Cursor
-		if err != nil || json.Unmarshal(data, &cursor) != nil || cursor.CreatedAt.IsZero() || cursor.ID <= 0 {
+		if err != nil || jsoncodec.Unmarshal(data, &cursor) != nil || cursor.CreatedAt.IsZero() || cursor.ID <= 0 {
 			return Params{}, errors.New("invalid cursor")
 		}
 		params.Cursor = &cursor

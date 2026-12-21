@@ -1,8 +1,7 @@
 package httputil
 
 import (
-	"encoding/json"
-	"io"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -12,18 +11,11 @@ type BadRequest string
 
 func (e BadRequest) Error() string { return string(e) }
 func DecodeJSON[T any](r *http.Request) (T, error) {
-	var input *T
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil || input == nil {
-		var zero T
-		return zero, BadRequest("invalid JSON body")
+	var input T
+	if err := jsoncodec.Decode(r.Body, &input); err != nil {
+		return input, BadRequest("invalid JSON body")
 	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
-		var zero T
-		return zero, BadRequest("invalid JSON body")
-	}
-	return *input, nil
+	return input, nil
 }
 
 func PositiveID(raw, name string) (int64, error) {

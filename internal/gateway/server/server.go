@@ -37,6 +37,7 @@ type Handlers struct {
 	DeleteResume http.Handler
 	GetResume    http.Handler
 	ListResumes  http.Handler
+	DownloadPDF  http.Handler
 
 	GetSeeker          http.Handler
 	GetSeekerAvatar    http.Handler
@@ -98,6 +99,7 @@ func New(h Handlers, protect Protect) http.Handler {
 	mux.Handle("DELETE /api/resumes/{id}", protect(h.DeleteResume))
 	mux.Handle("GET /api/resumes/{id}", protect(h.GetResume))
 	mux.Handle("GET /api/resumes", protect(h.ListResumes))
+	mux.Handle("GET /api/resumes/{id}/pdf", protect(h.DownloadPDF))
 
 	mux.Handle("GET /api/seekers/{id}", h.GetSeeker)
 	mux.Handle("GET /api/seekers/{id}/avatar", h.GetSeekerAvatar)

@@ -1,7 +1,7 @@
 package seeker
 
 import (
-	"encoding/json"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"io"
 	"log/slog"
 	"net/http"
@@ -57,7 +57,7 @@ func (h *Handler) UpdateSeeker(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req UpdateSeekerRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := jsoncodec.Decode(r.Body, &req); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return
 	}

@@ -1,8 +1,8 @@
 package auth
 
 import (
-	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"net/http"
 	"time"
 
@@ -40,7 +40,7 @@ type LoginRequest struct {
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var request RegisterRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+	if err := jsoncodec.Decode(r.Body, &request); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
@@ -82,7 +82,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var request LoginRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+	if err := jsoncodec.Decode(r.Body, &request); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return
 	}

@@ -1,7 +1,9 @@
 package resume
 
 import (
-	"encoding/json"
+	"fmt"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
+	"mime"
 	"net/http"
 	"strconv"
 
@@ -149,7 +151,7 @@ func readID(w http.ResponseWriter, raw, message string) (int64, bool) {
 
 func readResume(w http.ResponseWriter, r *http.Request) (dto.UpsertRequest, bool) {
 	var req dto.UpsertRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := jsoncodec.Decode(r.Body, &req); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "invalid request")
 		return req, false
 	}
@@ -185,4 +187,52 @@ func writeError(w http.ResponseWriter, err error, fallback string) {
 	default:
 		httputil.WriteError(w, http.StatusInternalServerError, "internal error")
 	}
+}
+
+func (h *Handler) DownloadPDF(w http.ResponseWriter, r *http.Request) {
+	ctx, ok := security.OutgoingIdentityContext(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	id, ok := readID(w, r.PathValue("id"), "invalid id")
+	if !ok {
+		return
+	}
+
+	response, err := h.client.GenerateResumePDF(ctx, &pb.GenerateResumePDFRequest{ResumeId: id})
+	if status.Code(err) == codes.PermissionDenied {
+		httputil.WriteError(w, http.StatusForbidden, "access denied")
+		return
+	}
+	if err != nil {
+		writeError(w, err, "resume not found")
+		return
+	}
+
+	pdfBytes := response.GetPdfData()
+	if len(pdfBytes) == 0 {
+		httputil.WriteError(
+			w,
+			http.StatusInternalServerError,
+			"empty PDF",
+		)
+		return
+	}
+
+	fileName := fmt.Sprintf("resume-%d.pdf", id)
+
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set(
+		"Content-Disposition",
+		mime.FormatMediaType("attachment", map[string]string{
+			"filename": fileName,
+		}),
+	)
+	w.Header().Set("Content-Length", strconv.Itoa(len(pdfBytes)))
+	w.Header().Set("Cache-Control", "private, no-store")
+
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(pdfBytes)
 }

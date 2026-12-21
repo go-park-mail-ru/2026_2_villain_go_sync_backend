@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"encoding/json"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/models"
@@ -14,7 +15,7 @@ type field[T any] struct {
 
 func (f *field[T]) UnmarshalJSON(raw []byte) error {
 	f.Present = true
-	return json.Unmarshal(raw, &f.Value)
+	return jsoncodec.Unmarshal(raw, &f.Value)
 }
 
 type scopeInput struct {

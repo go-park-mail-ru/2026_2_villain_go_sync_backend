@@ -95,3 +95,8 @@ onlineconf-admin-bootstrap:
 
 onlineconf-run:
 	go run ./cmd/onlineconf
+
+.PHONY: easyjson
+
+easyjson:
+	go run ./tools/easyjson

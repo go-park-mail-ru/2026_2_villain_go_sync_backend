@@ -10,14 +10,15 @@ import (
 )
 
 func TestResumeRPCsRequireIdentity(t *testing.T) {
-	h := NewHandler(resume.NewResumeUsecase(nil))
+	h := NewHandler(resume.NewResumeUsecase(nil, nil))
 	ctx := t.Context()
 	_, createErr := h.CreateResume(ctx, &seekerv1.CreateResumeRequest{})
 	_, updateErr := h.UpdateResume(ctx, &seekerv1.UpdateResumeRequest{})
 	_, deleteErr := h.DeleteResume(ctx, &seekerv1.DeleteResumeRequest{})
 	_, getErr := h.GetResume(ctx, &seekerv1.GetResumeRequest{})
 	_, listErr := h.ListResumes(ctx, &seekerv1.ListResumesRequest{})
-	for _, err := range []error{createErr, updateErr, deleteErr, getErr, listErr} {
+	_, pdfErr := h.GenerateResumePDF(ctx, &seekerv1.GenerateResumePDFRequest{ResumeId: 7})
+	for _, err := range []error{createErr, updateErr, deleteErr, getErr, listErr, pdfErr} {
 		if status.Code(err) != codes.Unauthenticated {
 			t.Fatalf("got %v, want Unauthenticated", err)
 		}

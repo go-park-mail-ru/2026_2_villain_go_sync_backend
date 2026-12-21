@@ -274,6 +274,11 @@ func testConfig(t *testing.T) (*tokens.TokenManager, *config.GatewayConfig) {
 
 func testGateway(t *testing.T, cfg *config.GatewayConfig, interceptor grpc.UnaryServerInterceptor) *gateway {
 	t.Helper()
+	return testGatewayWithResumes(t, cfg, interceptor, &seekerpb.UnimplementedResumeServiceServer{})
+}
+
+func testGatewayWithResumes(t *testing.T, cfg *config.GatewayConfig, interceptor grpc.UnaryServerInterceptor, resumes seekerpb.ResumeServiceServer) *gateway {
+	t.Helper()
 	backends := map[string]func(*grpc.Server){
 		"auth": func(s *grpc.Server) { authpb.RegisterAuthServiceServer(s, &authpb.UnimplementedAuthServiceServer{}) },
 		"vacancy": func(s *grpc.Server) {
@@ -282,7 +287,7 @@ func testGateway(t *testing.T, cfg *config.GatewayConfig, interceptor grpc.Unary
 		},
 		"seeker": func(s *grpc.Server) {
 			seekerpb.RegisterSeekerServiceServer(s, &seekerpb.UnimplementedSeekerServiceServer{})
-			seekerpb.RegisterResumeServiceServer(s, &seekerpb.UnimplementedResumeServiceServer{})
+			seekerpb.RegisterResumeServiceServer(s, resumes)
 		},
 		"application": func(s *grpc.Server) {
 			apppb.RegisterApplicationServiceServer(s, &apppb.UnimplementedApplicationServiceServer{})

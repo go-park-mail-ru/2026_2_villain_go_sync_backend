@@ -3,6 +3,7 @@ package usecase
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/onlineconf/models"
 )
@@ -38,7 +39,7 @@ func marshalHistory(value any) (json.RawMessage, error) {
 	default:
 		return nil, fmt.Errorf("unsupported audit snapshot %T", value)
 	}
-	return json.Marshal(fields)
+	return jsoncodec.Marshal(fields)
 }
 
 func historyKey(k models.ConfigKey) map[string]any {

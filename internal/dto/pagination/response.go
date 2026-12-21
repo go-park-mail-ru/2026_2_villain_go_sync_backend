@@ -2,8 +2,8 @@ package pagination
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/jsoncodec"
 	"time"
 )
 
@@ -31,7 +31,7 @@ func NewPage[T any](items []T, limit int, total int64, position func(T) Cursor) 
 	var nextCursor *string
 	if len(items) > limit {
 		items = items[:limit]
-		data, err := json.Marshal(position(items[limit-1]))
+		data, err := jsoncodec.Marshal(position(items[limit-1]))
 		if err != nil {
 			return Response[T]{}, err
 		}

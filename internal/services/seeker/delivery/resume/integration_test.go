@@ -25,7 +25,7 @@ import (
 func TestResumeRPCsOverGRPC(t *testing.T) {
 	repo := usecase.NewMockResumeRepository(gomock.NewController(t))
 	server := grpc.NewServer()
-	pb.RegisterResumeServiceServer(server, NewHandler(usecase.NewResumeUsecase(repo)))
+	pb.RegisterResumeServiceServer(server, NewHandler(usecase.NewResumeUsecase(repo, nil)))
 	listener := bufconn.Listen(1 << 20)
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(server.Stop)
@@ -69,17 +69,21 @@ func TestResumeRPCsOverGRPC(t *testing.T) {
 
 	saved := models.Resume{ID: 7, SeekerID: 10, Title: "CV"}
 	get := &pb.GetResumeRequest{ResumeId: 7}
-	repo.EXPECT().GetByID(gomock.Any(), 7).Return(saved, nil).Times(3)
+	repo.EXPECT().GetByID(gomock.Any(), 7, models.ResumeViewer{UserID: 10, Role: models.RoleSeeker}).Return(saved, nil)
 	got, err := client.GetResume(seeker, get)
 	check(err, codes.OK)
 	if got.GetResume().GetId() != 7 {
 		t.Fatalf("wrong resume: %v", got)
 	}
+	repo.EXPECT().GetByID(gomock.Any(), 7, models.ResumeViewer{UserID: 11, Role: models.RoleSeeker}).Return(models.Resume{}, apperrors.ErrForbidden)
 	_, err = client.GetResume(other, get)
 	check(err, codes.PermissionDenied)
-	repo.EXPECT().HasApplicantResume(gomock.Any(), 7, 20).Return(true, nil)
+	repo.EXPECT().GetByID(gomock.Any(), 7, models.ResumeViewer{UserID: 20, Role: models.RoleEmployer}).Return(saved, nil)
 	_, err = client.GetResume(employer, get)
 	check(err, codes.OK)
+
+	_, err = client.GenerateResumePDF(seeker, &pb.GenerateResumePDFRequest{})
+	check(err, codes.InvalidArgument)
 
 	repo.EXPECT().GetOwnerID(gomock.Any(), 7).Return(10, nil).Times(2)
 	update := &pb.UpdateResumeRequest{ResumeId: 7, Resume: &pb.ResumeInput{
