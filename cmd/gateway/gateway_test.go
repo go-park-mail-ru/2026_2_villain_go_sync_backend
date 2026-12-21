@@ -166,6 +166,7 @@ func TestGatewayRoutes(t *testing.T) {
 				body, mediaType = uploadBody(t, tc.body, png)
 			}
 			req := httptest.NewRequest(tc.method, tc.path, body)
+			req.Header.Set("Origin", "http://localhost:8000")
 			req.Header.Set("Content-Type", mediaType)
 			req.Header.Set(rpcidentity.UserIDKey, "999")
 			req.Header.Set(rpcidentity.RoleKey, "admin")

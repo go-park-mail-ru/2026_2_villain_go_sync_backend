@@ -18,7 +18,76 @@ var (
 	_ easyjson.Marshaler
 )
 
-func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(in *jlexer.Lexer, out *UpdateVacancyRequest) {
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(in *jlexer.Lexer, out *UpsertNoteRequest) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "body":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Body = string(in.String())
+			}
+		default:
+			in.AddError(&jlexer.LexerError{
+				Offset: in.GetPos(),
+				Reason: "unknown field",
+				Data:   key,
+			})
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(out *jwriter.Writer, in UpsertNoteRequest) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"body\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.Body))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v UpsertNoteRequest) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v UpsertNoteRequest) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *UpsertNoteRequest) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *UpsertNoteRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(l, v)
+}
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(in *jlexer.Lexer, out *UpdateVacancyRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -307,7 +376,7 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInterna
 		in.Consumed()
 	}
 }
-func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(out *jwriter.Writer, in UpdateVacancyRequest) {
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(out *jwriter.Writer, in UpdateVacancyRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -464,27 +533,27 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInterna
 // MarshalJSON supports json.Marshaler interface
 func (v UpdateVacancyRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(&w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v UpdateVacancyRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *UpdateVacancyRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(&r, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *UpdateVacancyRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy(l, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(l, v)
 }
-func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(in *jlexer.Lexer, out *CreateVacancyRequest) {
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(in *jlexer.Lexer, out *CreateVacancyRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -740,7 +809,7 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInterna
 		in.Consumed()
 	}
 }
-func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(out *jwriter.Writer, in CreateVacancyRequest) {
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(out *jwriter.Writer, in CreateVacancyRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -881,23 +950,23 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInterna
 // MarshalJSON supports json.Marshaler interface
 func (v CreateVacancyRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(&w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v CreateVacancyRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *CreateVacancyRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(&r, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *CreateVacancyRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy1(l, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262VillainGoSyncBackendInternalGatewayHandlersVacancy2(l, v)
 }

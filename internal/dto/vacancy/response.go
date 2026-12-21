@@ -34,6 +34,17 @@ type VacancyResponse struct {
 	Categories       []string  `json:"categories"`
 }
 
+type VacancyWithFavoriteResponse struct {
+	VacancyResponse
+	IsFavorite bool `json:"is_favorite"`
+}
+
+type FavoriteVacancyResponse struct {
+	VacancyWithFavoriteResponse
+	FavoritedAt time.Time `json:"favorited_at"`
+	Note        *string   `json:"note"`
+}
+
 func NewVacancyResponse(v models.Vacancy) VacancyResponse {
 	categories := v.Categories
 	if categories == nil {

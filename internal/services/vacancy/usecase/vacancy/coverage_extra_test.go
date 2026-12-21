@@ -52,7 +52,7 @@ func TestVacancyListExtra(t *testing.T) {
 						gomock.Any(), int64(10), pagination.Params{Limit: 12}, dto.EmployerFilters{}).Return(expected, int64(13), tt.repoErr)
 				}
 			} else {
-				vr.EXPECT().ListVacancies(gomock.Any(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{}).
+				vr.EXPECT().ListVacancies(gomock.Any(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{}, (*int64)(nil)).
 					Return(expected, int64(13), tt.repoErr)
 			}
 
@@ -67,7 +67,7 @@ func TestVacancyListExtra(t *testing.T) {
 				}
 			} else {
 				var total int64
-				got, total, err = uc.ListVacancies(context.Background(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{})
+				got, total, err = uc.ListVacancies(context.Background(), pagination.Params{Limit: 12}, "", dto.CatalogFilters{}, nil)
 				if err == nil && total != 13 {
 					t.Errorf("total = %d, want 13", total)
 				}
@@ -183,7 +183,7 @@ func TestVacancyUpdateExtra(t *testing.T) {
 
 			if tt.input.VacancyID > 0 {
 				vr.EXPECT().GetByID(
-					gomock.Any(), tt.input.VacancyID,
+					gomock.Any(), tt.input.VacancyID, (*int64)(nil),
 				).Return(tt.old, tt.getErr)
 			}
 

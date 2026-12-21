@@ -13,12 +13,19 @@ import (
 
 //go:generate mockgen -source=vacancy.go -destination=mock_repository.go -package=vacancy
 type VacancyRepository interface {
-	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error)
+	ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters, viewerID *int64) ([]models.Vacancy, int64, error)
 	Create(ctx context.Context, vacancy models.Vacancy, categoryIDs []int64) (models.Vacancy, error)
-	GetByID(ctx context.Context, id int64) (models.Vacancy, error)
+	GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error)
 	ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error)
 	Update(ctx context.Context, vacancy models.Vacancy, categoryIDs *[]int64) (models.Vacancy, error)
 	Delete(ctx context.Context, vacancyID, employerID int64) error
+
+	AddFavorite(ctx context.Context, userID, vacancyID int64) error
+	RemoveFavorite(ctx context.Context, userID, vacancyID int64) error
+	ListFavorites(ctx context.Context, userID int64, params pagination.Params) ([]models.FavoriteVacancy, int64, error)
+
+	UpsertNote(ctx context.Context, userID, vacancyID int64, body string) error
+	DeleteNote(ctx context.Context, userID, vacancyID int64) error
 
 	ListCategories(ctx context.Context) ([]models.Category, error)
 }
@@ -42,8 +49,8 @@ func NewVacancyUsecase(vacancies VacancyRepository, users UserRepository, settin
 	}
 }
 
-func (u *VacancyUsecase) ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters) ([]models.Vacancy, int64, error) {
-	return u.vacancies.ListVacancies(ctx, params, query, filters)
+func (u *VacancyUsecase) ListVacancies(ctx context.Context, params pagination.Params, query string, filters dto.CatalogFilters, viewerID *int64) ([]models.Vacancy, int64, error) {
+	return u.vacancies.ListVacancies(ctx, params, query, filters, viewerID)
 }
 
 func (u *VacancyUsecase) validateEmployer(ctx context.Context, employerID int64) error {
@@ -144,8 +151,8 @@ func (u *VacancyUsecase) Create(ctx context.Context, input dto.CreateVacancyInpu
 	return createdVacancy, nil
 }
 
-func (u *VacancyUsecase) GetByID(ctx context.Context, id int64) (models.Vacancy, error) {
-	return u.vacancies.GetByID(ctx, id)
+func (u *VacancyUsecase) GetByID(ctx context.Context, id int64, viewerID *int64) (models.Vacancy, error) {
+	return u.vacancies.GetByID(ctx, id, viewerID)
 }
 
 func (u *VacancyUsecase) ListByEmployer(ctx context.Context, employerID int64, params pagination.Params, filters dto.EmployerFilters) ([]models.Vacancy, int64, error) {
@@ -167,7 +174,7 @@ func (u *VacancyUsecase) Update(ctx context.Context, input dto.UpdateVacancyInpu
 	if input.VacancyID <= 0 {
 		return models.Vacancy{}, apperrors.ErrInvalidInput
 	}
-	vacancy, err := u.GetByID(ctx, input.VacancyID)
+	vacancy, err := u.GetByID(ctx, input.VacancyID, nil)
 	if err != nil {
 		return models.Vacancy{}, err
 	}

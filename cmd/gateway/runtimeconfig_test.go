@@ -88,7 +88,8 @@ func TestRuntimeConfigUsesDefaultsWithoutOnlineConf(t *testing.T) {
 
 	token := accessToken(t, tokens, 27, models.RoleSeeker)
 	res := productRequest(handler, "GET", runtimePath, "", token)
-	if res.Header().Get("Cache-Control") != "private, no-store" || !strings.Contains(res.Header().Get("Vary"), "Cookie") {
+	vary := strings.Join(res.Header().Values("Vary"), ",")
+	if res.Header().Get("Cache-Control") != "private, no-store" || !strings.Contains(vary, "Cookie") || !strings.Contains(vary, "Origin") {
 		t.Fatal("authenticated runtime response allowed caching")
 	}
 	assertPublicConfig(t, readRuntimeConfig(t, res), 5, true, true)
@@ -231,7 +232,9 @@ func TestOnlineConfUpdatesProductRoutesWithoutRestart(t *testing.T) {
 		Content: models.VacancyContent{Responsibilities: "Work"}, Requirements: models.VacancyRequirements{Description: "Go"},
 		Salary: models.VacancySalary{Currency: models.CurrencyRUB}, Categories: []string{"a", "b", "c", "d", "e"},
 	}
-	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID).Return(existing, nil).Times(3)
+	viewerID := seekerID
+	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID, &viewerID).Return(existing, nil)
+	vacancies.EXPECT().GetByID(gomock.Any(), vacancyID, (*int64)(nil)).Return(existing, nil).Times(2)
 	vacancies.EXPECT().Update(gomock.Any(), gomock.Any(), (*[]int64)(nil)).Return(existing, nil)
 	requireStatus(t, productRequest(handler, "GET", "/api/vacancies/7", "", seekerToken), http.StatusOK)
 	requireStatus(t, productRequest(handler, "PATCH", "/api/vacancies/7", `{"title":"Renamed"}`, employerToken), http.StatusOK)

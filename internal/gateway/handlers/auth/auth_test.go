@@ -157,6 +157,12 @@ func TestLogin_Errors(t *testing.T) {
 			mockErr:    status.Error(codes.InvalidArgument, "invalid request"),
 			wantStatus: http.StatusUnprocessableEntity,
 		},
+		{
+			name:       "database timeout",
+			body:       `{"email":"test@example.com","password":"Password123"}`,
+			mockErr:    status.Error(codes.DeadlineExceeded, "deadline exceeded"),
+			wantStatus: http.StatusGatewayTimeout,
+		},
 	}
 
 	for _, tt := range tests {

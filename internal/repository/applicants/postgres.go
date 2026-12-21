@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	dto "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/application"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/applicationhistory"
-	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/listquery"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/repository/structured"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/jackc/pgx/v5"
@@ -46,20 +46,29 @@ const (
 		       ORDER BY application_id, changed_at DESC, status_history_id DESC
 		  ) AS latest_status ON latest_status.application_id = a.application_id
 	`
-	applicantsSearch = `(
-		   strpos(lower(COALESCE(sp.first_name, '')), lower($%[1]d)) > 0
-		OR strpos(lower(COALESCE(sp.last_name, '')), lower($%[1]d)) > 0
-		OR strpos(lower(concat_ws(' ', sp.first_name, sp.last_name)), lower($%[1]d)) > 0
-		OR strpos(lower(vh.title), lower($%[1]d)) > 0
-		OR strpos(lower(snapshot.title), lower($%[1]d)) > 0
-		OR strpos(lower(COALESCE(snapshot.target_position, '')), lower($%[1]d)) > 0
-	)`
+	applicantsFilters = `
+ AND ($2::text = '' OR (
+		   strpos(lower(COALESCE(sp.first_name, '')), lower($2)) > 0
+		OR strpos(lower(COALESCE(sp.last_name, '')), lower($2)) > 0
+		OR strpos(lower(concat_ws(' ', sp.first_name, sp.last_name)), lower($2)) > 0
+		OR strpos(lower(vh.title), lower($2)) > 0
+		OR strpos(lower(snapshot.title), lower($2)) > 0
+		OR strpos(lower(COALESCE(snapshot.target_position, '')), lower($2)) > 0
+	))
+	AND ($3::bigint IS NULL OR a.vacancy_id = $3)
+	AND ($4::timestamptz IS NULL OR a.created_at >= $4)
+	AND ($5::timestamptz IS NULL OR a.created_at < $5)
+	`
 	vacancyApplicantsFilter      = ` WHERE a.vacancy_id = $1`
 	employerApplicantsFilter     = ` WHERE v.employer_id = $1`
-	vacancyApplicantsQuery       = applicantsSelectQuery + vacancyApplicantsFilter
-	employerApplicantsQuery      = applicantsSelectQuery + employerApplicantsFilter
-	countVacancyApplicantsQuery  = `SELECT COUNT(*)` + applicantsFrom + vacancyApplicantsFilter
-	countEmployerApplicantsQuery = `SELECT COUNT(*)` + applicantsFrom + employerApplicantsFilter
+	vacancyApplicantsQuery       = applicantsSelectQuery + vacancyApplicantsFilter + applicantsFilters
+	employerApplicantsQuery      = applicantsSelectQuery + employerApplicantsFilter + applicantsFilters
+	countVacancyApplicantsQuery  = `SELECT COUNT(*)` + applicantsFrom + vacancyApplicantsFilter + applicantsFilters
+	countEmployerApplicantsQuery = `SELECT COUNT(*)` + applicantsFrom + employerApplicantsFilter + applicantsFilters
+	pageAsc                      = ` AND ($6::timestamptz IS NULL OR (a.created_at, a.application_id) > ($6, $7::bigint))
+		ORDER BY a.created_at ASC, a.application_id ASC LIMIT $8`
+	pageDesc = ` AND ($6::timestamptz IS NULL OR (a.created_at, a.application_id) < ($6, $7::bigint))
+		ORDER BY a.created_at DESC, a.application_id DESC LIMIT $8`
 )
 
 type Pool interface {
@@ -93,20 +102,20 @@ func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int6
 }
 
 func list(ctx context.Context, pool Pool, query, countQuery string, id int64, search string, params pagination.Params, filters dto.ApplicantFilters, authorize func(pgx.Tx) error) ([]models.Applicant, int64, error) {
-	filter := listquery.Filter{Args: []any{id}}
-	if search = strings.TrimSpace(search); search != "" {
-		filter.Add(applicantsSearch, search)
-	}
-	if filters.VacancyID != nil {
-		filter.Add("a.vacancy_id = $%d", *filters.VacancyID)
-	}
-	if filters.AppliedFrom != nil {
-		filter.Add("a.created_at >= $%d", *filters.AppliedFrom)
-	}
+	var appliedBefore *time.Time
 	if filters.AppliedTo != nil {
-		filter.Add("a.created_at < $%d", filters.AppliedTo.AddDate(0, 0, 1))
+		nextDay := filters.AppliedTo.AddDate(0, 0, 1)
+		appliedBefore = &nextDay
 	}
-	pageSQL, args := filter.Page(params, "a.created_at", "a.application_id", true)
+	args := []any{id, strings.TrimSpace(search), filters.VacancyID, filters.AppliedFrom, appliedBefore}
+	pageSQL := pageAsc
+	if params.Descending(true) {
+		pageSQL = pageDesc
+	}
+	var cursorTime, cursorID any
+	if params.Cursor != nil {
+		cursorTime, cursorID = params.Cursor.CreatedAt, params.Cursor.ID
+	}
 
 	var items []models.Applicant
 	var total int64
@@ -116,11 +125,11 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 				return err
 			}
 		}
-		if err := tx.QueryRow(ctx, countQuery+filter.SQL, filter.Args...).Scan(&total); err != nil {
+		if err := tx.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
 			return fmt.Errorf("count applicants: %w", err)
 		}
 		var err error
-		items, err = queryApplicants(ctx, tx, query+pageSQL, args...)
+		items, err = queryApplicants(ctx, tx, query+pageSQL, append(args, cursorTime, cursorID, params.Limit)...)
 		if err != nil {
 			return err
 		}
