@@ -1,0 +1,14 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - ineffassign
+    - rowserrcheck
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      checks:
+        - "SA*"
