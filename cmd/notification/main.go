@@ -56,7 +56,7 @@ func run(ctx context.Context) error {
 	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 
-	notifications := &notifrepo.NotificationListener{}
+	notifications := notifrepo.NewNotificationListener()
 	go notifications.Run(ctx, cfg.DSN())
 	notificationpb.RegisterNotificationServiceServer(server, grpcdelivery.NewNotificationServer(usecase.NewNotificationUsecase(repo, notifications)))
 

@@ -11,7 +11,7 @@ import (
 )
 
 func TestNotificationListenerIsolation(t *testing.T) {
-	var l NotificationListener
+	l := NewNotificationListener()
 	first, remove := l.Subscribe(9)
 	second, closeSecond := l.Subscribe(9)
 	defer closeSecond()

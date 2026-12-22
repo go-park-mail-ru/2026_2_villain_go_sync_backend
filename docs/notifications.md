@@ -66,7 +66,7 @@ Gateway получает число непрочитанных для колок
 
 Крестик всплывающей карточки убирает её локально без HTTP-запроса. Нажатие на карточку открывает отклик по `application_id`. Отправьте `seen` только после успешного показа отклика. Отдельное действие в истории вызывает `dismiss`.
 
-[Пример подключения](../examples/notifications/index.html) использует [ES-модуль](../examples/notifications/notifications.js) и [стили](../examples/notifications/notifications.css). Раздавайте пример с того же домена, что и `/api`. Вызовите `client.openHistory()` при входе на страницу, `client.closeHistory()` при выходе, `client.markSeen(id, status_changed_at)` при открытии отклика вне модуля и `client.disconnect()` при завершении сессии.
+Клиентская реализация находится во фронтенде и обращается к Gateway по `/api` с того же домена. Вызовите `client.openHistory()` при входе на страницу, `client.closeHistory()` при выходе, `client.markSeen(id, status_changed_at)` при открытии отклика вне модуля и `client.disconnect()` при завершении сессии.
 
 ## Сервисы и запуск
 

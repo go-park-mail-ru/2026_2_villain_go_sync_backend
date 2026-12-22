@@ -73,12 +73,10 @@ func (u *NotificationUsecase) Publish(ctx context.Context, event models.Applicat
 	if event.ID <= 0 || event.RecipientID <= 0 || event.OccurredAt.IsZero() || (event.ApplicationID == nil) != (event.VacancyID == nil) {
 		return apperrors.ErrInvalidInput
 	}
-	switch event.Code {
-	case "application_created", "application_viewed", "application_interview", "application_offer", "application_rejected", "vacancy_unavailable":
-		return u.repo.Publish(ctx, event)
-	default:
+	if !event.ValidCode() {
 		return apperrors.ErrInvalidInput
 	}
+	return u.repo.Publish(ctx, event)
 }
 
 func (u *NotificationUsecase) Watch(ctx context.Context, userID int64, send func(models.NotificationEvent) error) error {

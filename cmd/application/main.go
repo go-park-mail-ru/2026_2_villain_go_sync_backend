@@ -85,13 +85,14 @@ func run(ctx context.Context) error {
 	)
 	healthpb.RegisterHealthServer(server, health.NewServer())
 	grpcdelivery.Register(server, application)
-	applicationpb.RegisterApplicationViewServiceServer(server, &grpcdelivery.ViewServer{Views: &usecase.Views{Repo: repo}})
+	views := usecase.NewViews(repo)
+	applicationpb.RegisterApplicationViewServiceServer(server, grpcdelivery.NewViewServer(views))
 	notification, err := grpc.NewClient(cfg.NotificationGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("configure notification client: %w", err)
 	}
 	defer notification.Close()
-	dispatcher := usecase.Dispatcher{Queue: repo, Publisher: clients.Notifications{Client: notificationpb.NewNotificationServiceClient(notification)}}
+	dispatcher := usecase.NewDispatcher(repo, clients.Notifications{Client: notificationpb.NewNotificationServiceClient(notification)})
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	defer stopWorker()
 	go dispatcher.Run(workerCtx)

@@ -15,12 +15,13 @@ type NotificationListener struct {
 	users map[int64]map[chan struct{}]struct{}
 }
 
+func NewNotificationListener() *NotificationListener {
+	return &NotificationListener{users: make(map[int64]map[chan struct{}]struct{})}
+}
+
 func (l *NotificationListener) Subscribe(userID int64) (<-chan struct{}, func()) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.users == nil {
-		l.users = make(map[int64]map[chan struct{}]struct{})
-	}
 	if l.users[userID] == nil {
 		l.users[userID] = make(map[chan struct{}]struct{})
 	}

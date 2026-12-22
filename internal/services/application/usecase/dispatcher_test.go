@@ -37,7 +37,7 @@ func (q *testOutbox) AcknowledgeEvent(_ context.Context, id int64) error {
 
 func TestDispatcherRetriesOnlyUnacknowledgedEvents(t *testing.T) {
 	q := &testOutbox{events: []models.ApplicationEvent{{ID: 7}, {ID: 8}}, offline: true}
-	worker := Dispatcher{Queue: q, Publisher: q}
+	worker := NewDispatcher(q, q)
 	if n, err := worker.Dispatch(t.Context()); err == nil || n != 0 || len(q.events) != 2 {
 		t.Fatal("lost event during downtime")
 	}

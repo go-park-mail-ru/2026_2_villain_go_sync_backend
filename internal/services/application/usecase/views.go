@@ -14,17 +14,21 @@ type ViewRepository interface {
 	MarkApplicationSeen(context.Context, int64, models.Role, int64, *time.Time) error
 }
 
-type Views struct{ Repo ViewRepository }
+type Views struct{ repo ViewRepository }
+
+func NewViews(repo ViewRepository) *Views {
+	return &Views{repo: repo}
+}
 
 func (u *Views) Indicators(ctx context.Context, userID int64, role models.Role) (models.ApplicationIndicators, error) {
-	return u.Repo.Indicators(ctx, userID, role)
+	return u.repo.Indicators(ctx, userID, role)
 }
 
 func (u *Views) MarkApplicationSeen(ctx context.Context, userID int64, role models.Role, id int64, through *time.Time) error {
 	if id <= 0 {
 		return apperrors.ErrInvalidInput
 	}
-	return u.Repo.MarkApplicationSeen(ctx, userID, role, id, through)
+	return u.repo.MarkApplicationSeen(ctx, userID, role, id, through)
 }
 
 type EventQueue interface {
@@ -37,25 +41,33 @@ type EventPublisher interface {
 }
 
 type Dispatcher struct {
-	Queue     EventQueue
-	Publisher EventPublisher
+	queue     EventQueue
+	publisher EventPublisher
 }
 
-const eventBatchSize = 50
+const (
+	eventBatchSize       = 50
+	dispatchPollInterval = 500 * time.Millisecond
+	dispatchRetryDelay   = 3 * time.Second
+)
+
+func NewDispatcher(queue EventQueue, publisher EventPublisher) *Dispatcher {
+	return &Dispatcher{queue: queue, publisher: publisher}
+}
 
 func (d Dispatcher) Dispatch(ctx context.Context) (int, error) {
-	events, err := d.Queue.PendingEvents(ctx, eventBatchSize)
+	events, err := d.queue.PendingEvents(ctx, eventBatchSize)
 	if err != nil {
 		return 0, err
 	}
 	for i, event := range events {
 		sendCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		err = d.Publisher.Publish(sendCtx, event)
+		err = d.publisher.Publish(sendCtx, event)
 		cancel()
 		if err != nil {
 			return i, err
 		}
-		if err = d.Queue.AcknowledgeEvent(ctx, event.ID); err != nil {
+		if err = d.queue.AcknowledgeEvent(ctx, event.ID); err != nil {
 			return i, err
 		}
 	}
@@ -65,10 +77,10 @@ func (d Dispatcher) Dispatch(ctx context.Context) (int, error) {
 func (d Dispatcher) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		n, err := d.Dispatch(ctx)
-		delay := 500 * time.Millisecond
+		delay := dispatchPollInterval
 		if err != nil && ctx.Err() == nil {
 			slog.Warn("notification dispatch failed, retrying")
-			delay = 3 * time.Second
+			delay = dispatchRetryDelay
 		} else if n == eventBatchSize {
 			continue
 		}

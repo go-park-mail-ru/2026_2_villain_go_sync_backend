@@ -3,11 +3,11 @@ package grpcdelivery
 import (
 	"context"
 	"errors"
+	"time"
 
 	pb "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/notification/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/apperrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/dto/pagination"
-	usecase "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/services/notification/usecase"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/models"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcerrors"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/shared/rpcidentity"
@@ -18,12 +18,22 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-type NotificationServer struct {
-	pb.UnimplementedNotificationServiceServer
-	notifications *usecase.NotificationUsecase
+type NotificationUsecase interface {
+	List(context.Context, int64, pagination.Params) (pagination.Response[models.Notification], int64, error)
+	UnreadCount(context.Context, int64) (int64, error)
+	MarkRead(context.Context, int64, int64) error
+	MarkAllRead(context.Context, int64, *int64) (time.Time, error)
+	Dismiss(context.Context, int64, int64) error
+	Publish(context.Context, models.ApplicationEvent) error
+	Watch(context.Context, int64, func(models.NotificationEvent) error) error
 }
 
-func NewNotificationServer(uc *usecase.NotificationUsecase) *NotificationServer {
+type NotificationServer struct {
+	pb.UnimplementedNotificationServiceServer
+	notifications NotificationUsecase
+}
+
+func NewNotificationServer(uc NotificationUsecase) *NotificationServer {
 	return &NotificationServer{notifications: uc}
 }
 

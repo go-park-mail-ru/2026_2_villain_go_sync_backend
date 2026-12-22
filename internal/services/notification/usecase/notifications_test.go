@@ -125,3 +125,18 @@ func TestNotificationWatch(t *testing.T) {
 		})
 	}
 }
+
+func TestApplicationEventValidCode(t *testing.T) {
+	for _, code := range []string{
+		models.ApplicationCreatedCode, models.ApplicationViewedCode,
+		models.ApplicationInterviewCode, models.ApplicationOfferCode,
+		models.ApplicationRejectedCode, models.VacancyUnavailableCode,
+	} {
+		if !(models.ApplicationEvent{Code: code}).ValidCode() {
+			t.Errorf("code %q is invalid", code)
+		}
+	}
+	if (models.ApplicationEvent{Code: "unsupported"}).ValidCode() {
+		t.Fatal("unsupported code is valid")
+	}
+}

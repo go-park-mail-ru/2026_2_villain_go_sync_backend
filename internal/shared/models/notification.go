@@ -2,6 +2,15 @@ package models
 
 import "time"
 
+const (
+	ApplicationCreatedCode   = "application_created"
+	ApplicationViewedCode    = "application_viewed"
+	ApplicationInterviewCode = "application_interview"
+	ApplicationOfferCode     = "application_offer"
+	ApplicationRejectedCode  = "application_rejected"
+	VacancyUnavailableCode   = "vacancy_unavailable"
+)
+
 type Notification struct {
 	ID            int64
 	UserID        int64
@@ -33,4 +42,14 @@ type ApplicationEvent struct {
 	ApplicationID *int64
 	VacancyID     *int64
 	OccurredAt    time.Time
+}
+
+func (e ApplicationEvent) ValidCode() bool {
+	switch e.Code {
+	case ApplicationCreatedCode, ApplicationViewedCode, ApplicationInterviewCode,
+		ApplicationOfferCode, ApplicationRejectedCode, VacancyUnavailableCode:
+		return true
+	default:
+		return false
+	}
 }

@@ -46,7 +46,7 @@ func notificationGateway(t *testing.T, store usecase.NotificationRepository, sou
 	t.Cleanup(server.Stop)
 	appListener := bufconn.Listen(1 << 20)
 	appServer := grpc.NewServer()
-	appPB.RegisterApplicationViewServiceServer(appServer, &appDelivery.ViewServer{Views: &appUsecase.Views{Repo: views}})
+	appPB.RegisterApplicationViewServiceServer(appServer, appDelivery.NewViewServer(appUsecase.NewViews(views)))
 	go func() { _ = appServer.Serve(appListener) }()
 	t.Cleanup(appServer.Stop)
 	dial := grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
@@ -222,11 +222,11 @@ func TestNotificationsPostgres(t *testing.T) {
 	if _, err = notifPool.Exec(ctx, "SELECT application_id FROM application LIMIT 1"); err == nil {
 		t.Fatal("notification can read applications")
 	}
-	source := &repo.NotificationListener{}
+	source := repo.NewNotificationListener()
 	go source.Run(ctx, parsed.String())
 	store := appRepo.NewPostgresRepository(appPool)
 	gw, token, publisher := notificationGateway(t, repo.NewPostgresRepository(notifPool), source, store)
-	worker := appUsecase.Dispatcher{Queue: store, Publisher: publisher}
+	worker := appUsecase.NewDispatcher(store, publisher)
 	flush := func() {
 		t.Helper()
 		if _, err := worker.Dispatch(ctx); err != nil {
@@ -443,7 +443,7 @@ func (testNotificationStore) ListNotifications(_ context.Context, user int64, _ 
 }
 
 func TestNotificationStreamResumeAndErrors(t *testing.T) {
-	gw, token, _ := notificationGateway(t, testNotificationStore{}, &repo.NotificationListener{}, nil)
+	gw, token, _ := notificationGateway(t, testNotificationStore{}, repo.NewNotificationListener(), nil)
 	user := token(7, models.RoleEmployer)
 	if w := notificationRequest(gw, user, "GET", "notifications"); w.Code != 500 || strings.Contains(w.Body.String(), "private database message") {
 		t.Fatalf("internal error %d %s", w.Code, w.Body.String())
