@@ -15,6 +15,10 @@ services:
     image: "${IMAGE_PREFIX}-application:${RELEASE_SHA}"
     build: !reset null
 
+  notification:
+    image: "${IMAGE_PREFIX}-notification:${RELEASE_SHA}"
+    build: !reset null
+
   gateway:
     image: "${IMAGE_PREFIX}-gateway:${RELEASE_SHA}"
     build: !reset null

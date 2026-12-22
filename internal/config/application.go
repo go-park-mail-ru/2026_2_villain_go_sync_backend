@@ -8,9 +8,10 @@ import (
 
 type ApplicationConfig struct {
 	*PostgresConfig
-	GRPCPort        int
-	SeekerGRPCAddr  string
-	VacancyGRPCAddr string
+	GRPCPort             int
+	SeekerGRPCAddr       string
+	VacancyGRPCAddr      string
+	NotificationGRPCAddr string
 }
 
 func LoadApplication() (*ApplicationConfig, error) {
@@ -34,7 +35,11 @@ func LoadApplication() (*ApplicationConfig, error) {
 	if vacancyAddr == "" {
 		return nil, fmt.Errorf("VACANCY_GRPC_ADDR is required")
 	}
-	return &ApplicationConfig{
+	addr, err := notificationAddress()
+	if err != nil {
+		return nil, err
+	}
+	return &ApplicationConfig{NotificationGRPCAddr: addr,
 		PostgresConfig: postgres, GRPCPort: port, SeekerGRPCAddr: seekerAddr, VacancyGRPCAddr: vacancyAddr,
 	}, nil
 }

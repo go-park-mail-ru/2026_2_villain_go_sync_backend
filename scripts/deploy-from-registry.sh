@@ -73,7 +73,7 @@ COMPOSE=(
 "${COMPOSE[@]}" config --quiet
 
 "${COMPOSE[@]}" pull \
-    auth vacancy seeker application gateway \
+    auth vacancy seeker application notification gateway \
     onlineconf migrate onlineconf-migrate
 
 if [[ "$TAG" != production ]]; then

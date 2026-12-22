@@ -3,6 +3,7 @@
 \getenv vacancy_password VACANCY_DB_PASSWORD
 \getenv seeker_password SEEKER_DB_PASSWORD
 \getenv application_password APPLICATION_DB_PASSWORD
+\getenv notification_password NOTIFICATION_DB_PASSWORD
 
 BEGIN;
 
@@ -16,7 +17,7 @@ REVOKE SELECT ON pg_stat_statements, pg_stat_statements_info FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION pg_stat_statements(boolean), pg_stat_statements_info() FROM PUBLIC;
 
 SELECT format('CREATE ROLE %I', name)
-FROM (VALUES ('hirenoon_auth'), ('hirenoon_vacancy'), ('hirenoon_seeker'), ('hirenoon_application')) AS runtime(name)
+FROM (VALUES ('hirenoon_auth'), ('hirenoon_vacancy'), ('hirenoon_seeker'), ('hirenoon_application'), ('hirenoon_notification')) AS runtime(name)
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = runtime.name)
 \gexec
 
@@ -24,21 +25,22 @@ ALTER ROLE hirenoon_auth LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION
 ALTER ROLE hirenoon_vacancy LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD :'vacancy_password';
 ALTER ROLE hirenoon_seeker LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD :'seeker_password';
 ALTER ROLE hirenoon_application LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD :'application_password';
+ALTER ROLE hirenoon_notification LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD :'notification_password';
 
 SELECT DISTINCT format('REVOKE %I FROM %I CASCADE', parent.rolname, member.rolname)
 FROM pg_auth_members AS membership
 JOIN pg_roles AS parent ON parent.oid = membership.roleid
 JOIN pg_roles AS member ON member.oid = membership.member
-WHERE member.rolname IN ('hirenoon_auth', 'hirenoon_vacancy', 'hirenoon_seeker', 'hirenoon_application')
+WHERE member.rolname IN ('hirenoon_auth', 'hirenoon_vacancy', 'hirenoon_seeker', 'hirenoon_application', 'hirenoon_notification')
 \gexec
 
-REVOKE ALL ON DATABASE :"DBNAME" FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
-REVOKE ALL ON SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
-REVOKE ALL ON ALL ROUTINES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
+REVOKE ALL ON DATABASE :"DBNAME" FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
+REVOKE ALL ON SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
+REVOKE ALL ON ALL ROUTINES IN SCHEMA public FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
 
-SELECT format('REVOKE ALL (%s) ON TABLE %I.%I FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application',
+SELECT format('REVOKE ALL (%s) ON TABLE %I.%I FROM hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification',
               string_agg(quote_ident(attname), ', ' ORDER BY attnum), nspname, relname)
 FROM pg_attribute
 JOIN pg_class ON pg_class.oid = attrelid
@@ -49,8 +51,8 @@ WHERE nspname = 'public'
 GROUP BY nspname, relname
 \gexec
 
-GRANT CONNECT ON DATABASE :"DBNAME" TO hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
-GRANT USAGE ON SCHEMA public TO hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application;
+GRANT CONNECT ON DATABASE :"DBNAME" TO hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
+GRANT USAGE ON SCHEMA public TO hirenoon_auth, hirenoon_vacancy, hirenoon_seeker, hirenoon_application, hirenoon_notification;
 
 GRANT SELECT (user_id, email, password_hash, role, created_at),
       INSERT (email, password_hash, role) ON app_user TO hirenoon_auth;
@@ -101,6 +103,11 @@ GRANT SELECT (category_id, name) ON category TO hirenoon_application;
 GRANT UPDATE (updated_at) ON vacancy, resume TO hirenoon_application;
 GRANT SELECT, INSERT (vacancy_id, vacancy_version, seeker_id, cover_letter), UPDATE (updated_at)
     ON application TO hirenoon_application;
+GRANT SELECT ON notification_topic TO hirenoon_notification;
+GRANT SELECT, INSERT (user_id, topic_id, rendered_text, event_id, application_id, vacancy_id, created_at),
+    UPDATE (is_read, read_at, dismissed_at, updated_at) ON notification TO hirenoon_notification;
+GRANT SELECT, DELETE ON application_event_outbox TO hirenoon_application;
+GRANT UPDATE (seen_at) ON application_status_history TO hirenoon_application;
 GRANT SELECT, INSERT (application_id, status, reason_code, comment, changed_by, changed_at)
     ON application_status_history TO hirenoon_application;
 GRANT SELECT (application_id, source_resume_id, title, description, legacy_experience_text, legacy_education_text,
@@ -115,7 +122,7 @@ GRANT INSERT ON application_snapshot_category TO hirenoon_application;
 
 SELECT format('ALTER ROLE %I SET statement_timeout = %L; ALTER ROLE %I SET lock_timeout = %L',
               name, '3s', name, '1s')
-FROM (VALUES ('hirenoon_auth'), ('hirenoon_vacancy'), ('hirenoon_seeker'), ('hirenoon_application')) AS runtime(name)
+FROM (VALUES ('hirenoon_auth'), ('hirenoon_vacancy'), ('hirenoon_seeker'), ('hirenoon_application'), ('hirenoon_notification')) AS runtime(name)
 \gexec
 
 REVOKE EXECUTE ON FUNCTION create_application(bigint, integer, bigint, bigint, text) FROM PUBLIC;

@@ -95,6 +95,7 @@ services:
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-}
       SEEKER_DB_PASSWORD: ${SEEKER_DB_PASSWORD:-}
       APPLICATION_DB_PASSWORD: ${APPLICATION_DB_PASSWORD:-}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
       VACANCY_DB_PASSWORD: ${VACANCY_DB_PASSWORD:-}
     volumes:
       - ./db/runtime-roles.sql:/runtime-roles.sql:ro
@@ -104,6 +105,7 @@ services:
         : "$${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}"
         : "$${SEEKER_DB_PASSWORD:?set SEEKER_DB_PASSWORD}"
         : "$${APPLICATION_DB_PASSWORD:?set APPLICATION_DB_PASSWORD}"
+        : "$${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD}"
         : "$${VACANCY_DB_PASSWORD:?set VACANCY_DB_PASSWORD}"
         psql -X -v ON_ERROR_STOP=1 -f /runtime-roles.sql
     depends_on:
@@ -177,6 +179,7 @@ services:
       DB_USER: hirenoon_application
       DB_PASSWORD: ${APPLICATION_DB_PASSWORD:-}
       APPLICATION_GRPC_PORT: "2008"
+      NOTIFICATION_GRPC_ADDR: notification:2009
       GRPC_ENABLE_TXT_SERVICE_CONFIG: "false"
       USER_GRPC_ADDR: seeker:2007
       VACANCY_GRPC_ADDR: vacancy:2903
@@ -190,6 +193,23 @@ services:
     healthcheck:
       <<: *health
       test: [CMD, healthcheck, "127.0.0.1:2008"]
+
+  notification:
+    build:
+      context: .
+      args: { SERVICE: notification }
+    networks: [rpc, data]
+    environment:
+      <<: *db-env
+      DB_USER: hirenoon_notification
+      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
+      NOTIFICATION_GRPC_PORT: "2009"
+    depends_on:
+      runtime-db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *health
+      test: [CMD, healthcheck, "127.0.0.1:2009"]
 
   gateway:
     build:
@@ -211,6 +231,7 @@ services:
       USER_GRPC_ADDR: seeker:2007
       VACANCY_GRPC_ADDR: vacancy:2903
       APPLICATION_GRPC_ADDR: application:2008
+      NOTIFICATION_GRPC_ADDR: notification:2009
     depends_on:
       auth:
         condition: service_healthy
@@ -219,6 +240,8 @@ services:
       seeker:
         condition: service_healthy
       application:
+        condition: service_healthy
+      notification:
         condition: service_healthy
     healthcheck:
       <<: *health

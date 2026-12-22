@@ -25,7 +25,8 @@ func withIdentity(verifier *authctx.Verifier, next http.Handler, required bool) 
 		cookie, err := r.Cookie("access_token")
 		if err == nil {
 			if claims, err := verifier.Verify(cookie.Value); err == nil {
-				ctx := authctx.WithUserID(r.Context(), claims.UserID)
+				ctx := authctx.WithAccessExpiry(r.Context(), claims.ExpiresAt.Time)
+				ctx = authctx.WithUserID(ctx, claims.UserID)
 				ctx = authctx.WithRole(ctx, claims.Role)
 				next.ServeHTTP(w, r.WithContext(ctx))
 				return

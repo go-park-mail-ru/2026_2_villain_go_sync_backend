@@ -69,3 +69,12 @@ func (m *GRPCMetrics) UnaryInterceptor(
 func (m *GRPCMetrics) Handler() http.Handler {
 	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
 }
+
+func (m *GRPCMetrics) StreamInterceptor(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	start := time.Now()
+	err := handler(srv, stream)
+	code := status.Code(err).String()
+	m.requests.WithLabelValues(info.FullMethod, code).Inc()
+	m.duration.WithLabelValues(info.FullMethod, code).Observe(time.Since(start).Seconds())
+	return err
+}

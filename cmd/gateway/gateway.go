@@ -10,6 +10,7 @@ import (
 
 	applicationv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/application/v1"
 	authv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/auth/v1"
+	notificationv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/notification/v1"
 	seekerv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/seeker/v1"
 	vacancyv1 "github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/gen/go/vacancy/v1"
 	"github.com/go-park-mail-ru/2026_2_villain_go_sync_backend/internal/config"
@@ -48,7 +49,7 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		grpc.WithChainUnaryInterceptor(requestOptions(cfg.GRPCTimeout)),
 	}, opts...)
 	result := &gateway{}
-	var authConn, vacancyConn, seekerConn, applicationConn *grpc.ClientConn
+	var authConn, vacancyConn, seekerConn, applicationConn, notificationConn *grpc.ClientConn
 	for _, target := range []struct {
 		name, address string
 		connection    **grpc.ClientConn
@@ -57,6 +58,7 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		{"vacancy", cfg.VacancyGRPCAddr, &vacancyConn},
 		{"seeker", cfg.UserGRPCAddr, &seekerConn},
 		{"application", cfg.ApplicationGRPCAddr, &applicationConn},
+		{"notification", cfg.NotificationGRPCAddr, &notificationConn},
 	} {
 		conn, err := grpc.NewClient(target.address, opts...)
 		if err != nil {
@@ -71,6 +73,7 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 	companyHTTP := company.NewHandler(vacancyv1.NewCompanyServiceClient(vacancyConn))
 	seekerHTTP := seeker.NewHandler(seekerv1.NewSeekerServiceClient(seekerConn))
 	resumeHTTP := resume.NewHandler(seekerv1.NewResumeServiceClient(seekerConn))
+	notifications := application.NewNotificationHandler(notificationv1.NewNotificationServiceClient(notificationConn), applicationv1.NewApplicationViewServiceClient(applicationConn))
 	applicationHTTP := application.NewHandler(applicationv1.NewApplicationServiceClient(applicationConn))
 
 	snapshotSecret := os.Getenv("ONLINECONF_SNAPSHOT_SECRET")
@@ -123,6 +126,14 @@ func buildGateway(ctx context.Context, cfg *config.GatewayConfig, opts ...grpc.D
 		UploadEmployerLogo: http.HandlerFunc(companyHTTP.UploadEmployerLogo),
 		DeleteEmployerLogo: http.HandlerFunc(companyHTTP.DeleteEmployerLogo),
 
+		ListNotifications:       http.HandlerFunc(notifications.List),
+		UnreadCount:             http.HandlerFunc(notifications.UnreadCount),
+		NotificationStream:      http.HandlerFunc(notifications.Stream),
+		DismissNotification:     http.HandlerFunc(notifications.Dismiss),
+		MarkNotificationRead:    http.HandlerFunc(notifications.MarkRead),
+		MarkNotificationsRead:   http.HandlerFunc(notifications.MarkAllRead),
+		Indicators:              http.HandlerFunc(notifications.Indicators),
+		MarkApplicationSeen:     http.HandlerFunc(notifications.MarkApplicationSeen),
 		CreateApplication:       http.HandlerFunc(applicationHTTP.Create),
 		UpdateApplicationStatus: http.HandlerFunc(applicationHTTP.UpdateStatus),
 		ListMyApplications:      http.HandlerFunc(applicationHTTP.ListMine),
