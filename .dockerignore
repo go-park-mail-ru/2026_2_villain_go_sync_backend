@@ -24,3 +24,7 @@ Thumbs.db
 #Git
 .git
 .gitignore
+.env
+
+# Local test credentials, targets and reports
+perf_test/

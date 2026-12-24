@@ -1,0 +1,105 @@
+PREPARE
+SET
+                                                                                            QUERY PLAN                                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=8410.89..8410.90 rows=1 width=8) (actual time=167.729..174.013 rows=1 loops=1)
+   Buffers: shared hit=5019
+   ->  Gather  (cost=8410.78..8410.89 rows=1 width=8) (actual time=167.722..174.007 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=5019
+         ->  Partial Aggregate  (cost=7410.78..7410.79 rows=1 width=8) (actual time=158.166..158.171 rows=1 loops=2)
+               Buffers: shared hit=5019
+               ->  Hash Join  (cost=4163.00..7263.72 rows=58824 width=0) (actual time=51.701..154.200 rows=50000 loops=2)
+                     Hash Cond: (vh.vacancy_id = v.vacancy_id)
+                     Buffers: shared hit=5019
+                     ->  Hash Join  (cost=4159.50..7099.26 rows=58824 width=16) (actual time=51.305..138.654 rows=50000 loops=2)
+                           Hash Cond: ((a.vacancy_id = vh.vacancy_id) AND (a.vacancy_version = vh.version))
+                           Buffers: shared hit=4954
+                           ->  Hash Join  (cost=4153.00..6776.73 rows=58824 width=12) (actual time=50.649..119.500 rows=50000 loops=2)
+                                 Hash Cond: (a.seeker_id = sp.user_id)
+                                 Buffers: shared hit=4932
+                                 ->  Parallel Hash Join  (cost=4117.50..6586.16 rows=58824 width=20) (actual time=50.342..99.952 rows=50000 loops=2)
+                                       Hash Cond: (a.application_id = snapshot.application_id)
+                                       Buffers: shared hit=4906
+                                       ->  Parallel Seq Scan on application a  (cost=0.00..2314.24 rows=58824 width=28) (actual time=0.011..12.556 rows=50000 loops=2)
+                                             Buffers: shared hit=1726
+                                       ->  Parallel Hash  (cost=3596.67..3596.67 rows=41667 width=8) (actual time=47.695..47.695 rows=50000 loops=2)
+                                             Buckets: 131072  Batches: 1  Memory Usage: 4960kB
+                                             Buffers: shared hit=3180
+                                             ->  Parallel Seq Scan on application_resume_snapshot snapshot  (cost=0.00..3596.67 rows=41667 width=8) (actual time=0.013..24.395 rows=50000 loops=2)
+                                                   Buffers: shared hit=3180
+                                 ->  Hash  (cost=23.00..23.00 rows=1000 width=8) (actual time=0.275..0.276 rows=1000 loops=2)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 48kB
+                                       Buffers: shared hit=26
+                                       ->  Seq Scan on seeker_profile sp  (cost=0.00..23.00 rows=1000 width=8) (actual time=0.013..0.119 rows=1000 loops=2)
+                                             Buffers: shared hit=26
+                           ->  Hash  (cost=5.00..5.00 rows=100 width=12) (actual time=0.060..0.060 rows=100 loops=2)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                                 Buffers: shared hit=8
+                                 ->  Seq Scan on vacancy_history vh  (cost=0.00..5.00 rows=100 width=12) (actual time=0.018..0.034 rows=100 loops=2)
+                                       Buffers: shared hit=8
+                     ->  Hash  (cost=2.25..2.25 rows=100 width=8) (actual time=0.070..0.070 rows=100 loops=2)
+                           Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                           Buffers: shared hit=2
+                           ->  Seq Scan on vacancy v  (cost=0.00..2.25 rows=100 width=8) (actual time=0.032..0.041 rows=100 loops=2)
+                                 Filter: (employer_id = '3'::bigint)
+                                 Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=432
+ Planning Time: 5.632 ms
+ Execution Time: 174.426 ms
+(47 rows)
+
+SET
+                                                                                                                                                                                                                           QUERY PLAN                                                                                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=4527.79..4527.80 rows=1 width=8) (actual time=244.006..250.358 rows=1 loops=1)
+   Buffers: shared hit=302293
+   ->  Gather  (cost=4527.68..4527.79 rows=1 width=8) (actual time=244.000..250.352 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=302293
+         ->  Partial Aggregate  (cost=3527.68..3527.69 rows=1 width=8) (actual time=234.076..234.082 rows=1 loops=2)
+               Buffers: shared hit=302293
+               ->  Hash Join  (cost=46.07..3527.45 rows=91 width=0) (actual time=1.345..223.727 rows=50000 loops=2)
+                     Hash Cond: (a.seeker_id = sp.user_id)
+                     Join Filter: (($2 = ''::text) OR (strpos(lower(COALESCE(sp.first_name, ''::text)), lower($2)) > 0) OR (strpos(lower(COALESCE(sp.last_name, ''::text)), lower($2)) > 0) OR (strpos(lower(concat_ws(' '::text, sp.first_name, sp.last_name)), lower($2)) > 0) OR (strpos(lower(vh.title), lower($2)) > 0) OR (strpos(lower(snapshot.title), lower($2)) > 0) OR (strpos(lower(COALESCE(snapshot.target_position, ''::text)), lower($2)) > 0))
+                     Buffers: shared hit=302293
+                     ->  Nested Loop  (cost=10.57..3491.69 rows=99 width=106) (actual time=0.945..196.595 rows=50000 loops=2)
+                           Buffers: shared hit=302267
+                           ->  Hash Join  (cost=10.27..2767.42 rows=99 width=42) (actual time=0.908..40.416 rows=50000 loops=2)
+                                 Hash Cond: ((a.vacancy_id = vh.vacancy_id) AND (a.vacancy_version = vh.version))
+                                 Buffers: shared hit=1784
+                                 ->  Parallel Seq Scan on application a  (cost=0.00..2755.41 rows=99 width=28) (actual time=0.015..17.529 rows=50000 loops=2)
+                                       Filter: ((($3 IS NULL) OR (vacancy_id = $3)) AND (($4 IS NULL) OR (created_at >= $4)) AND (($5 IS NULL) OR (created_at < $5)))
+                                       Buffers: shared hit=1726
+                                 ->  Hash  (cost=8.77..8.77 rows=100 width=46) (actual time=0.164..0.167 rows=100 loops=2)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                       Buffers: shared hit=10
+                                       ->  Hash Join  (cost=3.50..8.77 rows=100 width=46) (actual time=0.100..0.134 rows=100 loops=2)
+                                             Hash Cond: (vh.vacancy_id = v.vacancy_id)
+                                             Buffers: shared hit=10
+                                             ->  Seq Scan on vacancy_history vh  (cost=0.00..5.00 rows=100 width=38) (actual time=0.027..0.044 rows=100 loops=2)
+                                                   Buffers: shared hit=8
+                                             ->  Hash  (cost=2.25..2.25 rows=100 width=8) (actual time=0.052..0.053 rows=100 loops=2)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                                   Buffers: shared hit=2
+                                                   ->  Seq Scan on vacancy v  (cost=0.00..2.25 rows=100 width=8) (actual time=0.018..0.027 rows=100 loops=2)
+                                                         Filter: (employer_id = $1)
+                                                         Buffers: shared hit=2
+                           ->  Index Scan using application_resume_snapshot_pkey on application_resume_snapshot snapshot  (cost=0.29..7.32 rows=1 width=80) (actual time=0.002..0.002 rows=1 loops=100000)
+                                 Index Cond: (application_id = a.application_id)
+                                 Buffers: shared hit=300242
+                     ->  Hash  (cost=23.00..23.00 rows=1000 width=33) (actual time=0.372..0.372 rows=1000 loops=2)
+                           Buckets: 1024  Batches: 1  Memory Usage: 72kB
+                           Buffers: shared hit=26
+                           ->  Seq Scan on seeker_profile sp  (cost=0.00..23.00 rows=1000 width=33) (actual time=0.014..0.131 rows=1000 loops=2)
+                                 Buffers: shared hit=26
+ Planning:
+   Buffers: shared hit=64
+ Planning Time: 2.882 ms
+ Execution Time: 251.091 ms
+(46 rows)
+
+DEALLOCATE

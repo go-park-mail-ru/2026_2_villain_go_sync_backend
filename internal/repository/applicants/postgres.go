@@ -26,7 +26,7 @@ const (
 		  JOIN vacancy AS v ON v.vacancy_id = a.vacancy_id
 	`
 
-	applicantsSelectQuery = `
+	applicantsSelectFields = `
 		SELECT COALESCE(sp.first_name, ''), COALESCE(sp.last_name, ''),
 		       COALESCE(latest_status.status, 'created'),
 		       a.created_at, snapshot.title, a.application_id, a.vacancy_id, vh.title,
@@ -37,9 +37,12 @@ const (
 		       snapshot.captured_at, COALESCE(snapshot.description, ''),
 		       COALESCE(snapshot.legacy_experience_text, ''), COALESCE(snapshot.legacy_education_text, ''),
 		       snapshot.portfolio_url, snapshot.languages, snapshot.target_position, snapshot.city,
-		       snapshot.employment_type, snapshot.work_format, snapshot.work_schedule, snapshot.salary_from
-	` + applicantsFrom + `
-		  LEFT JOIN (
+snapshot.employment_type, snapshot.work_format,
+snapshot.work_schedule, snapshot.salary_from
+`
+
+	applicantsSelectQuery = applicantsSelectFields + applicantsFrom + `
+        LEFT JOIN (
 		      SELECT DISTINCT ON (application_id)
 		             application_id, status_history_id, status, comment, changed_at, changed_by, reason_code
 		        FROM application_status_history
@@ -69,6 +72,45 @@ const (
 		ORDER BY a.created_at ASC, a.application_id ASC LIMIT $8`
 	pageDesc = ` AND ($6::timestamptz IS NULL OR (a.created_at, a.application_id) < ($6, $7::bigint))
 		ORDER BY a.created_at DESC, a.application_id DESC LIMIT $8`
+
+	countEmployerApplicantsNoSearchQuery = `
+    SELECT COUNT(*)
+    FROM application a
+    JOIN vacancy v ON v.vacancy_id = a.vacancy_id
+    WHERE v.employer_id = $1
+        AND $2::text = ''
+        AND ($3::bigint IS NULL OR a.vacancy_id = $3)
+        AND ($4::timestamptz IS NULL OR a.created_at >= $4)
+        AND ($5::timestamptz IS NULL OR a.created_at < $5)
+`
+	employerApplicantsNoSearchPage = `
+    WITH page AS MATERIALIZED (
+        SELECT a.application_id
+        FROM application AS a
+        JOIN vacancy AS v ON v.vacancy_id = a.vacancy_id
+        WHERE v.employer_id = $1
+            AND $2::text = ''
+            AND ($3::bigint IS NULL OR a.vacancy_id = $3)
+            AND ($4::timestamptz IS NULL OR a.created_at >= $4)
+            AND ($5::timestamptz IS NULL OR a.created_at < $5)
+`
+
+	employerApplicantsPageDetails = `)
+` + applicantsSelectFields + applicantsFrom + `
+    JOIN page AS p ON p.application_id = a.application_id
+    LEFT JOIN LATERAL (
+        SELECT h.status_history_id,
+               h.status,
+               h.comment,
+               h.changed_at,
+               h.changed_by,
+               h.reason_code
+        FROM application_status_history h
+        WHERE h.application_id = a.application_id
+        ORDER BY h.changed_at DESC, h.status_history_id DESC
+        LIMIT 1
+    ) AS latest_status ON true
+`
 )
 
 type Pool interface {
@@ -84,8 +126,31 @@ func isOwner(ctx context.Context, pool pgx.Tx, vacancyID, employerID int64) (boo
 	return exists, nil
 }
 
-func ListEmployerApplicants(ctx context.Context, pool Pool, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
-	return list(ctx, pool, employerApplicantsQuery, countEmployerApplicantsQuery, employerID, search, params, filters, nil)
+func ListEmployerApplicants(
+	ctx context.Context,
+	pool Pool,
+	employerID int64,
+	search string,
+	params pagination.Params,
+	filters dto.ApplicantFilters,
+) ([]models.Applicant, int64, error) {
+	countQuery := countEmployerApplicantsQuery
+
+	if strings.TrimSpace(search) == "" {
+		countQuery = countEmployerApplicantsNoSearchQuery
+	}
+
+	return list(
+		ctx,
+		pool,
+		employerApplicantsQuery,
+		countQuery,
+		employerID,
+		search,
+		params,
+		filters,
+		nil,
+	)
 }
 
 func ListOwnedVacancy(ctx context.Context, pool Pool, vacancyID, employerID int64, search string, params pagination.Params, filters dto.ApplicantFilters) ([]models.Applicant, int64, error) {
@@ -109,8 +174,20 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 	}
 	args := []any{id, strings.TrimSpace(search), filters.VacancyID, filters.AppliedFrom, appliedBefore}
 	pageSQL := pageAsc
+	outerOrder := " ORDER BY a.created_at ASC, a.application_id ASC"
+
 	if params.Descending(true) {
 		pageSQL = pageDesc
+		outerOrder = " ORDER BY a.created_at DESC, a.application_id DESC"
+	}
+
+	finalQuery := query + pageSQL
+
+	if countQuery == countEmployerApplicantsNoSearchQuery {
+		finalQuery = employerApplicantsNoSearchPage +
+			pageSQL +
+			employerApplicantsPageDetails +
+			outerOrder
 	}
 	var cursorTime, cursorID any
 	if params.Cursor != nil {
@@ -129,7 +206,8 @@ func list(ctx context.Context, pool Pool, query, countQuery string, id int64, se
 			return fmt.Errorf("count applicants: %w", err)
 		}
 		var err error
-		items, err = queryApplicants(ctx, tx, query+pageSQL, append(args, cursorTime, cursorID, params.Limit)...)
+		items, err = queryApplicants(ctx, tx, finalQuery,
+			append(args, cursorTime, cursorID, params.Limit)...)
 		if err != nil {
 			return err
 		}

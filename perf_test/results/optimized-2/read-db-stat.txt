@@ -1,0 +1,14 @@
+ calls | total_ms  | avg_ms | shared_blks_hit | shared_blks_read |                                                                                        query                                                                                         
+-------+-----------+--------+-----------------+------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  1697 | 415578.82 | 244.89 |         2930719 |                0 | SELECT COUNT(*) FROM application a JOIN vacancy v ON v.vacancy_id = a.vacancy_id WHERE v.employer_id = $1 AND $2::text = '' AND ($3::bigint IS NULL OR a.vacancy_id = $3) AND ($4::t
+  1697 |  10169.43 |   5.99 |          425995 |                0 | WITH page AS MATERIALIZED ( SELECT a.application_id FROM application AS a JOIN vacancy AS v ON v.vacancy_id = a.vacancy_id WHERE v.employer_id = $1 AND $2::text = '' AND ($3::bigin
+  1697 |    711.51 |   0.42 |            6788 |                0 | SELECT application_id, name FROM application_snapshot_skill WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position
+  1697 |    595.85 |   0.35 |            6788 |                0 | SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, changed_at, status
+  1697 |    456.41 |   0.27 |            6788 |                0 | SELECT application_id, company_name, position_title, to_char(started_on, 'YYYY-MM-DD'), to_char(ended_on, 'YYYY-MM-DD'), is_current, achievements FROM application_snapshot_experien
+  1697 |    343.30 |   0.20 |               0 |                0 | begin isolation level repeatable read read only
+  1697 |    269.54 |   0.16 |              27 |                0 | SELECT application_id, record_type, institution, completion_year, specialization FROM application_snapshot_education WHERE application_id = ANY($1::bigint[]) ORDER BY application_i
+  1697 |    122.91 |   0.07 |               0 |                0 | SELECT application_id, title, url, description FROM application_snapshot_project WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position
+   562 |     15.64 |   0.03 |               3 |                0 | SELECT o.event_id,o.recipient_id,o.code,o.vacancy_title,a.application_id,a.vacancy_id,o.occurred_at FROM application_event_outbox o LEFT JOIN application_status_history h ON h.stat
+  1697 |      3.78 |   0.00 |               0 |                0 | commit
+(10 rows)
+

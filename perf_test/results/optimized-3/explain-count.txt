@@ -1,0 +1,23 @@
+VACUUM
+PREPARE
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4445.25..4445.26 rows=1 width=8) (actual time=32.196..32.198 rows=1 loops=1)
+   Buffers: shared hit=811
+   ->  Seq Scan on vacancy v  (cost=0.00..2.25 rows=100 width=8) (actual time=0.023..0.059 rows=100 loops=1)
+         Filter: (employer_id = '3'::bigint)
+         Buffers: shared hit=1
+   SubPlan 1
+     ->  Aggregate  (cost=44.42..44.43 rows=1 width=8) (actual time=0.320..0.320 rows=1 loops=100)
+           Buffers: shared hit=810
+           ->  Index Only Scan using application_vacancy_seeker_unique on application a  (cost=0.42..41.92 rows=1000 width=0) (actual time=0.022..0.214 rows=1000 loops=100)
+                 Index Cond: (vacancy_id = v.vacancy_id)
+                 Heap Fetches: 0
+                 Buffers: shared hit=810
+ Planning:
+   Buffers: shared hit=72 read=1
+ Planning Time: 1.846 ms
+ Execution Time: 32.345 ms
+(16 rows)
+
+DEALLOCATE
