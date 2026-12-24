@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-RATE=100
+RATE="${RATE:-100}"
 TOTAL=100000
 DURATION=$((TOTAL / RATE))
 

@@ -18,11 +18,25 @@ import (
 )
 
 const (
-	baseURL   = "http://localhost:8080"
 	password  = "PerfTest2026!"
-	container = "villain-postgres"
 	outputDir = "perf_test/.runtime"
 )
+
+var (
+	baseURL = envOrDefault(
+		"PERF_BASE_URL", "http://localhost:8080",
+	)
+	container = envOrDefault(
+		"PERF_DB_CONTAINER", "villain-postgres",
+	)
+)
+
+func envOrDefault(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
+}
 
 var client = &http.Client{
 	Timeout: 30 * time.Second,
@@ -43,11 +57,20 @@ func check(err error) {
 
 // Выполнение SQL внутри контейнера PostgreSQL.
 func query(sql string) [][]string {
-	cmd := exec.Command(
-		"docker", "exec", "-i", container,
+	args := []string{
+		"exec", "-i", container,
 		"sh", "-c",
 		`PGPASSWORD="$POSTGRES_PASSWORD" psql -X -q -t --csv -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"`,
-	)
+	}
+
+	command := "docker"
+
+	if os.Getenv("PERF_DOCKER_SUDO") == "1" {
+		command = "sudo"
+		args = append([]string{"-n", "docker"}, args...)
+	}
+
+	cmd := exec.Command(command, args...)
 
 	cmd.Stdin = strings.NewReader(sql)
 	cmd.Stderr = os.Stderr
@@ -118,6 +141,10 @@ func login(email string) (http.Header, error) {
 
 func main() {
 	check(os.MkdirAll(outputDir, 0700))
+	if len(os.Args) > 1 && os.Args[1] == "--missing-only" {
+		generateMissingTargets()
+		return
+	}
 
 	if len(os.Args) > 1 && os.Args[1] == "--read-only" {
 		generateReadTarget()
@@ -264,4 +291,79 @@ func generateReadTarget() {
 	check(file.Close())
 
 	fmt.Println("Generated GET target")
+}
+
+func generateMissingTargets() {
+	rows := query(`
+		SELECT r.resume_id, v.vacancy_id
+		FROM app_user u
+		JOIN resume r ON r.seeker_id = u.user_id
+		CROSS JOIN vacancy v
+		JOIN app_user e ON e.user_id = v.employer_id
+		LEFT JOIN application a
+			ON a.seeker_id = u.user_id
+			AND a.vacancy_id = v.vacancy_id
+		WHERE u.email LIKE 'perf.seeker.%@example.org'
+		  AND e.email = 'perf.employer@example.org'
+		  AND r.deleted_at IS NULL
+		  AND a.application_id IS NULL;
+	`)
+
+	missing := make(map[string]bool)
+
+	for _, row := range rows {
+		url := baseURL + "/api/vacancies/" +
+			row[1] + "/applications"
+
+		missing[url+"#"+row[0]] = true
+	}
+
+	input, err := os.Open(outputDir + "/create.jsonl")
+	check(err)
+	defer input.Close()
+
+	output, err := os.OpenFile(
+		outputDir+"/missing.jsonl",
+		os.O_CREATE|os.O_WRONLY|os.O_TRUNC,
+		0600,
+	)
+	check(err)
+
+	decoder := json.NewDecoder(input)
+	encoder := json.NewEncoder(output)
+
+	count := 0
+
+	for {
+		var target Target
+
+		err := decoder.Decode(&target)
+		if err == io.EOF {
+			break
+		}
+		check(err)
+
+		var body struct {
+			ResumeID int64 `json:"resume_id"`
+		}
+
+		check(json.Unmarshal(target.Body, &body))
+
+		key := target.URL + "#" +
+			strconv.FormatInt(body.ResumeID, 10)
+
+		if missing[key] {
+			check(encoder.Encode(target))
+			delete(missing, key)
+			count++
+		}
+	}
+
+	check(output.Close())
+
+	if len(missing) != 0 {
+		log.Fatal("Some missing targets were not found")
+	}
+
+	fmt.Printf("Generated %d missing targets\n", count)
 }

@@ -1,0 +1,14 @@
+ calls | total_ms  | avg_ms  | shared_blks_hit | shared_blks_read |                                                                                        query                                                                                         
+-------+-----------+---------+-----------------+------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   195 | 365063.40 | 1872.12 |         6919281 |              218 | SELECT COUNT(*) FROM application AS a JOIN application_resume_snapshot AS snapshot ON snapshot.application_id = a.application_id JOIN seeker_profile AS sp ON a.seeker_id = sp.user_
+     1 |   2781.97 | 2781.97 |           41076 |                0 | SELECT COALESCE(sp.first_name, $9), COALESCE(sp.last_name, $10), COALESCE(latest_status.status, $11), a.created_at, snapshot.title, a.application_id, a.vacancy_id, vh.title, a.seek
+   357 |     35.71 |    0.10 |               0 |                0 | begin isolation level repeatable read read only
+   159 |      8.16 |    0.05 |               0 |                0 | SELECT o.event_id,o.recipient_id,o.code,o.vacancy_title,a.application_id,a.vacancy_id,o.occurred_at FROM application_event_outbox o LEFT JOIN application_status_history h ON h.stat
+   356 |      1.96 |    0.01 |               0 |                0 | rollback
+     1 |      0.37 |    0.37 |               0 |                0 | SELECT pg_stat_statements_reset()
+     1 |      0.25 |    0.25 |               4 |                0 | SELECT application_id, name FROM application_snapshot_skill WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, position
+     1 |      0.14 |    0.14 |               4 |                0 | SELECT application_id, company_name, position_title, to_char(started_on, $2), to_char(ended_on, $3), is_current, achievements FROM application_snapshot_experience WHERE application
+     1 |      0.07 |    0.07 |               4 |                0 | SELECT application_id, status, reason_code, comment, changed_at FROM application_status_history WHERE application_id = ANY($1::bigint[]) ORDER BY application_id, changed_at, status
+     1 |      0.06 |    0.06 |               3 |                0 | SELECT application_id, record_type, institution, completion_year, specialization FROM application_snapshot_education WHERE application_id = ANY($1::bigint[]) ORDER BY application_i
+(10 rows)
+

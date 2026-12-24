@@ -1,0 +1,9 @@
+Requests      [total, rate, throughput]         100000, 50.00, 49.30
+Duration      [total, attack, wait]             33m20s, 33m20s, 17.707ms
+Latencies     [min, mean, 50, 90, 95, 99, max]  9.276ms, 81.542ms, 17.037ms, 117.554ms, 439.22ms, 1.374s, 2.666s
+Bytes In      [total, mean]                     25415154, 254.15
+Bytes Out     [total, mean]                     9889300, 98.89
+Success       [ratio]                           98.59%
+Status Codes  [code:count]                      201:98592  504:1408  
+Error Set:
+504 Gateway Timeout

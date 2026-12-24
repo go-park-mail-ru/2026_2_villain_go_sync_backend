@@ -1,0 +1,50 @@
+PREPARE
+SET
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3253.12..3253.14 rows=1 width=8) (actual time=54.636..54.640 rows=1 loops=1)
+   Buffers: shared hit=1727
+   ->  Hash Join  (cost=3.50..3003.12 rows=100000 width=0) (actual time=0.123..48.218 rows=100000 loops=1)
+         Hash Cond: (a.vacancy_id = v.vacancy_id)
+         Buffers: shared hit=1727
+         ->  Seq Scan on application a  (cost=0.00..2726.00 rows=100000 width=8) (actual time=0.040..32.528 rows=100000 loops=1)
+               Buffers: shared hit=1726
+         ->  Hash  (cost=2.25..2.25 rows=100 width=8) (actual time=0.045..0.046 rows=100 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 12kB
+               Buffers: shared hit=1
+               ->  Seq Scan on vacancy v  (cost=0.00..2.25 rows=100 width=8) (actual time=0.007..0.015 rows=100 loops=1)
+                     Filter: (employer_id = '3'::bigint)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=212
+ Planning Time: 3.149 ms
+ Execution Time: 54.879 ms
+(17 rows)
+
+SET
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3480.39..3480.40 rows=1 width=8) (actual time=48.762..48.766 rows=1 loops=1)
+   Buffers: shared hit=1727
+   ->  Result  (cost=3.50..3479.97 rows=169 width=0) (actual time=0.151..42.647 rows=100000 loops=1)
+         One-Time Filter: ($2 = ''::text)
+         Buffers: shared hit=1727
+         ->  Hash Join  (cost=3.50..3479.97 rows=169 width=0) (actual time=0.148..32.953 rows=100000 loops=1)
+               Hash Cond: (a.vacancy_id = v.vacancy_id)
+               Buffers: shared hit=1727
+               ->  Seq Scan on application a  (cost=0.00..3476.00 rows=169 width=8) (actual time=0.010..17.202 rows=100000 loops=1)
+                     Filter: ((($3 IS NULL) OR (vacancy_id = $3)) AND (($4 IS NULL) OR (created_at >= $4)) AND (($5 IS NULL) OR (created_at < $5)))
+                     Buffers: shared hit=1726
+               ->  Hash  (cost=2.25..2.25 rows=100 width=8) (actual time=0.081..0.083 rows=100 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on vacancy v  (cost=0.00..2.25 rows=100 width=8) (actual time=0.049..0.058 rows=100 loops=1)
+                           Filter: (employer_id = $1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=7
+ Planning Time: 0.516 ms
+ Execution Time: 48.925 ms
+(21 rows)
+
+DEALLOCATE

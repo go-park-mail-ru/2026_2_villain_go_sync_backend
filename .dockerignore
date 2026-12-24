@@ -24,3 +24,7 @@ Thumbs.db
 #Git
 .git
 .gitignore
+.env
+perf_test/.runtime/
+perf_test/results/
+perf_test/local-results/

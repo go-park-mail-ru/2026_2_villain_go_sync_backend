@@ -1,0 +1,31 @@
+services:
+  postgres:
+    container_name: villain-perf-postgres
+    ports: !reset []
+
+  minio:
+    container_name: villain-perf-minio
+    ports: !reset []
+
+  migrate:
+    image: hirenoon-perf-migrations:local
+
+  auth:
+    image: hirenoon-perf-auth:local
+
+  vacancy:
+    image: hirenoon-perf-vacancy:local
+
+  seeker:
+    image: hirenoon-perf-seeker:local
+
+  application:
+    image: hirenoon-perf-application:local
+
+  notification:
+    image: hirenoon-perf-notification:local
+
+  gateway:
+    image: hirenoon-perf-gateway:local
+    ports: !override
+      - "127.0.0.1:18080:8080"

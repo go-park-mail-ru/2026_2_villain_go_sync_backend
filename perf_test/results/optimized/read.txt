@@ -1,0 +1,10 @@
+Requests      [total, rate, throughput]         3000, 50.02, 0.00
+Duration      [total, attack, wait]             1m1s, 59.98s, 1.119s
+Latencies     [min, mean, 50, 90, 95, 99, max]  501.203ms, 701.255ms, 503.345ms, 1.311s, 1.576s, 3.763s, 4.235s
+Bytes In      [total, mean]                     83445, 27.82
+Bytes Out     [total, mean]                     0, 0.00
+Success       [ratio]                           0.00%
+Status Codes  [code:count]                      500:555  504:2445  
+Error Set:
+504 Gateway Timeout
+500 Internal Server Error
