@@ -25,6 +25,6 @@ Thumbs.db
 .git
 .gitignore
 .env
-perf_test/.runtime/
-perf_test/results/
-perf_test/local-results/
+
+# Local test credentials, targets and reports
+perf_test/

@@ -18,28 +18,18 @@ import (
 )
 
 const (
-	password  = "PerfTest2026!"
+	baseURL   = "http://127.0.0.1:18080"
+	container = "villain-perf-postgres"
 	outputDir = "perf_test/.runtime"
 )
 
-var (
-	baseURL = envOrDefault(
-		"PERF_BASE_URL", "http://localhost:8080",
-	)
-	container = envOrDefault(
-		"PERF_DB_CONTAINER", "villain-postgres",
-	)
-)
-
-func envOrDefault(name, fallback string) string {
-	if value := os.Getenv(name); value != "" {
-		return value
-	}
-	return fallback
-}
+var password string
 
 var client = &http.Client{
 	Timeout: 30 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
 }
 
 type Target struct {
@@ -58,7 +48,7 @@ func check(err error) {
 // Выполнение SQL внутри контейнера PostgreSQL.
 func query(sql string) [][]string {
 	args := []string{
-		"exec", "-i", container,
+		"--host", "unix:///var/run/docker.sock", "exec", "-i", container,
 		"sh", "-c",
 		`PGPASSWORD="$POSTGRES_PASSWORD" psql -X -q -t --csv -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"`,
 	}
@@ -140,14 +130,27 @@ func login(email string) (http.Header, error) {
 }
 
 func main() {
-	check(os.MkdirAll(outputDir, 0700))
-	if len(os.Args) > 1 && os.Args[1] == "--missing-only" {
-		generateMissingTargets()
-		return
+	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "--read-only" && os.Args[1] != "--missing-only") {
+		log.Fatal("usage: generate_targets [--read-only|--missing-only]")
 	}
-
-	if len(os.Args) > 1 && os.Args[1] == "--read-only" {
-		generateReadTarget()
+	if url := os.Getenv("PERF_BASE_URL"); url != "" && url != baseURL {
+		log.Fatal("only the isolated performance API is supported")
+	}
+	if db := os.Getenv("PERF_DB_CONTAINER"); db != "" && db != container {
+		log.Fatal("only the isolated performance database is supported")
+	}
+	data, err := os.ReadFile(outputDir + "/user.password")
+	check(err)
+	password = strings.TrimSpace(string(data))
+	if password == "" {
+		log.Fatal("empty test password")
+	}
+	if len(os.Args) == 2 {
+		if os.Args[1] == "--read-only" {
+			generateReadTarget()
+		} else {
+			generateMissingTargets()
+		}
 		return
 	}
 
@@ -228,47 +231,28 @@ func main() {
 		for i, seeker := range seekers {
 			vacancyID := vacancies[(i+round)%len(vacancies)][0]
 
-			resumeID, err := strconv.ParseInt(seeker[1], 10, 64)
-			check(err)
-
-			body, err := json.Marshal(map[string]any{
-				"resume_id":    resumeID,
-				"cover_letter": "Прошу рассмотреть мою кандидатуру.",
-			})
-			check(err)
-
-			check(encoder.Encode(Target{
-				Method: "POST",
-				URL: baseURL + "/api/vacancies/" +
-					vacancyID + "/applications",
-				Header: headers[i],
-				Body:   body,
-			}))
+			writeApplication(encoder, headers[i], vacancyID, seeker[1])
 		}
 	}
-
 	check(createFile.Close())
+	fmt.Println("Generated 100000 POST targets")
+	generateReadTarget()
+}
 
-	// Генерация запроса чтения для работодателя.
-	employerHeader, err := login("perf.employer@example.org")
+func writeApplication(encoder *json.Encoder, header http.Header, vacancyID, resume string) {
+	resumeID, err := strconv.ParseInt(resume, 10, 64)
 	check(err)
-
-	readFile, err := os.OpenFile(
-		outputDir+"/read.jsonl",
-		os.O_CREATE|os.O_WRONLY|os.O_TRUNC,
-		0600,
-	)
+	body, err := json.Marshal(map[string]any{
+		"resume_id":    resumeID,
+		"cover_letter": "Прошу рассмотреть мою кандидатуру.",
+	})
 	check(err)
-
-	check(json.NewEncoder(readFile).Encode(Target{
-		Method: "GET",
-		URL:    baseURL + "/api/employer/applications",
-		Header: employerHeader,
+	check(encoder.Encode(Target{
+		Method: "POST",
+		URL:    baseURL + "/api/vacancies/" + vacancyID + "/applications",
+		Header: header,
+		Body:   body,
 	}))
-
-	check(readFile.Close())
-
-	fmt.Println("Generated 100000 POST targets and 1 GET target")
 }
 
 func generateReadTarget() {
@@ -295,7 +279,7 @@ func generateReadTarget() {
 
 func generateMissingTargets() {
 	rows := query(`
-		SELECT r.resume_id, v.vacancy_id
+		SELECT u.email, r.resume_id, v.vacancy_id
 		FROM app_user u
 		JOIN resume r ON r.seeker_id = u.user_id
 		CROSS JOIN vacancy v
@@ -306,21 +290,9 @@ func generateMissingTargets() {
 		WHERE u.email LIKE 'perf.seeker.%@example.org'
 		  AND e.email = 'perf.employer@example.org'
 		  AND r.deleted_at IS NULL
-		  AND a.application_id IS NULL;
+		  AND a.application_id IS NULL
+		ORDER BY u.user_id, v.vacancy_id;
 	`)
-
-	missing := make(map[string]bool)
-
-	for _, row := range rows {
-		url := baseURL + "/api/vacancies/" +
-			row[1] + "/applications"
-
-		missing[url+"#"+row[0]] = true
-	}
-
-	input, err := os.Open(outputDir + "/create.jsonl")
-	check(err)
-	defer input.Close()
 
 	output, err := os.OpenFile(
 		outputDir+"/missing.jsonl",
@@ -329,41 +301,19 @@ func generateMissingTargets() {
 	)
 	check(err)
 
-	decoder := json.NewDecoder(input)
+	// Строки сгруппированы по соискателю. Даже после истечения старых
+	// токенов достаточно одного нового входа на каждого из них.
 	encoder := json.NewEncoder(output)
-
-	count := 0
-
-	for {
-		var target Target
-
-		err := decoder.Decode(&target)
-		if err == io.EOF {
-			break
+	var email string
+	var header http.Header
+	for _, row := range rows {
+		if email != row[0] {
+			email = row[0]
+			header, err = login(email)
+			check(err)
 		}
-		check(err)
-
-		var body struct {
-			ResumeID int64 `json:"resume_id"`
-		}
-
-		check(json.Unmarshal(target.Body, &body))
-
-		key := target.URL + "#" +
-			strconv.FormatInt(body.ResumeID, 10)
-
-		if missing[key] {
-			check(encoder.Encode(target))
-			delete(missing, key)
-			count++
-		}
+		writeApplication(encoder, header, row[2], row[1])
 	}
-
 	check(output.Close())
-
-	if len(missing) != 0 {
-		log.Fatal("Some missing targets were not found")
-	}
-
-	fmt.Printf("Generated %d missing targets\n", count)
+	fmt.Printf("Generated %d missing targets\n", len(rows))
 }
